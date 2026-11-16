@@ -553,13 +553,22 @@ export default function MyFamily({ embedded = false }) {
                       <p style={{ fontSize: '16px', color: 'var(--ink-3)', margin: '0 0 8px', lineHeight: 1.5 }}>
                         {tr('Everyone in your family gets the friendships you turn on here. On a shared friendship they can:')}
                       </p>
-                      <ul style={{ margin: '0 0 12px', paddingLeft: '22px' }}>
-                        {SHARING_GIVES.map(g => (
-                          <li key={g.key} style={{ fontSize: '16px', color: 'var(--ink-3)', lineHeight: 1.5, marginBottom: '4px' }}>
-                            {g.elder()}
-                          </li>
-                        ))}
-                      </ul>
+                      {/* The detail list folds away (redesign 2026-11-15: this tab
+                          was a wall of text above the switches). What a switch
+                          does and how to undo it stay on screen either side of it:
+                          this is a data-sharing control. */}
+                      <details style={{ margin: '0 0 12px' }}>
+                        <summary style={{ fontSize: '16px', fontWeight: 600, color: 'var(--blue-deep)', cursor: 'pointer', minHeight: '44px', display: 'flex', alignItems: 'center' }}>
+                          {tr('What sharing gives them')}
+                        </summary>
+                        <ul style={{ margin: '4px 0 0', paddingLeft: '22px' }}>
+                          {SHARING_GIVES.map(g => (
+                            <li key={g.key} style={{ fontSize: '16px', color: 'var(--ink-3)', lineHeight: 1.5, marginBottom: '4px' }}>
+                              {g.elder()}
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
                       <p style={{ fontSize: '16px', color: 'var(--ink-3)', margin: '0 0 12px', lineHeight: 1.5 }}>
                         {tr('Turn a friendship off any time — your family loses all of this straight away.')}
                       </p>

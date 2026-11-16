@@ -3030,4 +3030,6 @@ export default {
     "{name} l'organisera. La personne a été prévenue.",
   "← All reunions":
     "← Toutes les retrouvailles",
+  "What sharing gives them":
+    "Ce que le partage leur donne",
 };

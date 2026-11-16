@@ -192,7 +192,7 @@ function TabIcon({ id, active }) {
     strokeLinecap: 'round',
     strokeLinejoin: 'round',
     'aria-hidden': true,
-    style: { flexShrink: 0, stroke: active ? 'var(--blue-deep)' : 'var(--ink-slate)' },
+    style: { flexShrink: 0, stroke: active ? 'var(--trust-gold)' : 'var(--ink-slate)' },
   };
   if (id === 'connections') return (
     <svg {...svgProps}>
@@ -714,9 +714,10 @@ export default function HelperDashboard() {
                   // Von Restorff: the active tab is a soft wash, not the filled
                   // sky blue. That fill belongs to the screen's one primary
                   // action, and a filled tab competed with it on every visit.
-                  color: active ? 'var(--blue-deep)' : 'var(--ink-slate)',
-                  background: active ? 'var(--blue-wash)' : 'transparent',
-                  border: active ? '1px solid var(--blue-soft)' : '1px solid transparent',
+                  // The open tab wears the app's green (owner call 2026-11-16).
+                  color: active ? 'var(--trust-gold)' : 'var(--ink-slate)',
+                  background: active ? 'var(--gold-wash)' : 'transparent',
+                  border: active ? '1px solid var(--gold-line)' : '1px solid transparent',
                   borderRadius: '10px',
                   cursor: 'pointer',
                   transition: 'background 0.15s, color 0.15s',

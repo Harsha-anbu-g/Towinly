@@ -115,7 +115,7 @@ export default function TrustJourney({
     else if (!isElder && confirmedByOther && !confirmedByMe) { message = tr('{otherUserName} is ready to {step}. Confirm to move forward together.', { otherUserName, step: current.helperNextAction || tr('advance') }); button = advanceBtn(tr('Accept →')); }
     else                                      { const next = LEVELS[idx + 1]; message = tr('You accepted, trust is advancing to {stage}.', { stage: next?.label || tr('the next step') }); }
     footer = (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', marginTop: '12px', paddingTop: '12px', borderTop: '1px solid var(--sky-line-2)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', marginTop: '12px', paddingTop: '12px', borderTop: '1px solid var(--gold-line)' }}>
         <p style={{ fontSize: '14px', color: 'var(--ink-slate)', margin: 0, lineHeight: 1.4, flex: 1, minWidth: '170px', fontFamily: SFT }}>{message}</p>
         {button}
       </div>
@@ -123,14 +123,14 @@ export default function TrustJourney({
   }
 
   return (
-    <div style={{ marginTop: '16px', background: 'var(--sky-ghost)', border: '1px solid var(--sky-line-2)', borderRadius: '14px', padding: '14px 16px' }}>
+    <div style={{ marginTop: '16px', background: 'var(--gold-wash-2)', border: '1px solid var(--gold-line)', borderRadius: '14px', padding: '14px 16px' }}>
       {/* Header: current level + stage pill */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', marginBottom: '12px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <span aria-hidden="true" style={{ width: '9px', height: '9px', borderRadius: '50%', background: isTrustWord(current.key) ? trustGold : accent }} />
           <span style={{ fontSize: '19px', fontWeight: 700, color: isTrustWord(current.key) ? trustGold : 'var(--ink)', fontFamily: SF }}>{current.label}</span>
         </div>
-        <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--ink-slate)', background: 'var(--canvas)', border: '1px solid var(--sky-line-2)', padding: '3px 10px', borderRadius: '9999px' }}>
+        <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--ink-slate)', background: 'var(--canvas)', border: '1px solid var(--gold-line)', padding: '3px 10px', borderRadius: '9999px' }}>
           {tr('Stage {n} of {total}', { n: idx + 1, total: LEVELS.length })}{pct < 100 ? ` · ${pct}%` : ''}
         </span>
       </div>

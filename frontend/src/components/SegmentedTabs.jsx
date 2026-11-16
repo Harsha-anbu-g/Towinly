@@ -39,7 +39,7 @@ export default function SegmentedTabs({ segments, value, onChange, label = tr('F
     <div role="tablist" aria-label={label} style={{ display: 'flex', gap: '4px', borderBottom: '1px solid var(--rail-line)' }}>
       {segments.map(seg => {
         const active = value === seg.id;
-        const accent = seg.color || 'var(--blue)';
+        const accent = seg.color || 'var(--trust-gold)';
         return (
           <button
             key={seg.id}

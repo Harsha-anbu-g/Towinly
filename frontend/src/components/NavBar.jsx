@@ -140,12 +140,12 @@ export default function NavBar() {
         display: 'flex', alignItems: 'center', gap: '8px',
         fontSize: '16px', fontFamily: SF,
         fontWeight: active ? 600 : 500,
-        color: active ? 'var(--blue-deep)' : 'var(--ink-slate)',
+        color: active ? 'var(--trust-gold)' : 'var(--ink-slate)',
         textDecoration: 'none',
         padding: '10px 16px',
         minHeight: '44px', // elderly-first tap-target floor
         borderRadius: '10px',
-        background: active ? 'rgba(79,163,206,0.08)' : 'transparent',
+        background: active ? 'var(--gold-wash)' : 'transparent',
         transition: 'color 0.12s, background 0.12s',
         whiteSpace: 'nowrap',
       }}>
@@ -165,14 +165,14 @@ export default function NavBar() {
         borderBottom: '1px solid var(--hairline)',
         fontSize: '17px', fontFamily: SF,
         fontWeight: active ? 700 : 500,
-        color: active ? 'var(--blue-deep)' : 'var(--ink)',
+        color: active ? 'var(--trust-gold)' : 'var(--ink)',
         textDecoration: 'none',
       }}>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '14px' }}>
           {Icon && <Icon size={22} strokeWidth={active ? 2.4 : 2} aria-hidden="true" />}
           {label}
         </span>
-        {active && <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--blue)' }} />}
+        {active && <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--trust-gold)' }} />}
       </Link>
     );
   };
@@ -376,7 +376,7 @@ export default function NavBar() {
                 position: 'relative', textDecoration: 'none',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 minWidth: '44px', minHeight: '44px',
-                color: pathname.startsWith('/messages') ? 'var(--blue-deep)' : 'var(--ink)',
+                color: pathname.startsWith('/messages') ? 'var(--trust-gold)' : 'var(--ink)',
               }}
             >
               <MessageCircle size={24} strokeWidth={2} aria-hidden="true" />

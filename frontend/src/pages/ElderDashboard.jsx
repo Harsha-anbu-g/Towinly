@@ -111,7 +111,7 @@ const NEED_STATUS = {
 
 // Tab icons match the design's leading glyphs.
 function TabIcon({ id, active }) {
-  // stroke set via style so var(--blue-deep) resolves (attributes don't take var()).
+  // stroke set via style so the colour tokens resolve (attributes don't take var()).
   const svgProps = {
     width: 16, height: 16,
     viewBox: '0 0 24 24',
@@ -120,7 +120,7 @@ function TabIcon({ id, active }) {
     strokeLinecap: 'round',
     strokeLinejoin: 'round',
     'aria-hidden': true,
-    style: { flexShrink: 0, stroke: active || id === 'post' ? 'var(--blue-deep)' : 'var(--ink-slate)' },
+    style: { flexShrink: 0, stroke: id === 'post' ? 'var(--blue-deep)' : active ? 'var(--trust-gold)' : 'var(--ink-slate)' },
   };
   if (id === 'connections') return (
     <svg {...svgProps}>
@@ -737,9 +737,10 @@ export default function ElderDashboard() {
                   // action, and a filled tab competed with it on every visit.
                   // "Post Help" is the elder's main job, so it is the one tab
                   // that stays outlined in blue whether or not it is open.
-                  color: active || id === 'post' ? 'var(--blue-deep)' : 'var(--ink-slate)',
-                  background: active ? 'var(--blue-wash)' : 'transparent',
-                  border: id === 'post' ? '1.5px solid var(--blue-deep)' : active ? '1px solid var(--blue-soft)' : '1px solid transparent',
+                  // Every other open tab wears the app's green (owner call 2026-11-16).
+                  color: id === 'post' ? 'var(--blue-deep)' : active ? 'var(--trust-gold)' : 'var(--ink-slate)',
+                  background: active ? (id === 'post' ? 'var(--blue-wash)' : 'var(--gold-wash)') : 'transparent',
+                  border: id === 'post' ? '1.5px solid var(--blue-deep)' : active ? '1px solid var(--gold-line)' : '1px solid transparent',
                   borderRadius: '10px',
                   cursor: 'pointer',
                   transition: 'background 0.15s, color 0.15s',

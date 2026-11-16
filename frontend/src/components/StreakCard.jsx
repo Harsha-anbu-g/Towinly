@@ -1,6 +1,7 @@
 import { tr } from '../i18n';
 const SFT = `-apple-system, 'SF Pro Text', system-ui, sans-serif`;
-const SKY = 'var(--blue)';
+// Kept days are trust green since 2026-11-15 (owner pick: match the app).
+const SKY = 'var(--trust-gold)';
 
 // Build the Monday–Sunday week containing today, marking which days fall inside
 // the current consecutive streak. Derived from currentStreak + lastCheckinDate

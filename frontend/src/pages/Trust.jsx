@@ -11,6 +11,8 @@ const SFD = `-apple-system, 'SF Pro Display', system-ui, sans-serif`;
 const SKY   = 'var(--blue)';
 const BLUE  = 'var(--blue)';
 const BLUE_DEEP = 'var(--blue-deep)';
+// Trust is green since 2026-11-15 (owner pick: match the app). Earned
+// points, stars, dots and bars use TRUST below; blue stays for buttons and links.
 const TRUST = 'var(--trust-gold)';
 const BG    = 'var(--surface)';
 const INK   = 'var(--ink)';
@@ -29,8 +31,8 @@ const TIERS = [
 
 const TIER_COLORS = {
   'Community Champion': { bg: 'var(--gold-wash-2)', color: 'var(--ink-slate)', border: 'var(--gold-line)' },
-  'Highly Trusted':     { bg: BG, color: BLUE_DEEP, border: 'var(--sky-line-3)' },
-  'Reliable':           { bg: BG, color: BLUE_DEEP, border: 'var(--sky-line-3)' },
+  'Highly Trusted':     { bg: BG, color: TRUST, border: 'var(--border)' },
+  'Reliable':           { bg: BG, color: TRUST, border: 'var(--border)' },
   'Getting Started':    { bg: 'var(--grey-fill-2)', color: 'var(--ink-slate)', border: 'var(--grey-line-2)' },
   'New Member':         { bg: 'var(--grey-fill-2)', color: 'var(--grey-text)', border: 'var(--grey-line)' },
 };
@@ -77,13 +79,13 @@ function Meter({ label, earned, max, shape }) {
     const on = i < earned;
     if (shape === 'star') {
       marks.push(
-        <span key={i} style={{ fontSize: '16px', lineHeight: 1, color: on ? BLUE_DEEP : EMPTY }}>★</span>
+        <span key={i} style={{ fontSize: '16px', lineHeight: 1, color: on ? TRUST : EMPTY }}>★</span>
       );
     } else {
       marks.push(
         <span key={i} style={{
           width: '9px', height: '9px', borderRadius: '50%',
-          background: on ? SKY : EMPTY, display: 'inline-block',
+          background: on ? TRUST : EMPTY, display: 'inline-block',
         }} />
       );
     }
@@ -250,7 +252,7 @@ function ProfileGroup({ group }) {
         <span style={{
           fontFamily: SF, fontSize: 'var(--text-xs)', fontWeight: 600,
           color: completed ? '#fff' : FAINT,
-          background: completed ? SKY : 'var(--grey-fill-4)',
+          background: completed ? TRUST : 'var(--grey-fill-4)',
           borderRadius: '9999px', padding: '3px 10px', whiteSpace: 'nowrap', flexShrink: 0,
         }}>
           {completed ? tr('+1 point ✓') : tr('{doneCount}/{itemCount} · +1 point', { doneCount, itemCount })}
@@ -260,11 +262,11 @@ function ProfileGroup({ group }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
         {items.map(it => (
           <div key={it.key} style={{ display: 'flex', alignItems: 'flex-start', gap: '9px' }}>
-            <span style={{ fontSize: 'var(--text-sm)', lineHeight: '18px', color: it.completed ? BLUE_DEEP : 'var(--grey-text-2)' }}>
+            <span style={{ fontSize: 'var(--text-sm)', lineHeight: '18px', color: it.completed ? TRUST : 'var(--grey-text-2)' }}>
               {it.completed ? '✓' : '○'}
             </span>
             <div style={{ flex: 1 }}>
-              <span style={{ fontFamily: SF, fontSize: '14px', fontWeight: it.completed ? 600 : 500, color: it.completed ? BLUE_DEEP : INK }}>
+              <span style={{ fontFamily: SF, fontSize: '14px', fontWeight: it.completed ? 600 : 500, color: it.completed ? TRUST : INK }}>
                 {it.label}
               </span>
               {!it.completed && it.tip && (
@@ -361,10 +363,10 @@ function CustomerCard({ c }) {
       {/* Two-tone bar (matches the dashboard ladder): the light-blue track is the
           "still to earn" strip, the deep-blue fill is the "earned" strip — so the
           remaining portion stays visible instead of vanishing into the card. */}
-      <div style={{ height: '6px', borderRadius: '9999px', background: 'var(--sky-bar-from)', marginBottom: '8px', overflow: 'hidden' }}>
+      <div style={{ height: '6px', borderRadius: '9999px', background: 'var(--border)', marginBottom: '8px', overflow: 'hidden' }}>
         {/* GPU-only fill: scaleX instead of width so the reveal never thrashes layout */}
         <div style={{
-          height: '100%', width: '100%', background: 'var(--blue-deep)', borderRadius: '9999px',
+          height: '100%', width: '100%', background: 'var(--trust-gold)', borderRadius: '9999px',
           transform: `scaleX(${c.total / c.totalMax})`, transformOrigin: 'left center',
           transition: 'transform 0.6s cubic-bezier(0.16, 1, 0.3, 1)',
         }} />

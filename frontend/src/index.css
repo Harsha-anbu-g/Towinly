@@ -79,7 +79,7 @@
   --amber:      #b05000;
   --green-deep: #1a5c2e;   /* trusted / success text */
   --green-tint: #ebf6ee;   /* success background */
-  --trust-gold: #9C7A3C;   /* ALWAYS used for "trust" text */
+  --trust-gold: #1a5c2e;   /* ALWAYS used for "trust". Tortoise green since 2026-11-15 (owner pick: match the app); the token keeps its name so call sites do not churn */
 
   /* Z-index scale — semantic layers; never invent arbitrary numbers.
      Values preserve the app's existing stacking order. */
@@ -132,9 +132,9 @@
   --green-wash:   #f0fdf4;   /* success wash */
   --green-line:   #bfe0c9;   /* success border */
   --red-line:     #fecaca;   /* error border */
-  --gold-wash:    #fbeed9;   /* trust wash */
-  --gold-line:    #fde68a;   /* trust border */
-  --gold-deep:    #7a5b1e;   /* trust text on gold wash */
+  --gold-wash:    #f1eee8;   /* trust wash: warm neutral, no hue (green lives in text and marks, never in fills) */
+  --gold-line:    #e5e1d9;   /* trust border: the warm hairline */
+  --gold-deep:    #1a5c2e;   /* trust text on the trust wash */
   --grey-fill:    #f5f5f7;   /* neutral chip fill */
   --grey-fill-2:  #f3f4f6;
   --grey-fill-3:  #f0f0f3;   /* segmented-control track */
@@ -154,7 +154,7 @@
   --ring-idle:      #c8ccd2;   /* unselected radio ring */
   --idle-grey:      #d0d0d5;   /* empty stars / idle dots */
   --track-empty:    #d8d8de;   /* trust-ladder empty segments */
-  --gold-wash-2:    #fff7e6;   /* champion badge fill */
+  --gold-wash-2:    #faf9f6;   /* champion badge fill */
   --sky-line-3:     #a8d4ec;
   --sky-line-4:     #dbe7ef;
   --sky-hairline:   #e2eef5;
@@ -241,7 +241,7 @@
   --amber:      #e0954e;
   --green-deep: #7cc28f;
   --green-tint: rgba(61, 139, 90, 0.18);
-  --trust-gold: #c9a468;
+  --trust-gold: #7cc28f;
 
   --hairline:     #33312d;
   --hairline-2:   #3a3833;
@@ -251,9 +251,9 @@
   --green-wash:   rgba(61, 139, 90, 0.12);
   --green-line:   rgba(124, 194, 143, 0.38);
   --red-line:     rgba(248, 113, 113, 0.35);
-  --gold-wash:    rgba(201, 164, 104, 0.14);
-  --gold-line:    rgba(201, 164, 104, 0.40);
-  --gold-deep:    #d4b478;
+  --gold-wash:    rgba(124, 194, 143, 0.14);
+  --gold-line:    rgba(124, 194, 143, 0.40);
+  --gold-deep:    #9fd6b3;
   --grey-fill:    #2e2d2b;
   --grey-fill-2:  #2e2d2b;
   --grey-fill-3:  #2e2d2b;
@@ -270,7 +270,7 @@
   --ring-idle:      #5a5751;
   --idle-grey:      #55534f;
   --track-empty:    #3a3833;
-  --gold-wash-2:    rgba(201, 164, 104, 0.16);
+  --gold-wash-2:    rgba(124, 194, 143, 0.16);
   --sky-line-3:     rgba(79, 163, 206, 0.45);
   --sky-line-4:     rgba(79, 163, 206, 0.30);
   --sky-hairline:   rgba(79, 163, 206, 0.22);

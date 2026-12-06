@@ -27,6 +27,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -39,6 +40,8 @@ class SosServiceTest {
     @Mock com.towinly.family.repository.FamilyAlertRepository familyAlertRepository;
     @Mock com.towinly.connection.repository.ConnectionRepository connectionRepository;
     @Mock com.towinly.common.repository.UserRepository userRepository;
+    @Mock com.towinly.notification.service.ExpoPushService expoPushService;
+    @Mock com.towinly.block.service.BlockService blockService;
 
     @InjectMocks SosService sosService;
 
@@ -104,7 +107,10 @@ class SosServiceTest {
              MockedStatic<Message> message = mockStatic(Message.class)) {
             MessageCreator creator = stubCreator(message);
 
-            sosService.triggerSos(elderId);
+            SosService.SosOutcome outcome = sosService.triggerSos(elderId);
+
+            assertThat(outcome.contactsTexted()).isEqualTo(2);
+            assertThat(outcome.contactsTotal()).isEqualTo(2);
 
             ArgumentCaptor<PhoneNumber> to = ArgumentCaptor.forClass(PhoneNumber.class);
             ArgumentCaptor<PhoneNumber> from = ArgumentCaptor.forClass(PhoneNumber.class);
@@ -117,8 +123,11 @@ class SosServiceTest {
             assertThat(from.getAllValues())
                     .extracting(PhoneNumber::getEndpoint)
                     .containsOnly("+15550009999");
+            // The text says why this person got it and from where, so a
+            // message from an unknown number can be acted on.
             assertThat(body.getAllValues()).allSatisfy(b ->
-                    assertThat(b).contains("URGENT").contains("immediate help"));
+                    assertThat(b).contains("URGENT").contains("immediate help")
+                            .contains("emergency contact").contains("Towinly"));
             verify(creator, times(2)).create();
         }
     }
@@ -150,10 +159,62 @@ class SosServiceTest {
                     .thenThrow(new RuntimeException("twilio down"))
                     .thenReturn(null);
 
-            assertThatCode(() -> sosService.triggerSos(elderId)).doesNotThrowAnyException();
+            SosService.SosOutcome outcome = sosService.triggerSos(elderId);
 
             // Both contacts were attempted despite the first send blowing up.
             verify(creator, times(2)).create();
+            // Only the text that went out is counted: one of two, not "all".
+            assertThat(outcome.contactsTexted()).isEqualTo(1);
+            assertThat(outcome.contactsTotal()).isEqualTo(2);
+            assertThat(outcome.reachedAnyone()).isTrue();
+            verify(sosRateLimiter, never()).forgetCooldown(any());
+        }
+    }
+
+    // ── an SOS that reached no one must say so ───────────────────────────────
+
+    @Test
+    void triggerSos_withNoContactsAndNoFamily_saysNobodyWasReached() {
+        twilioConfigured();
+        contacts();
+
+        SosService.SosOutcome outcome = sosService.triggerSos(elderId);
+
+        assertThat(outcome.contactsTotal()).isZero();
+        assertThat(outcome.reachedAnyone()).isFalse();
+        // Nobody was told, so the next press must not be answered "already sent".
+        verify(sosRateLimiter).forgetCooldown(elderId);
+    }
+
+    @Test
+    void triggerSos_whenTextingIsSwitchedOff_saysNobodyWasReached() {
+        // twilioUnconfigured() already applied in setUp
+        contacts(contact("+15551110001"));
+
+        SosService.SosOutcome outcome = sosService.triggerSos(elderId);
+
+        assertThat(outcome.contactsTexted()).isZero();
+        assertThat(outcome.contactsTotal()).isEqualTo(1);
+        assertThat(outcome.reachedAnyone()).isFalse();
+        verify(sosRateLimiter).forgetCooldown(elderId);
+    }
+
+    @Test
+    void triggerSos_whenEveryTextFails_saysNobodyWasReached() {
+        twilioConfigured();
+        contacts(contact("+15551110001"), contact("+15551110002"));
+
+        try (MockedStatic<Twilio> twilio = mockStatic(Twilio.class);
+             MockedStatic<Message> message = mockStatic(Message.class)) {
+            MessageCreator creator = stubCreator(message);
+            when(creator.create()).thenThrow(new RuntimeException("twilio down"));
+
+            SosService.SosOutcome outcome = sosService.triggerSos(elderId);
+
+            assertThat(outcome.contactsTexted()).isZero();
+            assertThat(outcome.contactsTotal()).isEqualTo(2);
+            assertThat(outcome.reachedAnyone()).isFalse();
+            verify(sosRateLimiter).forgetCooldown(elderId);
         }
     }
 

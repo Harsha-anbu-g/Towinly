@@ -149,6 +149,110 @@ class NeedServiceTest {
         assertThat(response.getStatus()).isEqualTo(NeedStatus.COMPLETED);
     }
 
+    // ── Ending a help banks the ladder step (trust score rule 4) ─────────────
+
+    /** An assigned need with `helper` accepted on it, and the pair's friendship row. */
+    private Need assignedNeedBetween(Connection... friendship) {
+        Need need = buildNeed(elder, NeedStatus.ASSIGNED);
+        NeedApplication app = NeedApplication.builder()
+                .id(UUID.randomUUID()).need(need).helper(helper).status(ApplicationStatus.ACCEPTED).build();
+        when(needRepository.findById(need.getId())).thenReturn(Optional.of(need));
+        when(needRepository.save(any(Need.class))).thenAnswer(i -> i.getArgument(0));
+        when(applicationRepository.findByNeedId(need.getId())).thenReturn(List.of(app));
+        when(connectionRepository.findAllBetweenUsers(elder.getId(), helper.getId()))
+                .thenReturn(List.of(friendship));
+        return need;
+    }
+
+    private Connection friendshipAt(TrustLevel live, TrustLevel banked) {
+        return Connection.builder().userA(elder).userB(helper).status(ConnectionStatus.ACTIVE)
+                .currentTrustLevel(live).bankedTrustLevel(banked).build();
+    }
+
+    @Test
+    void completingAHelp_banksTheStepTheyHaveReached() {
+        Connection friendship = friendshipAt(TrustLevel.VIDEO_CALL, null);
+        Need need = assignedNeedBetween(friendship);
+
+        needService.complete(elder.getId(), need.getId());
+
+        assertThat(friendship.getBankedTrustLevel()).isEqualTo(TrustLevel.VIDEO_CALL);
+        verify(connectionRepository).save(friendship);
+        // Both people's scores move when a help ends, not only the helper's.
+        verify(trustScoreService).recalculate(helper.getId());
+        verify(trustScoreService).recalculate(elder.getId());
+    }
+
+    @Test
+    void completingAHelp_afterTheLadderWasRestarted_banksTheNewStep_notTheOldOne() {
+        // Steps only move up, so a banked step above the live one means the ladder
+        // was restarted after it was banked. The old step must not survive that.
+        Connection friendship = friendshipAt(TrustLevel.VIDEO_CALL, TrustLevel.TRUSTED);
+        Need need = assignedNeedBetween(friendship);
+
+        needService.complete(elder.getId(), need.getId());
+
+        assertThat(friendship.getBankedTrustLevel()).isEqualTo(TrustLevel.VIDEO_CALL);
+        verify(connectionRepository).save(friendship);
+    }
+
+    @Test
+    void acceptingAHelperOnAFriendshipThatHadEnded_forfeitsItsBankedStep() {
+        // SEC: coming back is a new beginning. The live rung restarts at the bottom
+        // (see acceptHelper), and the points banked before the ending go with it;
+        // otherwise an ended helper is handed the old score back on the next accept.
+        Need need = buildNeed(elder, NeedStatus.OPEN);
+        NeedApplication app = NeedApplication.builder()
+                .id(UUID.randomUUID()).need(need).helper(helper).status(ApplicationStatus.PENDING).build();
+        Connection ended = Connection.builder().id(UUID.randomUUID()).userA(elder).userB(helper)
+                .status(ConnectionStatus.ENDED)
+                .currentTrustLevel(TrustLevel.TRUSTED).bankedTrustLevel(TrustLevel.TRUSTED).build();
+        when(needRepository.findById(need.getId())).thenReturn(Optional.of(need));
+        when(applicationRepository.findByNeedIdAndHelperId(need.getId(), helper.getId())).thenReturn(Optional.of(app));
+        when(applicationRepository.findByNeedId(need.getId())).thenReturn(List.of(app));
+        when(needRepository.save(any(Need.class))).thenAnswer(i -> i.getArgument(0));
+        when(connectionRepository.findAllBetweenUsers(elder.getId(), helper.getId())).thenReturn(List.of(ended));
+        when(connectionRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+
+        needService.acceptHelper(elder.getId(), need.getId(), helper.getId());
+
+        assertThat(ended.getStatus()).isEqualTo(ConnectionStatus.ACTIVE);
+        assertThat(ended.getCurrentTrustLevel()).isEqualTo(TrustLevel.DISCOVERED);
+        assertThat(ended.getBankedTrustLevel()).isNull();
+    }
+
+    @Test
+    void acceptingAHelperOnAPausedFriendship_keepsWhatTheyBanked() {
+        // A pause keeps its rung by design (resume hands it back), so it keeps its points.
+        Need need = buildNeed(elder, NeedStatus.OPEN);
+        NeedApplication app = NeedApplication.builder()
+                .id(UUID.randomUUID()).need(need).helper(helper).status(ApplicationStatus.PENDING).build();
+        Connection paused = Connection.builder().id(UUID.randomUUID()).userA(elder).userB(helper)
+                .status(ConnectionStatus.PAUSED)
+                .currentTrustLevel(TrustLevel.FIRST_MEET).bankedTrustLevel(TrustLevel.VIDEO_CALL).build();
+        when(needRepository.findById(need.getId())).thenReturn(Optional.of(need));
+        when(applicationRepository.findByNeedIdAndHelperId(need.getId(), helper.getId())).thenReturn(Optional.of(app));
+        when(applicationRepository.findByNeedId(need.getId())).thenReturn(List.of(app));
+        when(needRepository.save(any(Need.class))).thenAnswer(i -> i.getArgument(0));
+        when(connectionRepository.findAllBetweenUsers(elder.getId(), helper.getId())).thenReturn(List.of(paused));
+        when(connectionRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+
+        needService.acceptHelper(elder.getId(), need.getId(), helper.getId());
+
+        assertThat(paused.getCurrentTrustLevel()).isEqualTo(TrustLevel.FIRST_MEET);
+        assertThat(paused.getBankedTrustLevel()).isEqualTo(TrustLevel.VIDEO_CALL);
+    }
+
+    @Test
+    void completingAHelp_withNoFriendshipRow_stillCompletes() {
+        Need need = assignedNeedBetween();
+
+        NeedResponse response = needService.complete(elder.getId(), need.getId());
+
+        assertThat(response.getStatus()).isEqualTo(NeedStatus.COMPLETED);
+        verify(connectionRepository, never()).save(any());
+    }
+
     @Test
     void shouldGetMyNeedsPageable() {
         Need need = buildNeed(elder, NeedStatus.OPEN);

@@ -85,6 +85,8 @@ export default {
     "3 à 20 caractères. Visible par les autres sur votre profil.",
   "A few words (optional)":
     "Quelques mots (facultatif)",
+  "A friendship adds to your score once a help between you two is finished. If your score went down, this is why.":
+    "Une amitié s'ajoute à votre score dès qu'une aide entre vous deux est terminée. Si votre score a baissé, voilà pourquoi.",
   "A handshake between an elder and a younger person":
     "Une poignée de main entre une personne aînée et une personne plus jeune",
   "A letter for you":
@@ -381,10 +383,10 @@ export default {
     "Confirmation…",
   "Connect with someone on your dashboard to start chatting.":
     "Connectez-vous avec quelqu'un dans votre tableau de bord pour commencer à discuter.",
-  "Connect with your first elder. As your trust grows step by step, you earn points here.":
-    "Connectez-vous avec votre premier aîné. À mesure que la confiance grandit, étape par étape, vous gagnez des points ici.",
-  "Connect with your first helper. As your trust grows step by step, you earn points here.":
-    "Connectez-vous avec votre premier aidant. À mesure que la confiance grandit, étape par étape, vous gagnez des points ici.",
+  "Connect with your first elder. Once a help between you is finished, you earn points here.":
+    "Connectez-vous avec votre premier aîné. Dès qu'une aide entre vous est terminée, vous gagnez des points ici.",
+  "Connect with your first helper. Once a help between you is finished, you earn points here.":
+    "Connectez-vous avec votre premier aidant. Dès qu'une aide entre vous est terminée, vous gagnez des points ici.",
   "Connected":
     "Connectés",
   "Connecting generations,":
@@ -495,6 +497,8 @@ export default {
     "Impossible de charger les aidants pour le moment. Veuillez réessayer bientôt.",
   "Couldn't save that change. Please try again.":
     "Impossible d'enregistrer ce changement. Veuillez réessayer.",
+  "Counts after a help is finished":
+    "Compte une fois une aide terminée",
   "Create Account":
     "Créer un compte",
   "Create account":
@@ -551,8 +555,8 @@ export default {
     "Chaque personne vous rapporte jusqu'à 15 points",
   "Each person who helps you can earn you up to 15 points: 7 for growing trust together, 5 from their review, 2 for your profile, and 1 for family connected.":
     "Chaque personne qui vous aide peut vous rapporter jusqu'à 15 points : 7 pour la confiance bâtie ensemble, 5 pour son avis, 2 pour votre profil et 1 pour une famille connectée.",
-  "Each person you help can earn you a *maximum of 15 points*, so your score grows with every new connection.":
-    "Chaque personne que vous aidez peut vous rapporter *jusqu'à 15 points*; votre score grandit donc avec chaque nouvelle connexion.",
+  "Each person you help can earn you a *maximum of 15 points*, so your score grows with every help you finish.":
+    "Chaque personne que vous aidez peut vous rapporter *jusqu'à 15 points*; votre score grandit donc avec chaque aide terminée.",
   "Each person you help can earn you up to 15 points: 7 for growing trust together, 5 from their review, and 3 for your profile.":
     "Chaque personne que vous aidez peut vous rapporter jusqu'à 15 points : 7 pour la confiance bâtie ensemble, 5 pour son avis et 3 pour votre profil.",
   "Ease of Use":
@@ -627,8 +631,6 @@ export default {
     "Échec de la publication.",
   "Failed to save. Try again.":
     "Échec de l'enregistrement. Réessayez.",
-  "Failed to send SOS.":
-    "Échec de l'envoi du SOS.",
   "Fair":
     "Moyen",
   "Family":
@@ -901,6 +903,8 @@ export default {
     "Idée",
   "If an account exists for that email, we've sent a link to reset your password. Be sure to check your Spam folder.":
     "Si un compte existe pour ce courriel, nous avons envoyé un lien pour réinitialiser votre mot de passe. Pensez à regarder dans vos pourriels.",
+  "If no one calls you back in a few minutes, call them.":
+    "Si personne ne vous rappelle dans quelques minutes, appelez-les.",
   "If this was not your idea, undo it":
     "Si ce n'était pas votre idée, annulez-le",
   "If you say yes: {on}":
@@ -1467,6 +1471,10 @@ export default {
     "Veuillez écrire ce pour quoi vous avez besoin d'aide.",
   "Please write what {parent} needs help with.":
     "Veuillez écrire pour quoi {parent} a besoin d'aide.",
+  "Points count after a help is finished":
+    "Les points comptent une fois une aide terminée",
+  "Points from a person count once a help between you two is finished. Before that, the friendship adds nothing to your score.":
+    "Les points venant d'une personne comptent dès qu'une aide entre vous deux est terminée. Avant cela, l'amitié n'ajoute rien à votre score.",
   "Portrait of Harshavardhan":
     "Portrait de Harshavardhan",
   "Post Help":
@@ -1615,6 +1623,8 @@ export default {
     "SOS envoyé",
   "SOS sent to all emergency contacts.":
     "SOS envoyé à tous vos contacts d'urgence.",
+  "SOS sent to {sent} of your {total} emergency contacts. Call them to be sure.":
+    "SOS envoyé à {sent} de vos {total} contacts d'urgence. Appelez-les pour en être sûr.",
   "SOS: Call All Contacts Now":
     "SOS : appeler tous les contacts maintenant",
   "Safety Concern":
@@ -1673,6 +1683,8 @@ export default {
     "Voir ceci",
   "See why →":
     "Voir pourquoi →",
+  "See your score":
+    "Voir votre score",
   "Seen":
     "Vu",
   "Select…":
@@ -2417,6 +2429,8 @@ export default {
     "Vous les avez toutes trouvées!",
   "You got {matchedCount} of {PAIRS}. Streak still counts!":
     "Vous en avez trouvé {matchedCount} sur {PAIRS}. La série compte quand même!",
+  "You have no emergency contacts yet, so no one was alerted. Please call your local emergency number.":
+    "Vous n'avez pas encore de contact d'urgence, donc personne n'a été prévenu. Appelez le numéro d'urgence de votre région.",
   "You have no friendships yet. Once you do, you choose here which ones your family can see.":
     "Vous n'avez pas encore d'amitiés. Quand vous en aurez, vous choisirez ici celles que votre famille peut voir.",
   "You have not saved a copy yet.":
@@ -2467,6 +2481,8 @@ export default {
     "Vous, votre famille et {helperName} voyez tous les mêmes notes.",
   "Your *Trust* Score":
     "Votre score de *confiance*",
+  "Your family will see your alert in Towinly. No text message was sent. If it is urgent, call them now.":
+    "Votre famille verra votre alerte dans Towinly. Aucun SMS n'a été envoyé. Si c'est urgent, appelez vos proches maintenant.",
   "Your Name":
     "Votre nom",
   "Your Sealed box is kept shut by your password, and this account signs in with Google. Please set a password first, then come back.":

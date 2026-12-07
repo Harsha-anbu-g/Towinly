@@ -91,7 +91,6 @@ export default function FinishSetup() {
         background: 'var(--canvas)', borderRadius: '20px',
         padding: '40px 36px',
         border: `1px solid rgba(191,217,234,0.6)`,
-        boxShadow: '0 1px 2px rgba(16,42,67,0.04), 0 10px 28px rgba(16,42,67,0.07)',
       }}>
         {/* Logo */}
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '24px' }}>
@@ -109,7 +108,7 @@ export default function FinishSetup() {
           fontSize: '16px', color: 'var(--ink-3)', textAlign: 'center',
           margin: '0 0 28px', lineHeight: 1.5,
         }}>
-          {googleName ? tr('Welcome, {name}!', { name: googleName.split(' ')[0] }) + ' ' : ''}
+          {googleName ? tr('Welcome, {name}', { name: googleName.split(' ')[0] }) + ' ' : ''}
           {tr('Tell us a little more to finish creating your account.')}
         </p>
 
@@ -153,7 +152,7 @@ export default function FinishSetup() {
                       border: active ? `2px solid ${BLUE}` : '1.5px solid var(--border)',
                       background: active ? 'var(--blue-wash)' : 'var(--canvas)',
                       cursor: 'pointer', textAlign: 'left',
-                      transition: 'all 0.15s',
+                      transition: 'background-color 0.15s ease-out, color 0.15s ease-out, border-color 0.15s ease-out',
                     }}>
                     <div style={{
                       fontSize: 'var(--text-sm)', fontWeight: 600,
@@ -229,10 +228,9 @@ export default function FinishSetup() {
               fontSize: '17px', fontWeight: 400,
               cursor: loading ? 'not-allowed' : 'pointer',
               fontFamily: SF, transition: 'background 0.15s',
-              boxShadow: '0 6px 18px rgba(79,163,206,0.35)',
             }}
           >
-            {loading ? tr('Signing in…') : tr('Sign In')}
+            {loading ? tr('Signing in…') : tr('Sign in')}
           </button>
         </form>
       </div>

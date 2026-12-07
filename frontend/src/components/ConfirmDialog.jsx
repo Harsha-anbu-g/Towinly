@@ -70,7 +70,7 @@ export default function ConfirmDialog({
         style={{
           background: 'var(--canvas)', borderRadius: '18px',
           maxWidth: '380px', width: '100%',
-          boxShadow: '0 20px 60px rgba(20,55,80,0.25)',
+          border: '1px solid var(--border)',
           fontFamily: SFT, overflow: 'hidden',
           animation: 'confirmPop 0.18s cubic-bezier(0,0,0.2,1)',
         }}

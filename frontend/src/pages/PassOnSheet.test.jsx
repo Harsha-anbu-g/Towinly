@@ -147,7 +147,7 @@ describe('the saved one-page copy', () => {
     await waitFor(() => expect(savedBlobs).toHaveLength(1))
     const text = await savedText()
     expect(text).toContain('What Margaret passes on')
-    expect(text).toContain('Where the money is — Money')
+    expect(text).toContain('Where the money is: Money')
     expect(text).toContain('Sarah said yes on 2 June')
     expect(text).toContain('This is not a will.')
     expect(text).not.toContain('4471')

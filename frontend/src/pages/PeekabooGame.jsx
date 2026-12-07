@@ -103,7 +103,7 @@ export default function PeekabooGame() {
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '18px', gap: '16px' }}>
           <div>
             <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '38px', fontWeight: 400, color: GREEN, margin: 0, letterSpacing: '-0.02em', lineHeight: 1 }}>
-              {tr('Peekaboo!')}
+              {tr('Peekaboo')}
             </h1>
             <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-3)', margin: '5px 0 0' }}>
               {tr('Match all {PAIRS} pairs to win', { PAIRS })}
@@ -215,17 +215,17 @@ export default function PeekabooGame() {
       {/* Result overlay */}
       {phase !== 'playing' && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 'var(--z-modal)' }}>
-          <div style={{ background: 'var(--canvas)', borderRadius: '18px', padding: '48px 40px', maxWidth: '340px', width: '90%', textAlign: 'center', boxShadow: '0 20px 60px rgba(0,0,0,0.2)' }}>
-            <img src="/logo.png" alt={tr('tortoise')} style={{ width: 80, height: 80, objectFit: 'contain', marginBottom: '16px', filter: 'drop-shadow(0 4px 16px rgba(26,92,46,0.25))' }} />
+          <div style={{ background: 'var(--canvas)', borderRadius: '18px', padding: '48px 40px', maxWidth: '340px', width: '90%', textAlign: 'center', border: '1px solid var(--border)' }}>
+            <img src="/logo.png" alt={tr('tortoise')} style={{ width: 80, height: 80, objectFit: 'contain', marginBottom: '16px' }} />
             <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-xl)', fontWeight: 400, color: 'var(--ink)', margin: '0 0 10px', letterSpacing: '-0.02em' }}>
-              {phase === 'won' ? tr('You found them all!') : tr("Time's up!")}
+              {phase === 'won' ? tr('You found them all') : tr("Time's up")}
             </h2>
             <p style={{ fontSize: '16px', color: 'var(--ink-3)', margin: '0 0 28px', lineHeight: 1.55, fontFamily: SFT }}>
               {phase === 'won'
-                ? tr('All {PAIRS} pairs matched. Your streak keeps going!', { PAIRS })
-                : tr('You got {matchedCount} of {PAIRS}. Streak still counts!', { matchedCount, PAIRS })}
+                ? tr('All {PAIRS} pairs matched. Your streak keeps going.', { PAIRS })
+                : tr('You got {matchedCount} of {PAIRS}. Streak still counts.', { matchedCount, PAIRS })}
             </p>
-            <button onClick={() => navigate('/dashboard')} style={{ width: '100%', background: GREEN, color: '#fff', border: 'none', borderRadius: '9999px', padding: '16px 0', fontSize: '17px', fontWeight: 600, fontFamily: SFT, cursor: 'pointer', boxShadow: '0 4px 16px rgba(26,92,46,0.3)' }}>
+            <button onClick={() => navigate('/dashboard')} style={{ width: '100%', background: GREEN, color: '#fff', border: 'none', borderRadius: '9999px', padding: '16px 0', fontSize: '17px', fontWeight: 600, fontFamily: SFT, cursor: 'pointer' }}>
               {tr('Continue to Dashboard')}
             </button>
           </div>

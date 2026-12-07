@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
@@ -94,7 +95,7 @@ function Meter({ label, earned, max, shape }) {
       <span style={{ fontFamily: SF, fontSize: '14px', color: GREY, width: '92px', flexShrink: 0 }}>
         {label}
       </span>
-      <span aria-hidden="true" style={{ display: 'flex', alignItems: 'center', gap: '5px', flex: 1, flexWrap: 'wrap' }}>
+      <span aria-hidden="true" style={{ display: 'flex', alignItems: 'center', gap: '4px', flex: 1, flexWrap: 'wrap' }}>
         {marks}
       </span>
       <span aria-label={tr('{earned} of {max}', { earned, max })} style={{ fontFamily: SF, fontSize: '14px', fontWeight: 600, color: earned > 0 ? INK : FAINT, flexShrink: 0 }}>
@@ -116,7 +117,7 @@ function MiniAvatar({ name, photoUrl }) {
     <div style={{
       ...ring, background: 'var(--blue-tint)',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
-      fontFamily: SFD, fontSize: '13px', fontWeight: 700, color: 'var(--blue-deep)',
+      fontFamily: SFD, fontSize: '13px', fontWeight: 600, color: 'var(--blue-deep)',
     }}>{initial}</div>
   );
 }
@@ -187,7 +188,7 @@ function ScoreSummary({ data }) {
           <p style={{ fontFamily: SF, fontSize: '14px', color: GREY, margin: 0, lineHeight: 1.55 }}>
             {next
               ? tr('Every person you help fully adds up to 15 points.')
-              : tr('Keep helping — every person still adds up to 15 points.')}
+              : tr('Keep helping. Every person still adds up to 15 points.')}
           </p>
           <HelperStack people={people} />
         </div>
@@ -219,10 +220,10 @@ function FamilyCard({ family }) {
             {tr('Family connected')}
           </p>
           <p style={{ fontFamily: SF, fontSize: '14px', color: GREY, margin: 0, lineHeight: 1.5 }}>
-            {tr('One point for having your family connected — however many family members you add.')}
+            {tr('One point for having your family connected, however many family members you add.')}
           </p>
         </div>
-        <span aria-hidden="true" style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+        <span aria-hidden="true" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
           {marks}
         </span>
         <span aria-label={tr('+{earned} of {max}', { earned, max })} style={{
@@ -259,14 +260,14 @@ function ProfileGroup({ group }) {
         </span>
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
         {items.map(it => (
-          <div key={it.key} style={{ display: 'flex', alignItems: 'flex-start', gap: '9px' }}>
-            <span style={{ fontSize: 'var(--text-sm)', lineHeight: '18px', color: it.completed ? BLUE_DEEP : 'var(--grey-text-2)' }}>
-              {it.completed ? '✓' : '○'}
+          <div key={it.key} style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
+            <span style={{ fontSize: 'var(--text-sm)', lineHeight: '18px', color: it.completed ? 'var(--green-deep)' : 'var(--grey-text-2)', display: 'inline-flex', width: '16px', justifyContent: 'center', paddingTop: '1px' }}>
+              {it.completed ? <Check size={16} strokeWidth={2} aria-hidden="true" /> : '○'}
             </span>
             <div style={{ flex: 1 }}>
-              <span style={{ fontFamily: SF, fontSize: '14px', fontWeight: it.completed ? 600 : 500, color: it.completed ? BLUE_DEEP : INK }}>
+              <span style={{ fontFamily: SF, fontSize: '14px', fontWeight: it.completed ? 600 : 500, color: it.completed ? 'var(--green-deep)' : INK }}>
                 {it.label}
               </span>
               {!it.completed && it.tip && (
@@ -293,11 +294,11 @@ function ProfileCard({ profile, onGoToProfile }) {
             {tr('Your profile')}
           </h3>
           <p style={{ fontFamily: SF, fontSize: 'var(--text-xs)', color: FAINT, margin: 0 }}>
-            {emphasize(tr('Fill a whole set to earn its point — and it counts for *every* customer you help'), (part) => <em>{part}</em>)}
+            {emphasize(tr('Fill a whole set to earn its point, and it counts for *every* person you help'), (part) => <em>{part}</em>)}
           </p>
         </div>
         <div style={{ textAlign: 'right', flexShrink: 0 }}>
-          <span style={{ fontFamily: SFD, fontSize: 'var(--text-lg)', fontWeight: 700, color: INK }}>{profile.earned}</span>
+          <span style={{ fontFamily: SFD, fontSize: 'var(--text-lg)', fontWeight: 600, color: INK }}>{profile.earned}</span>
           <span style={{ fontFamily: SF, fontSize: '14px', color: FAINT }}> / {profile.max}</span>
         </div>
       </div>
@@ -311,7 +312,7 @@ function ProfileCard({ profile, onGoToProfile }) {
           <button onClick={onGoToProfile} style={{
             background: SKY, color: '#fff', border: 'none', borderRadius: '9999px',
             padding: '12px 28px', fontSize: 'var(--text-sm)', fontWeight: 600, fontFamily: SF,
-            cursor: 'pointer', boxShadow: '0 2px 10px rgba(79,163,206,0.22)',
+            cursor: 'pointer',
           }}>
             {tr('Finish your profile →')}
           </button>
@@ -333,7 +334,7 @@ function Avatar({ name, photoUrl }) {
       width: '40px', height: '40px', borderRadius: '50%', flexShrink: 0,
       background: 'var(--blue-tint)', border: '1px solid var(--sky-line-2)',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
-      fontFamily: SFD, fontSize: '16px', fontWeight: 700, color: 'var(--blue-deep)',
+      fontFamily: SFD, fontSize: '16px', fontWeight: 600, color: 'var(--blue-deep)',
     }}>{initial}</div>
   );
 }
@@ -380,7 +381,7 @@ function CustomerCard({ c }) {
           </p>
         </div>
         <div style={{ textAlign: 'right', flexShrink: 0 }}>
-          <div style={{ fontFamily: SFD, fontSize: 'var(--text-base)', fontWeight: 700, color: INK, lineHeight: 1 }}>
+          <div style={{ fontFamily: SFD, fontSize: 'var(--text-base)', fontWeight: 600, color: INK, lineHeight: 1 }}>
             {c.total}<span style={{ fontFamily: SF, fontSize: 'var(--text-xs)', color: FAINT, fontWeight: 400 }}> / {c.totalMax}</span>
           </div>
           <div style={{ fontFamily: SF, fontSize: '13px', color: FAINT, marginTop: '2px' }}>{tr('points')}</div>
@@ -479,7 +480,7 @@ export default function Trust() {
             <FamilyCard family={data.family} />
 
             <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', margin: '24px 0 12px' }}>
-              <h3 style={{ fontFamily: SFD, fontSize: '17px', fontWeight: 700, color: INK, margin: 0 }}>
+              <h3 style={{ fontFamily: SFD, fontSize: '17px', fontWeight: 600, color: INK, margin: 0 }}>
                 {isHelper ? tr('People you help') : tr('Your helpers')}
               </h3>
               {customers.length > 0 && (
@@ -502,7 +503,7 @@ export default function Trust() {
                 <button onClick={() => navigate('/dashboard')} style={{
                   background: SKY, color: '#fff', border: 'none', borderRadius: '9999px',
                   padding: '12px 28px', fontSize: 'var(--text-sm)', fontWeight: 600, fontFamily: SF,
-                  cursor: 'pointer', boxShadow: '0 2px 10px rgba(79,163,206,0.22)',
+                  cursor: 'pointer',
                 }}>
                   {isHelper ? tr('Find an elder') : tr('Find a helper')} →
                 </button>

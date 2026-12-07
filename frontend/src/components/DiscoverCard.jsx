@@ -22,7 +22,7 @@ export default function DiscoverCard({ person, index = 0, fallbackName, tags = [
               <span style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-slate)', fontWeight: 500 }}>{tr('Age {age}', { age: person.age })}</span>
             )}
             {(person.trustScore != null || person.trustTier) && (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', background: 'var(--slate-tint)', padding: '3px 10px', borderRadius: '9999px', fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--ink-slate)' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', background: 'var(--slate-tint)', padding: '3px 10px', borderRadius: '9999px', fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--ink-slate)' }}>
                 ★ {person.trustScore != null ? tr('{trustScore} points', { trustScore: person.trustScore }) : '-'}{person.trustTier ? ` · ${person.trustTier}` : ''}
               </span>
             )}

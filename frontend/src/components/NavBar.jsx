@@ -239,7 +239,7 @@ export default function NavBar() {
                      covered the end of the "Messages" label when inset */
                   position: 'absolute', top: '-2px', right: '-4px',
                   background: 'var(--red-deep)', color: '#fff',
-                  fontSize: '13px', fontWeight: 700, fontFamily: SF,
+                  fontSize: '13px', fontWeight: 600, fontFamily: SF,
                   borderRadius: '9999px', padding: '1px 6px',
                   minWidth: '16px', textAlign: 'center', pointerEvents: 'none',
                 }}>{unread > 99 ? '99+' : unread}</span>
@@ -254,7 +254,7 @@ export default function NavBar() {
             {!isFamilyRole && (<>
             <div style={{ width: '1px', height: '22px', background: 'var(--border)', margin: '0 8px' }} />
             <Link to="/trust" className={trustActive ? 'trust-chip-active' : undefined} style={{
-              display: 'flex', alignItems: 'center', gap: '7px',
+              display: 'flex', alignItems: 'center', gap: '8px',
               fontSize: '16px', fontFamily: SF, fontWeight: 600,
               /* US-004: gold-deep chip — AA text in both states/themes;
                  active text color lives in .trust-chip-active (CSS themes it).
@@ -265,7 +265,7 @@ export default function NavBar() {
               border: `1.5px solid ${trustActive ? 'var(--gold-deep)' : 'var(--gold-line)'}`,
               borderRadius: '9999px', padding: '6px 16px',
               minHeight: '44px', // elderly-first tap-target floor
-              textDecoration: 'none', transition: 'all 0.15s', whiteSpace: 'nowrap',
+              textDecoration: 'none', transition: 'background-color 0.15s ease-out, color 0.15s ease-out, border-color 0.15s ease-out', whiteSpace: 'nowrap',
             }}>
               <ShieldCheck size={17} strokeWidth={2.2} aria-hidden="true" />
               {tr('Trust Score')}
@@ -283,15 +283,15 @@ export default function NavBar() {
                   ? tr('Tap again to cancel before it sends')
                   : tr('Send an urgent alert to all your emergency contacts')}
                 aria-label={sosCountdown != null
-                  ? tr('Cancel SOS — it sends in {sosCountdown} seconds', { sosCountdown })
+                  ? tr('Cancel SOS: it sends in {sosCountdown} seconds', { sosCountdown })
                   : tr('Send SOS alert to your emergency contacts')}
                 style={{
-                fontSize: '16px', fontWeight: 700, fontFamily: SF,
+                fontSize: '16px', fontWeight: 600, fontFamily: SF,
                 padding: '10px 22px', minHeight: '44px', borderRadius: '9999px', border: 'none',
                 cursor: sending ? 'not-allowed' : 'pointer',
                 background: sosSent ? 'var(--blue)' : sending ? '#7a2a2a' : '#9b3535',
                 color: '#fff', opacity: sending ? 0.7 : 1,
-              }}>{sosCountdown != null ? tr('Sending in {sosCountdown} — tap to cancel', { sosCountdown })
+              }}>{sosCountdown != null ? tr('Sending in {sosCountdown}, tap to cancel', { sosCountdown })
                   : sosSent ? tr('Help sent') : sending ? tr('Sending…') : tr('SOS')}</button>
             )}
 
@@ -389,7 +389,7 @@ export default function NavBar() {
                 <span style={{
                   position: 'absolute', top: '6px', right: '4px',
                   background: 'var(--red-deep)', color: '#fff', fontSize: '13px',
-                  fontWeight: 700, fontFamily: SF, borderRadius: '9999px',
+                  fontWeight: 600, fontFamily: SF, borderRadius: '9999px',
                   padding: '1px 5px', minWidth: '16px', textAlign: 'center',
                   lineHeight: 1.5, pointerEvents: 'none',
                 }}>{unread > 99 ? '99+' : unread}</span>
@@ -401,10 +401,10 @@ export default function NavBar() {
                   ? tr('Tap again to cancel before it sends')
                   : tr('Send an urgent alert to all your emergency contacts')}
                 aria-label={sosCountdown != null
-                  ? tr('Cancel SOS — it sends in {sosCountdown} seconds', { sosCountdown })
+                  ? tr('Cancel SOS: it sends in {sosCountdown} seconds', { sosCountdown })
                   : tr('Send SOS alert to your emergency contacts')}
                 style={{
-                fontSize: '14px', fontWeight: 700, fontFamily: SF,
+                fontSize: '14px', fontWeight: 600, fontFamily: SF,
                 padding: '7px 16px', minHeight: '44px', borderRadius: '9999px', border: 'none',
                 cursor: sending ? 'not-allowed' : 'pointer',
                 background: sosSent ? 'var(--blue)' : '#9b3535',
@@ -417,13 +417,13 @@ export default function NavBar() {
               style={{
                 background: 'none', border: 'none', cursor: 'pointer',
                 minWidth: '44px', minHeight: '44px', padding: '8px',
-                display: 'flex', flexDirection: 'column', gap: '5px',
+                display: 'flex', flexDirection: 'column', gap: '4px',
                 alignItems: 'center', justifyContent: 'center',
               }}
             >
-              <span style={{ display: 'block', width: 22, height: 2, background: menuOpen ? 'var(--blue)' : 'var(--ink)', borderRadius: 2, transition: 'all 0.2s', transform: menuOpen ? 'rotate(45deg) translateY(7px)' : 'none' }} />
-              <span style={{ display: 'block', width: 22, height: 2, background: menuOpen ? 'transparent' : 'var(--ink)', borderRadius: 2, transition: 'all 0.2s' }} />
-              <span style={{ display: 'block', width: 22, height: 2, background: menuOpen ? 'var(--blue)' : 'var(--ink)', borderRadius: 2, transition: 'all 0.2s', transform: menuOpen ? 'rotate(-45deg) translateY(-7px)' : 'none' }} />
+              <span style={{ display: 'block', width: 22, height: 2, background: menuOpen ? 'var(--blue)' : 'var(--ink)', borderRadius: 2, transition: 'transform 0.2s ease-out, background-color 0.2s ease-out', transform: menuOpen ? 'rotate(45deg) translateY(7px)' : 'none' }} />
+              <span style={{ display: 'block', width: 22, height: 2, background: menuOpen ? 'transparent' : 'var(--ink)', borderRadius: 2, transition: 'transform 0.2s ease-out, background-color 0.2s ease-out' }} />
+              <span style={{ display: 'block', width: 22, height: 2, background: menuOpen ? 'var(--blue)' : 'var(--ink)', borderRadius: 2, transition: 'transform 0.2s ease-out, background-color 0.2s ease-out', transform: menuOpen ? 'rotate(-45deg) translateY(-7px)' : 'none' }} />
             </button>
           </div>
         )}

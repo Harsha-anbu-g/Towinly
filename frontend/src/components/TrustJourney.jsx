@@ -69,7 +69,7 @@ export default function TrustJourney({
 
   const nextLabel = LEVELS[idx + 1]?.label || tr('the next step');
   const barAria = isTrusted
-    ? tr('Trust ladder: fully trusted — the top of the ladder')
+    ? tr('Trust ladder: fully trusted, the top of the ladder')
     : pendingHalf
       ? tr('Trust ladder: stage {n} of {total}, {stage}; move to {next} started, waiting for the other person to accept', { n: idx + 1, total: LEVELS.length, stage: current.label, next: nextLabel })
       : tr('Trust ladder: stage {n} of {total}, {stage}', { n: idx + 1, total: LEVELS.length, stage: current.label });
@@ -92,7 +92,7 @@ export default function TrustJourney({
       flexShrink: 0, height: '36px', padding: '0 16px',
       background: confirming ? 'var(--blue-mid)' : 'var(--action-fill)',
       color: 'var(--action-ink)', border: 'none', borderRadius: '9999px',
-      fontSize: '14px', fontWeight: 700, fontFamily: SFT,
+      fontSize: '14px', fontWeight: 600, fontFamily: SFT,
       cursor: confirming ? 'not-allowed' : 'pointer', whiteSpace: 'nowrap',
     }}>{confirming ? tr('Confirming…') : label}</button>
   );
@@ -128,7 +128,7 @@ export default function TrustJourney({
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', marginBottom: '12px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <span aria-hidden="true" style={{ width: '9px', height: '9px', borderRadius: '50%', background: isTrustWord(current.key) ? trustGold : accent }} />
-          <span style={{ fontSize: '19px', fontWeight: 700, color: isTrustWord(current.key) ? trustGold : 'var(--ink)', fontFamily: SF }}>{current.label}</span>
+          <span style={{ fontSize: '19px', fontWeight: 600, color: isTrustWord(current.key) ? trustGold : 'var(--ink)', fontFamily: SF }}>{current.label}</span>
         </div>
         <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--ink-slate)', background: 'var(--canvas)', border: '1px solid var(--sky-line-2)', padding: '3px 10px', borderRadius: '9999px' }}>
           {tr('Stage {n} of {total}', { n: idx + 1, total: LEVELS.length })}{pct < 100 ? ` · ${pct}%` : ''}

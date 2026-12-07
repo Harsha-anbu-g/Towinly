@@ -253,7 +253,7 @@ describe('FamilyHome — reassurance band', () => {
   it('leads with all-looks-well when the parent checked in today', async () => {
     mockGet([], journey)
     render(<MemoryRouter><FamilyHome /></MemoryRouter>)
-    expect(await screen.findByText(/all looks well — margaret checked in today/i)).toBeInTheDocument()
+    expect(await screen.findByText(/all looks well\. margaret checked in today/i)).toBeInTheDocument()
   })
 
   it('turns quiet when the last check-in is days old', async () => {
@@ -265,7 +265,7 @@ describe('FamilyHome — reassurance band', () => {
       }],
     })
     render(<MemoryRouter><FamilyHome /></MemoryRouter>)
-    expect(await screen.findByText(/it's been quiet — margaret hasn't checked in/i)).toBeInTheDocument()
+    expect(await screen.findByText(/it's been quiet\. margaret hasn't checked in/i)).toBeInTheDocument()
   })
 
   it('a fresh urgent alert beats everything else', async () => {
@@ -275,6 +275,6 @@ describe('FamilyHome — reassurance band', () => {
     }]
     mockGet(fresh, journey)
     render(<MemoryRouter><FamilyHome /></MemoryRouter>)
-    expect(await screen.findByText(/asked for urgent help — see news/i)).toBeInTheDocument()
+    expect(await screen.findByText(/asked for urgent help\. see news/i)).toBeInTheDocument()
   })
 })

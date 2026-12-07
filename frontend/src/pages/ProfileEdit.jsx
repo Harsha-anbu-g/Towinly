@@ -158,7 +158,7 @@ export default function ProfileEdit() {
       setTimeout(() => setLocationSaved(false), 2000);
     } catch (err) {
       setLocationMsg(err?.response?.status === 404
-        ? tr("We couldn't find that place — try a postcode.")
+        ? tr("We couldn't find that place. Try a postcode.")
         : tr('Could not save location. Please try again.'));
     } finally {
       setSavingLocation(false);
@@ -272,7 +272,7 @@ export default function ProfileEdit() {
 
   const verBadge = (ok, pts) => ok
     ? (
-      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--green-deep)', whiteSpace: 'nowrap' }}>
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--green-deep)', whiteSpace: 'nowrap' }}>
         <svg aria-hidden width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
         {tr('Verified · +{pts} pts', { pts })}
       </span>

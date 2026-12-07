@@ -23,7 +23,7 @@ const SF = `-apple-system, 'SF Pro Text', system-ui, sans-serif`;
 const GREETING = {
   role: 'assistant',
   intro: true,
-  get content() { return tr("Hello! I'm the Towinly tortoise. Ask me anything about how Towinly works, or if you're logged in, about your own account like your trust score or streak."); },
+  get content() { return tr("Hello, I'm the Towinly tortoise. Ask me anything about how Towinly works, or if you're logged in, about your own account like your trust score or streak."); },
 };
 
 const SUGGESTIONS = [
@@ -210,7 +210,7 @@ export default function AskAiAssistant() {
           className="ask-ai-fab"
           style={{
             
-            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '9px',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
             /* Dimmed to the light-blue wash so the helpers stay quiet next to
                the page's real primary actions (user request 2026-07-05). */
             background: 'var(--blue-wash)', color: 'var(--blue-deep)',
@@ -218,17 +218,10 @@ export default function AskAiAssistant() {
             border: '2px solid var(--blue)',
             borderRadius: '9999px', padding: '12px 20px',
             fontSize: 'var(--text-md, 16px)', fontWeight: 600, fontFamily: SF, cursor: 'pointer',
-            boxShadow: '0 4px 14px rgba(79,163,206,0.22)',
-            transition: 'transform 0.15s, box-shadow 0.15s',
+            transition: 'background-color 150ms ease-out',
           }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.transform = 'scale(1.04)';
-            e.currentTarget.style.boxShadow = '0 6px 18px rgba(79,163,206,0.32)';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.transform = 'scale(1)';
-            e.currentTarget.style.boxShadow = '0 4px 14px rgba(79,163,206,0.22)';
-          }}
+          onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--blue-tint)'; }}
+          onMouseLeave={(e) => { e.currentTarget.style.background = 'var(--blue-wash)'; }}
         >
           <span style={{
             width: '30px', height: '30px', flexShrink: 0, borderRadius: '50%',
@@ -257,7 +250,6 @@ export default function AskAiAssistant() {
               display: 'flex', flexDirection: 'column',
               background: 'var(--canvas)', borderRadius: '20px',
               border: '1px solid var(--blue-soft)',
-              boxShadow: '0 18px 50px rgba(46,125,166,0.28)',
               overflow: 'hidden',
             }}
           >
@@ -275,7 +267,7 @@ export default function AskAiAssistant() {
                 <img src={TORTOISE_IMG} alt="" style={{ width: '34px', height: '34px', objectFit: 'contain' }} />
               </span>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <p style={{ margin: 0, fontFamily: SFD, fontWeight: 700, fontSize: '16px', color: 'var(--ink)' }}>
+                <p style={{ margin: 0, fontFamily: SFD, fontWeight: 600, fontSize: '16px', color: 'var(--ink)' }}>
                   {tr('Ask AI')}
                 </p>
                 <p style={{ margin: 0, fontFamily: SF, fontSize: 'var(--text-xs, 13px)', color: 'var(--ink-slate)' }}>
@@ -482,7 +474,7 @@ function TypingDots() {
   return (
     <div style={{
       alignSelf: 'flex-start', background: 'var(--blue-wash)', border: '1px solid var(--blue-soft)',
-      borderRadius: '16px 16px 16px 4px', padding: '12px 16px', display: 'flex', gap: '5px',
+      borderRadius: '16px 16px 16px 4px', padding: '12px 16px', display: 'flex', gap: '4px',
     }} aria-label={tr('Typing')}>
       {[0, 1, 2].map((i) => (
         <MotionSpan

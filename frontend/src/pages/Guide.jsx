@@ -53,7 +53,7 @@ function RoleTabButton({ value, label, role, setRole }) {
         color: active ? '#fff' : 'var(--ink-slate)',
         background: active ? SKY : 'var(--canvas)',
         border: `1px solid ${active ? SKY : 'var(--border)'}`,
-        borderRadius: '9999px', cursor: 'pointer', transition: 'all 0.15s',
+        borderRadius: '9999px', cursor: 'pointer', transition: 'background-color 0.15s ease-out, color 0.15s ease-out, border-color 0.15s ease-out',
       }}
     >
       {label}
@@ -179,7 +179,7 @@ export default function Guide() {
               style={{
                 padding: '11px 28px', fontFamily: SF, fontSize: '16px', fontWeight: 600,
                 borderRadius: '9999px', cursor: 'pointer', background: SKY, color: '#fff',
-                border: 'none', boxShadow: '0 2px 10px rgba(79,163,206,0.22)',
+                border: 'none',
               }}
             >
               {tr('Next')}

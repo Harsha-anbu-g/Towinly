@@ -361,7 +361,7 @@ button, a, [role="button"], input, textarea, select, label, summary {
 /* ─── Keyframes ─── */
 
 @keyframes blur-fade-up {
-  from { opacity: 0; filter: blur(6px); transform: translateY(16px); }
+  from { opacity: 0; transform: translateY(8px); }
   /* End on none (not blur(0)/translateY(0)): fill-mode retains the final frame,
      and a non-none filter/transform creates a stacking context that isolates
      descendants' mix-blend-mode (e.g. the multiply on the tortoise logo PNG). */
@@ -397,7 +397,7 @@ button, a, [role="button"], input, textarea, select, label, summary {
 .font-display { font-family: var(--font-display); }
 
 /* Blur-fade reveal with stagger delays */
-.bf { animation: blur-fade-up 0.55s cubic-bezier(0.16, 1, 0.3, 1) both; opacity: 0; }
+.bf { animation: blur-fade-up 0.24s cubic-bezier(0.16, 1, 0.3, 1) both; opacity: 0; }
 .bf-1  { animation-delay: 0.05s; }
 .bf-2  { animation-delay: 0.12s; }
 .bf-3  { animation-delay: 0.19s; }

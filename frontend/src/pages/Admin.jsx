@@ -456,11 +456,11 @@ export default function Admin() {
     idle: 'Demo reset',
     working: 'Resetting demo…',
     done: 'Demo is fresh ✓',
-    failed: 'Reset failed — try again',
+    failed: 'Reset failed. Try again',
   }[demoReset];
 
   const demoResetBtnStyle = (full) => ({
-    display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '7px',
+    display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
     width: full ? '100%' : 'auto',
     fontSize: '14px', fontWeight: 500, fontFamily: SFText,
     color: demoReset === 'failed' ? 'var(--red)' : 'var(--ink-slate-2)',
@@ -479,7 +479,7 @@ export default function Admin() {
         aria-current={isActive ? 'page' : undefined}
         className="admin-nav-item"
         style={{
-          display: 'flex', alignItems: 'center', gap: '11px', width: '100%',
+          display: 'flex', alignItems: 'center', gap: '12px', width: '100%',
           padding: '11px 14px', borderRadius: '12px', border: 'none',
           background: isActive ? 'var(--blue-tint)' : 'transparent',
           color: isActive ? 'var(--blue-deep)' : 'var(--ink-2)',
@@ -505,13 +505,12 @@ export default function Admin() {
         onClick={() => switchTab(item.id)}
         aria-current={isActive ? 'page' : undefined}
         style={{
-          display: 'inline-flex', alignItems: 'center', gap: '7px', flexShrink: 0,
+          display: 'inline-flex', alignItems: 'center', gap: '8px', flexShrink: 0,
           height: '42px', padding: '0 18px', borderRadius: '9999px',
           fontSize: '15px', fontWeight: isActive ? 700 : 500, fontFamily: SFText,
           color: isActive ? '#ffffff' : 'var(--ink)',
           background: isActive ? 'var(--blue)' : 'var(--canvas)',
           border: isActive ? '1px solid var(--blue)' : '1px solid var(--border)',
-          boxShadow: isActive ? '0 2px 12px rgba(79,163,206,0.18)' : 'none',
           cursor: 'pointer', whiteSpace: 'nowrap',
         }}
       >
@@ -574,7 +573,7 @@ export default function Admin() {
         }}>
           <div style={{ padding: '0 8px 22px' }}>{brand}</div>
 
-          <nav aria-label="Admin sections" style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+          <nav aria-label="Admin sections" style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
             {NAV.map(navItem)}
           </nav>
 
@@ -588,7 +587,7 @@ export default function Admin() {
             <button
               onClick={() => setConfirmSignOut(true)}
               style={{
-                display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '7px', width: '100%',
+                display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px', width: '100%',
                 fontSize: '14px', fontWeight: 500, fontFamily: SFText, color: 'var(--ink-slate-2)',
                 background: 'transparent', border: 'none', borderRadius: '9999px',
                 padding: '9px 16px', cursor: 'pointer',
@@ -650,7 +649,7 @@ export default function Admin() {
               display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap',
             }}>
               <div style={{
-                display: 'flex', alignItems: 'center', gap: '9px',
+                display: 'flex', alignItems: 'center', gap: '8px',
                 flex: '1 1 240px', maxWidth: '360px',
                 border: '1.5px solid var(--border)', borderRadius: '9999px',
                 padding: '8px 16px', background: 'var(--surface-pearl)',

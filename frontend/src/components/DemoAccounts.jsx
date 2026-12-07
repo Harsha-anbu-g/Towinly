@@ -45,10 +45,10 @@ export default function DemoAccounts() {
       <span style={{
         position: 'absolute', top: '-11px', left: '50%', transform: 'translateX(-50%)',
         background: 'var(--action-fill)', color: 'var(--action-ink)',
-        fontSize: '13px', fontWeight: 700, letterSpacing: '0.8px',
-        padding: '3px 12px', borderRadius: '9999px', textTransform: 'uppercase',
+        fontSize: '13px', fontWeight: 600,
+        padding: '3px 12px', borderRadius: '9999px',
       }}>
-        {tr('DEMO')}
+        {tr('Demo')}
       </span>
       <p style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink)', textAlign: 'center', margin: '0 0 4px' }}>
         {tr('Just want to see how it works?')}

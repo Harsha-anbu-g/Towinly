@@ -240,7 +240,7 @@ describe('MyFamily — Controls', () => {
     renderPage()
     await openControls(user)
     await user.click(screen.getByRole('tab', { name: /act for me/i }))
-    await user.click(await screen.findByRole('switch', { name: /leave a review for you — sarah/i }))
+    await user.click(await screen.findByRole('switch', { name: /leave a review for you: sarah/i }))
     await waitFor(() => {
       expect(api.put).toHaveBeenCalledWith('/family/links/l1/powers', {
         powers: expect.arrayContaining(['MANAGE_HELP_REQUESTS', 'LEAVE_REVIEWS']),

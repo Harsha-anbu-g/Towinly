@@ -73,7 +73,7 @@ export default function DelegatedPowerToggle({ linkId, familyName, powers = [], 
             type="button"
             role="switch"
             aria-checked={isOn}
-            aria-label={`${p.title} — ${name}`}
+            aria-label={`${p.title}: ${name}`}
             onClick={() => flip(p.key)}
             disabled={busy}
             style={{

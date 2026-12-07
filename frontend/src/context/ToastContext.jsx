@@ -5,13 +5,13 @@ import { tr } from '../i18n';
 const ICONS = {
   success: (
     <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-      <circle cx="7" cy="7" r="7" fill="#4FA3CE"/>
+      <circle cx="7" cy="7" r="7" style={{ fill: 'var(--green-deep)' }}/>
       <path d="M3.5 7L5.8 9.3L10.5 4.5" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/>
     </svg>
   ),
   error: (
     <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-      <circle cx="7" cy="7" r="7" fill="#ff3b30"/>
+      <circle cx="7" cy="7" r="7" style={{ fill: 'var(--red-error)' }}/>
       <path d="M4.5 4.5L9.5 9.5M9.5 4.5L4.5 9.5" stroke="#fff" strokeWidth="1.6" strokeLinecap="round"/>
     </svg>
   ),
@@ -23,7 +23,7 @@ const ICONS = {
   ),
   warn: (
     <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-      <path d="M7 1.5L13 12.5H1L7 1.5Z" fill="#ff9500" stroke="#ff9500" strokeWidth="0.5" strokeLinejoin="round"/>
+      <path d="M7 1.5L13 12.5H1L7 1.5Z" style={{ fill: 'var(--amber)', stroke: 'var(--amber)' }} strokeWidth="0.5" strokeLinejoin="round"/>
       <path d="M7 5.5V8.5M7 10V10.5" stroke="#fff" strokeWidth="1.6" strokeLinecap="round"/>
     </svg>
   ),
@@ -89,10 +89,9 @@ function ToastItem({ toast: t, dismiss }) {
       border: '1px solid rgba(255,255,255,0.1)',
       borderRadius: '9999px',
       padding: '10px 16px 10px 12px',
-      boxShadow: '0 8px 32px rgba(0,0,0,0.28), 0 2px 8px rgba(0,0,0,0.2)',
       minWidth: '240px', maxWidth: '380px',
       animation: t.exiting
-        ? 'toastOut 0.3s cubic-bezier(0.4,0,1,1) forwards'
+        ? 'toastOut 0.3s cubic-bezier(0.23,1,0.32,1) forwards'
         : 'toastIn 0.35s cubic-bezier(0,0,0.2,1) forwards',
       willChange: 'transform, opacity',
     }}>

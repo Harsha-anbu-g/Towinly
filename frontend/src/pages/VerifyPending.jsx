@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
+import { Mail } from 'lucide-react';
 import { useAuth } from '../context/useAuth';
 import { useToast } from '../context/useToast';
 import api from '../api/axios';
@@ -53,8 +54,8 @@ export default function VerifyPending() {
 
   return (
     <div style={card}>
-      <div style={{ fontSize: 44, marginBottom: 16 }}>✉️</div>
-      <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 12 }}>{tr('Verify your email')}</h1>
+      <div style={{ marginBottom: 16 }}><Mail size={20} strokeWidth={1.75} aria-hidden="true" /></div>
+      <h1 style={{ fontSize: 24, fontWeight: 400, marginBottom: 12 }}>{tr('Verify your email')}</h1>
       <p style={{ color: 'var(--slate)', marginBottom: 8 }}>
         {email
           ? tr('We sent a verification link to {email}.').split('{email}').map((part, i) => (i === 0 ? part : <span key={i}><strong>{email}</strong>{part}</span>))
@@ -68,14 +69,14 @@ export default function VerifyPending() {
         background: 'var(--gold-wash)', color: 'var(--gold-deep)', borderRadius: 10,
         padding: '12px 16px', marginBottom: 28, fontSize: 'var(--text-sm)', lineHeight: 1.5, textAlign: 'left',
       }}>
-        📁 {emphasize(tr("*Can't find it?* Please check your *Spam* or *Junk* folder — the Towinly verification email often lands there. If you find it, mark it “Not spam” so future emails reach your inbox."), (part) => <strong>{part}</strong>)}
+        {emphasize(tr("*Can't find it?* Please check your *Spam* or *Junk* folder. The Towinly verification email often lands there. If you find it, mark it “Not spam” so future emails reach your inbox."), (part) => <strong>{part}</strong>)}
       </div>
 
       <button onClick={resend} disabled={sending} style={primaryBtn}>
         {sending ? tr('Sending…') : tr('Resend email')}
       </button>
       <button onClick={backToLogin} style={linkBtn}>
-        {tr("I've verified — sign in")}
+        {tr("I've verified. Sign in")}
       </button>
     </div>
   );

@@ -14,7 +14,7 @@ export default function Privacy() {
       >
         ← Back
       </button>
-      <h1 style={{ fontSize: 'var(--text-xl)', fontWeight: 700, marginBottom: 8 }}>Privacy Policy</h1>
+      <h1 style={{ fontSize: 'var(--text-xl)', fontWeight: 400, marginBottom: 8 }}>Privacy Policy</h1>
 
       <LegalDraftNotice />
 

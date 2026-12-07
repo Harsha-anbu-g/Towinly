@@ -270,7 +270,7 @@ export default function Messages() {
         <div style={{ background: 'var(--sky-ghost)', borderBottom: '1px solid var(--sky-hairline)', padding: '12px 20px', display: 'flex', alignItems: 'center', gap: '10px' }}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }} aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           <p style={{ fontSize: '14px', color: 'var(--ink-slate)', fontWeight: 500, fontFamily: SFText, margin: 0 }}>
-            {tr('Family updates — the elder, the helper and the family all read the same notes.')}
+            {tr('Family updates: the elder, the helper and the family all read the same notes.')}
           </p>
         </div>
       )}
@@ -450,7 +450,7 @@ export default function Messages() {
                   <p style={{
                     fontSize: '13px',
                     marginTop: '4px',
-                    color: isMe ? 'rgba(255,255,255,0.6)' : 'var(--ink-4)',
+                    color: isMe ? '#fff' : 'var(--ink-4)',
                   }}>
                     {fmtTime(m.createdAt)}{isMe && m.seenAt && ' · ' + tr('Seen')}
                   </p>

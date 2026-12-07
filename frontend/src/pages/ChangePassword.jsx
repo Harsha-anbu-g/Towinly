@@ -86,10 +86,10 @@ export default function ChangePassword() {
 
             {done ? (
               <div>
-                <p style={{ fontSize: '16px', color: 'var(--blue-deep)', fontWeight: 600, marginBottom: '20px' }}>
+                <p style={{ fontSize: '16px', color: 'var(--green-deep)', fontWeight: 600, marginBottom: '20px' }}>
                   {settingFirst
-                    ? tr('✓ Password set. Next time you can sign in with your username and password, or with Google.')
-                    : tr('✓ Password changed. You can use your new password next time you sign in.')}
+                    ? tr('Password set. Next time you can sign in with your username and password, or with Google.')
+                    : tr('Password changed. You can use your new password next time you sign in.')}
                 </p>
                 <button onClick={() => navigate('/profile')} className="primary-btn" style={{ fontSize: '16px' }}>
                   {tr('Back to profile')}

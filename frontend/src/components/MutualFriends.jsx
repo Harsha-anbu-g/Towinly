@@ -8,7 +8,7 @@ export default function MutualFriends({ person, style }) {
   if (!text) return null;
   return (
     <p style={{
-      display: 'flex', alignItems: 'flex-start', gap: '7px',
+      display: 'flex', alignItems: 'flex-start', gap: '8px',
       fontSize: 'var(--text-sm)', color: 'var(--ink-slate-dark)', fontWeight: 500,
       margin: '8px 0 0', lineHeight: 1.45, ...style,
     }}>

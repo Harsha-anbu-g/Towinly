@@ -12,7 +12,7 @@ export default function FamilyThreadLink({ connectionId, label = tr('Open family
       type="button"
       onClick={() => navigate(`/messages/${connectionId}?channel=family`)}
       style={{
-        display: 'inline-flex', alignItems: 'center', gap: '7px',
+        display: 'inline-flex', alignItems: 'center', gap: '8px',
         height: '44px', padding: '0 18px', borderRadius: '9999px',
         background: 'var(--blue-wash)', color: 'var(--blue-deep)',
         border: '1px solid var(--blue-soft)', fontSize: 'var(--text-sm)',

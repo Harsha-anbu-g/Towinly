@@ -2193,8 +2193,6 @@ export default {
     "சரிபார்க்கப்பட்டது",
   "Verified and safe community":
     "சரிபார்க்கப்பட்ட, பாதுகாப்பான சமூகம்",
-  "Verified · +{pts} pts":
-    "சரிபார்க்கப்பட்டது · +{pts} புள்ளிகள்",
   "Verify your email":
     "உங்கள் மின்னஞ்சலைச் சரிபார்க்கவும்",
   "Verifying your email…":
@@ -3048,4 +3046,8 @@ export default {
     "← எல்லா மீள்சந்திப்புகளும்",
   "What sharing gives them":
     "பகிர்வு அவர்களுக்கு என்ன தருகிறது",
+  "{friends} from friends + {own} from your profile and family = {score} points":
+    "நண்பர்களிடமிருந்து {friends} + உங்கள் சுயவிவரம் மற்றும் குடும்பத்திலிருந்து {own} = {score} புள்ளிகள்",
+  "{friends} from friends + {own} from your profile = {score} points":
+    "நண்பர்களிடமிருந்து {friends} + உங்கள் சுயவிவரத்திலிருந்து {own} = {score} புள்ளிகள்",
 };

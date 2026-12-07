@@ -270,11 +270,13 @@ export default function ProfileEdit() {
     finally { setSaving(false); }
   }
 
-  const verBadge = (ok, pts) => ok
+  // One badge, no points: phone and ID together earn ONE point (the
+  // "Verify yourself" group in TrustScoreService), so a per-item number lied.
+  const verBadge = (ok) => ok
     ? (
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--green-deep)', whiteSpace: 'nowrap' }}>
         <svg aria-hidden width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
-        {tr('Verified · +{pts} pts', { pts })}
+        {tr('Verified')}
       </span>
     )
     : null;
@@ -545,7 +547,7 @@ export default function ProfileEdit() {
                       <p style={{ fontSize: '14px', color: 'var(--ink-3)', margin: '2px 0 0' }}>{profileData?.phone || tr('No number on file')}</p>
                     </div>
                     {profileData?.phoneVerified
-                      ? verBadge(true, 10)
+                      ? verBadge(true)
                       : <span style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-4)', fontWeight: 600, whiteSpace: 'nowrap' }}>{tr('Not verified')}</span>
                     }
                   </div>
@@ -573,7 +575,7 @@ export default function ProfileEdit() {
                       <p style={{ fontSize: '14px', color: 'var(--ink-3)', margin: '2px 0 0' }}>{tr("Driver's licence or passport")}</p>
                     </div>
                     {profileData?.verificationStatus === 'VERIFIED'
-                      ? verBadge(true, 20)
+                      ? verBadge(true)
                       : profileData?.verificationStatus === 'PENDING'
                       ? <span style={{ fontSize: 'var(--text-sm)', color: 'var(--blue-deep)', fontWeight: 600, whiteSpace: 'nowrap' }}>{tr('Under review')}</span>
                       : <span style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-4)', fontWeight: 600, whiteSpace: 'nowrap' }}>{tr('Not submitted')}</span>

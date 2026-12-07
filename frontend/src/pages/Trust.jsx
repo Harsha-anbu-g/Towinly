@@ -165,6 +165,14 @@ function ScoreSummary({ data }) {
   const toNext = next ? next.min - score : 0;
   // Only friendships that add points "helped you reach this".
   const people = (data.customers ?? []).filter((c) => !isWaiting(c));
+  // The seal = every friend card + your own profile (and family) once. Say the
+  // sum out loud so the cards below visibly add up; only when it really matches.
+  const fromFriends = (data.customers ?? []).reduce((sum, c) => sum + (c.total ?? 0), 0);
+  const ownPoints = (data.profile?.earned ?? 0) + (data.family?.earned ?? 0);
+  const showSum = fromFriends > 0 && fromFriends + ownPoints === score;
+  const sumLine = data.family
+    ? tr('{friends} from friends + {own} from your profile and family = {score} points', { friends: fromFriends, own: ownPoints, score })
+    : tr('{friends} from friends + {own} from your profile = {score} points', { friends: fromFriends, own: ownPoints, score });
   return (
     <div style={{ ...card, padding: '20px', marginBottom: '16px' }}>
       <div className="score-card-row" style={{ display: 'flex', alignItems: 'center', gap: '20px', flexWrap: 'wrap' }}>
@@ -187,7 +195,9 @@ function ScoreSummary({ data }) {
               : tr("You've reached the top tier")}
           </h2>
           <p style={{ fontFamily: SF, fontSize: '14px', color: GREY, margin: 0, lineHeight: 1.55 }}>
-            {next
+            {showSum
+              ? sumLine
+              : next
               ? tr('Every person you help fully adds up to 15 points.')
               : tr('Keep helping — every person still adds up to 15 points.')}
           </p>

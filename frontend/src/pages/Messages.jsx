@@ -443,14 +443,17 @@ export default function Messages() {
                   maxWidth: '68%',
                   padding: '10px 14px',
                   borderRadius: isMe ? '18px 18px 4px 18px' : '18px 18px 18px 4px',
-                  background: isMe ? 'var(--blue)' : 'var(--bubble-in)',
-                  color: isMe ? '#ffffff' : 'var(--ink)',
+                  // Own bubble = pale blue tint with dark ink, the same as the app.
+                  // White on the action blue measured 2.81:1; a message is body
+                  // text, not a button, so the button-label waiver does not cover it.
+                  background: isMe ? 'var(--blue-tint)' : 'var(--bubble-in)',
+                  color: 'var(--ink)',
                 }}>
                   <p style={{ fontSize: '16px', lineHeight: 1.45, fontFamily: SFText }}>{m.content}</p>
                   <p style={{
                     fontSize: '13px',
                     marginTop: '4px',
-                    color: isMe ? 'rgba(255,255,255,0.6)' : 'var(--ink-4)',
+                    color: isMe ? 'var(--ink-3)' : 'var(--ink-4)',
                   }}>
                     {fmtTime(m.createdAt)}{isMe && m.seenAt && ' · ' + tr('Seen')}
                   </p>

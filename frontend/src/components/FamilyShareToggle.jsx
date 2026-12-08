@@ -50,8 +50,10 @@ export default function FamilyShareToggle({ connectionId, shared: initialShared 
       disabled={saving}
       style={{
         display: 'flex', width: '100%', alignItems: 'center', justifyContent: 'space-between',
-        gap: '12px', minHeight: '44px', marginTop: '12px', padding: '10px 12px',
-        background: 'none', border: '1px solid var(--sky-line-2)', borderRadius: '12px',
+        // A plain row under a hairline, like a settings row, not a box inside
+        // the card (UI/UX audit 2026-11-17: card in card).
+        gap: '12px', minHeight: '44px', marginTop: '12px', padding: '12px 0 0',
+        background: 'none', border: 'none', borderTop: '1px solid var(--hairline)', borderRadius: 0,
         cursor: saving ? 'wait' : 'pointer', fontFamily: SFT, textAlign: 'left',
       }}
     >

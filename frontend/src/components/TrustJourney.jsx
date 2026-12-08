@@ -123,7 +123,9 @@ export default function TrustJourney({
   }
 
   return (
-    <div style={{ marginTop: '16px', background: 'var(--gold-wash-2)', border: '1px solid var(--gold-line)', borderRadius: '14px', padding: '14px 16px' }}>
+    // A section of the card it sits in, set off by a hairline, never a second
+    // box inside that card (UI/UX audit 2026-11-17: card in card).
+    <div style={{ marginTop: '16px', paddingTop: '14px', borderTop: '1px solid var(--hairline)' }}>
       {/* Header: current level + stage pill */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', marginBottom: '12px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>

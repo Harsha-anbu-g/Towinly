@@ -185,7 +185,7 @@ export default function MyFamily({ embedded = false }) {
     setBusyId(id);
     try {
       await api.post(`/family/power-requests/${id}/respond`, { accept });
-      toast.success(accept ? tr('Done — they can do this for you now.') : tr('Okay — nothing changes.'));
+      toast.success(accept ? tr('Done. They can do this for you now.') : tr('Okay. Nothing changes.'));
       await load();
     } catch (err) {
       toast.error(err?.response?.data?.message || tr('Something went wrong. Please try again.'));
@@ -275,7 +275,7 @@ export default function MyFamily({ embedded = false }) {
               <li style={{ fontSize: '16px', color: 'var(--ink-slate)', lineHeight: 1.5 }}>{tr('You can remove anyone at any time.')}</li>
             </ul>
             <p style={{ fontSize: '16px', color: 'var(--gold-deep)', fontWeight: 600, margin: '14px 0 0' }}>
-              {tr('Family connected gives you +1 trust point — one point total, however many family members you add (up to 5 people).')}
+              {tr('Family connected gives you +1 trust point: one point total, however many family members you add (up to 5 people).')}
             </p>
           </div>
         </BlurFade>
@@ -436,7 +436,7 @@ export default function MyFamily({ embedded = false }) {
                         <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-3)', margin: '2px 0 0' }}>{r.relationship}</p>
                       )}
                       <p style={{ fontSize: '16px', color: 'var(--ink-3)', margin: '4px 0 0', lineHeight: 1.5 }}>
-                        {tr('Waiting for {otherUserName} to accept — only they can say yes. You can cancel any time.', { otherUserName: r.otherUserName })}
+                        {tr('Waiting for {otherUserName} to accept. Only they can say yes. You can cancel any time.', { otherUserName: r.otherUserName })}
                       </p>
                     </div>
                   </div>
@@ -492,7 +492,7 @@ export default function MyFamily({ embedded = false }) {
                     onClick={() => messageMember(l)}
                     disabled={chatBusyId === l.id}
                     style={{
-                      flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '7px',
+                      flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
                       minHeight: '44px', padding: '9px 16px', background: 'var(--blue)', color: '#fff',
                       border: 'none', borderRadius: '9999px', cursor: chatBusyId === l.id ? 'default' : 'pointer',
                       fontSize: '15px', fontWeight: 600, fontFamily: SF, opacity: chatBusyId === l.id ? 0.6 : 1,
@@ -572,7 +572,7 @@ export default function MyFamily({ embedded = false }) {
                         </ul>
                       </details>
                       <p style={{ fontSize: '16px', color: 'var(--ink-3)', margin: '0 0 12px', lineHeight: 1.5 }}>
-                        {tr('Turn a friendship off any time — your family loses all of this straight away.')}
+                        {tr('Turn a friendship off any time. Your family loses all of this straight away.')}
                       </p>
                       {connections.map((c, i) => (
                         // One row per friendship: the line goes above the
@@ -633,7 +633,7 @@ export default function MyFamily({ embedded = false }) {
         open={!!pendingRemove}
         danger
         title={pendingRemove?.otherUserName ? tr('Remove {name} from your family?', { name: pendingRemove.otherUserName }) : tr('Remove this person from your family?')}
-        message={tr("They will no longer see that you're safe or any friendship you shared. If they're your last family member here, your family trust point goes too. You can add them again later — they would need to accept again.")}
+        message={tr("They will no longer see that you're safe or any friendship you shared. If they're your last family member here, your family trust point goes too. You can add them again later. They would need to accept again.")}
         confirmLabel={tr('Remove from family')}
         cancelLabel={tr('Keep')}
         loading={removing}

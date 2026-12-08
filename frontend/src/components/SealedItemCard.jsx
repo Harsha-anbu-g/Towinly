@@ -188,7 +188,7 @@ const quietChip = {
 const stateWord = {
   display: 'inline-flex',
   alignItems: 'center',
-  gap: '5px',
+  gap: '4px',
   fontSize: '15px',
   fontWeight: 600,
   color: 'var(--ink-3)',

@@ -50,7 +50,7 @@ export default function TagInput({ id, value = [], onChange, placeholder = tr('T
         <span key={i} style={{
           display: 'inline-flex',
           alignItems: 'center',
-          gap: '5px',
+          gap: '4px',
           background: SKY_TINT,
           border: `1px solid ${SKY_BORDER}`,
           color: 'var(--blue-deep)',

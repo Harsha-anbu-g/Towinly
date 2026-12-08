@@ -203,7 +203,6 @@ function StartButton({ onStart }) {
         fontFamily: SF, fontSize: '17px', fontWeight: 400,
         borderRadius: '9999px', cursor: 'pointer',
         background: SKY, color: '#fff', border: 'none',
-        boxShadow: '0 4px 16px rgba(79,163,206,0.3)',
         transition: 'opacity 0.15s',
       }}
       onMouseEnter={e => { e.currentTarget.style.opacity = '0.88'; }}
@@ -683,7 +682,7 @@ export default function Landing() {
                 flexWrap: 'wrap', rowGap: '8px',
               }}>
                 <span style={{
-                  display: 'inline-flex', alignItems: 'center', gap: '9px',
+                  display: 'inline-flex', alignItems: 'center', gap: '8px',
                   fontFamily: SFD, fontSize: '20px', fontWeight: 600, color: 'var(--ink)',
                   letterSpacing: '-0.374px',
                 }}>
@@ -804,7 +803,7 @@ export default function Landing() {
             padding: '20px 40px',
           }}>
             <span style={{
-              display: 'inline-flex', alignItems: 'center', gap: '9px',
+              display: 'inline-flex', alignItems: 'center', gap: '8px',
               fontFamily: SFD, fontSize: '21px', fontWeight: 600, color: 'var(--ink)',
               letterSpacing: '-0.374px',
             }}>

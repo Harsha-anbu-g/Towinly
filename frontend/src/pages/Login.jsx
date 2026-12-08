@@ -50,7 +50,6 @@ function HeroPanel() {
         position: 'absolute', bottom: '15%', left: '50%', transform: 'translateX(-50%)',
         zIndex: 2, whiteSpace: 'nowrap', margin: 0,
         fontSize: '30px', fontWeight: 400, letterSpacing: '-0.02em', color: '#fff',
-        textShadow: '0 2px 20px rgba(20,55,80,0.55)',
         fontFamily: 'var(--font-display)',
       }}>
         {tr('It takes two To Win.')}
@@ -88,7 +87,6 @@ function HeroPanel() {
           fontFamily: 'var(--font-display)',
           fontSize: 'var(--text-3xl)', lineHeight: 1.12, color: '#fff',
           marginBottom: '16px', letterSpacing: '-0.02em', fontWeight: 400,
-          textShadow: '0 2px 24px rgba(20,55,80,0.45)',
         }}>
           {tr('Connecting generations,')}<br />{emphasize(tr('building *trust.*'), (part) => <span style={{ color: 'var(--trust-gold)', fontStyle: 'italic', fontWeight: 600, fontSize: '1.08em' }}>{part}</span>)}
         </h1>
@@ -96,7 +94,6 @@ function HeroPanel() {
           fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif',
           fontSize: '17px', color: 'rgba(255,255,255,0.94)', maxWidth: '420px',
           lineHeight: 1.55, margin: 0,
-          textShadow: '0 1px 12px rgba(20,55,80,0.5)',
         }}>
           {tr('A safer place for elders and helpers to meet, talk, and grow trust at their own pace.')}
         </p>
@@ -222,12 +219,11 @@ export default function Login() {
             <span style={{
               position: 'absolute', top: '-11px', left: '50%', transform: 'translateX(-50%)',
               background: 'var(--action-fill)', color: 'var(--action-ink)',
-              fontSize: '13px', fontWeight: 700, letterSpacing: '0.8px',
+              fontSize: '13px', fontWeight: 600,
               padding: '3px 12px', borderRadius: '9999px',
               fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif',
-              textTransform: 'uppercase',
             }}>
-              {tr('DEMO')}
+              {tr('Demo')}
             </span>
             <p style={{
               fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink)', textAlign: 'center',
@@ -433,7 +429,6 @@ export default function Login() {
                   fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif',
                   marginTop: '4px',
                   transition: 'background 0.15s',
-                  boxShadow: '0 2px 10px rgba(79,163,206,0.22)',
                 }}
               >
                 {loading ? tr('Logging in…') : tr('Log In')}

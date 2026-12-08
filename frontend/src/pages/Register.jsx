@@ -37,7 +37,7 @@ function LegalModal({ title, sections, onClose }) {
           background: 'var(--canvas)', borderRadius: '18px',
           maxWidth: '640px', width: '100%', maxHeight: '85vh',
           display: 'flex', flexDirection: 'column',
-          boxShadow: '0 20px 60px rgba(20,55,80,0.25)',
+          border: '1px solid var(--border)',
           fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif',
         }}
       >
@@ -165,7 +165,6 @@ function HeroPanel() {
           fontFamily: 'var(--font-display)',
           fontSize: 'var(--text-3xl)', lineHeight: 1.12, color: '#fff',
           marginBottom: '16px', letterSpacing: '-0.02em', fontWeight: 400,
-          textShadow: '0 2px 24px rgba(20,55,80,0.45)',
         }}>
           {tr('Your community')}<br />{tr('is waiting for you.')}
         </h1>
@@ -173,7 +172,6 @@ function HeroPanel() {
           fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif',
           fontSize: '17px', color: 'rgba(255,255,255,0.94)', maxWidth: '420px',
           lineHeight: 1.55, margin: '0 0 26px',
-          textShadow: '0 1px 12px rgba(20,55,80,0.5)',
         }}>
           {tr('Join elders and helpers building real, trusted connections every day.')}
         </p>
@@ -194,7 +192,6 @@ function HeroPanel() {
               </div>
               <span style={{
                 fontSize: 'var(--text-sm)', color: 'rgba(255,255,255,0.94)',
-                textShadow: '0 1px 10px rgba(20,55,80,0.5)',
                 fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif',
               }}>{text}</span>
             </div>
@@ -373,7 +370,7 @@ export default function Register() {
               padding: '18px',
             }}>
               <span id="register-role-label" style={{
-                display: 'block', fontSize: 'var(--text-sm)', fontWeight: 700,
+                display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600,
                 color: 'var(--ink)', marginBottom: '3px', letterSpacing: '-0.2px',
                 fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif',
               }}>
@@ -390,7 +387,7 @@ export default function Register() {
                         border: active ? '2px solid var(--blue)' : '1.5px solid var(--border)',
                         background: active ? 'var(--blue-wash)' : 'var(--canvas)',
                         cursor: 'pointer', textAlign: 'left',
-                        transition: 'all 0.15s',
+                        transition: 'background-color 0.15s ease-out, color 0.15s ease-out, border-color 0.15s ease-out',
                       }}>
                       <div style={{
                         fontSize: 'var(--text-sm)', fontWeight: 600,
@@ -497,7 +494,7 @@ export default function Register() {
                 </div>
                 {fieldErrors.password && <p style={{ fontSize: 'var(--text-xs)', color: 'var(--red-error)', marginTop: '4px', fontFamily: 'inherit' }}>{fieldErrors.password}</p>}
                 {form.password && (
-                  <div style={{ marginTop: '6px', display: 'flex', gap: '3px', alignItems: 'center' }}>
+                  <div style={{ marginTop: '6px', display: 'flex', gap: '4px', alignItems: 'center' }}>
                     {[1,2,3,4].map(i => (
                       <div key={i} style={{
                         flex: 1, height: '3px', borderRadius: '9999px',

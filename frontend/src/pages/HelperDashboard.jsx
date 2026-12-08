@@ -119,7 +119,7 @@ function postedAgo(iso) {
 function NeedCard({ need, index, applying, onApply, onWithdraw, onOpenProfile }) {
   const mine = need.myApplicationStatus;                 // null | PENDING | ACCEPTED | REJECTED
   const isCompleted = need.status === 'COMPLETED';
-  const greenPill = { height: '40px', display: 'inline-flex', alignItems: 'center', gap: '7px', padding: '0 18px', background: 'var(--surface-2)', color: 'var(--green-deep)', borderRadius: '9999px', fontSize: 'var(--text-sm)', fontWeight: 700 };
+  const greenPill = { height: '40px', display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '0 18px', background: 'var(--surface-2)', color: 'var(--green-deep)', borderRadius: '9999px', fontSize: 'var(--text-sm)', fontWeight: 600 };
   const check = <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--green-deep)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>;
   return (
     <div style={{
@@ -134,7 +134,7 @@ function NeedCard({ need, index, applying, onApply, onWithdraw, onOpenProfile })
           <div style={{ display: 'flex', gap: '6px', marginTop: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
             <span style={{ fontSize: 'var(--text-xs)', fontWeight: 600, background: 'var(--surface-2)', color: 'var(--ink-slate)', padding: '4px 11px', borderRadius: '9999px' }}>{catLabel(need.category)}</span>
             {need.urgency === 'URGENT' && (
-              <span style={{ fontSize: 'var(--text-xs)', fontWeight: 700, background: 'var(--surface-2)', color: 'var(--ink-slate-dark)', padding: '4px 11px', borderRadius: '9999px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              <span style={{ fontSize: 'var(--text-xs)', fontWeight: 600, background: 'var(--surface-2)', color: 'var(--ink-slate-dark)', padding: '4px 11px', borderRadius: '9999px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                 <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--red)' }} />{tr('Urgent')}
               </span>
             )}
@@ -165,7 +165,7 @@ function NeedCard({ need, index, applying, onApply, onWithdraw, onOpenProfile })
             <span style={greenPill}>{check}{tr("You're helping")}</span>
           ) : mine === 'PENDING' ? (
             <>
-              <span style={{ height: '40px', display: 'inline-flex', alignItems: 'center', padding: '0 18px', background: 'var(--surface-2)', color: 'var(--ink-slate)', borderRadius: '9999px', fontSize: 'var(--text-sm)', fontWeight: 700 }}>{tr('Waiting to hear back')}</span>
+              <span style={{ height: '40px', display: 'inline-flex', alignItems: 'center', padding: '0 18px', background: 'var(--surface-2)', color: 'var(--ink-slate)', borderRadius: '9999px', fontSize: 'var(--text-sm)', fontWeight: 600 }}>{tr('Waiting to hear back')}</span>
               <span style={{ fontSize: '13px', color: 'var(--ink-slate)', textAlign: 'right', maxWidth: '230px', lineHeight: 1.4 }}>{tr('The elder reviews all helpers and picks one.')}</span>
               <button onClick={() => onWithdraw(need.id)}
                 style={{ fontSize: '14px', color: 'var(--ink-slate)', background: 'none', border: 'none', cursor: 'pointer', padding: '13px 10px', minHeight: '44px' }}>{' '}{tr('Withdraw')}
@@ -173,7 +173,7 @@ function NeedCard({ need, index, applying, onApply, onWithdraw, onOpenProfile })
             </>
           ) : (
             <button onClick={() => onApply(need.id)} disabled={applying === need.id}
-              style={{ height: '40px', padding: '0 24px', background: 'var(--blue-wash)', color: 'var(--blue-deep)', border: '1px solid var(--blue-soft)', borderRadius: '9999px', fontSize: 'var(--text-sm)', fontWeight: 700, fontFamily: 'inherit', cursor: applying === need.id ? 'default' : 'pointer' }}>
+              style={{ height: '40px', padding: '0 24px', background: 'var(--blue-wash)', color: 'var(--blue-deep)', border: '1px solid var(--blue-soft)', borderRadius: '9999px', fontSize: 'var(--text-sm)', fontWeight: 600, fontFamily: 'inherit', cursor: applying === need.id ? 'default' : 'pointer' }}>
               {applying === need.id ? tr('Sending…') : tr('Offer to Help')}
             </button>
           )}
@@ -412,7 +412,7 @@ export default function HelperDashboard() {
     setApplying(needId);
     try {
       await api.post(`/needs/${needId}/apply`);
-      toast.success(tr('Application sent!'));
+      toast.success(tr('Application sent'));
       await Promise.all([loadNeeds(), loadMyApplications()]);
     } catch (err) {
       toast.error(err?.response?.data?.message || tr('Could not apply.'));
@@ -434,7 +434,7 @@ export default function HelperDashboard() {
     setRespondingConn(connId);
     try {
       await api.post(`/connections/${connId}/respond`, { accept });
-      if (accept) toast.success(tr('Connection accepted!'));
+      if (accept) toast.success(tr('Connection accepted'));
       await loadConnections();
     }
     catch (err) { toast.error(err?.response?.data?.message || tr('Could not respond to request.')); }
@@ -453,7 +453,7 @@ export default function HelperDashboard() {
     setConfirmingTrust(connId);
     try {
       await api.post(`/trust/${connId}/confirm`);
-      toast.success(tr('Trust level confirmed!'));
+      toast.success(tr('Trust level confirmed'));
       await loadConnections();
     }
     catch { toast.error(tr('Could not advance trust level. Try again.')); }
@@ -468,7 +468,7 @@ export default function HelperDashboard() {
       setReviewedConns(prev => new Set([...prev, conn.id]));
       setReviewingConn(null);
       setReviewForm({ rating: 5, tags: [], comment: '', safetyConcern: false });
-      toast.success(tr('Review submitted!'));
+      toast.success(tr('Review submitted'));
     } catch (err) { toast.error(err?.response?.data?.message || tr('Could not submit review.')); }
     finally { setSubmittingReview(false); }
   }
@@ -610,7 +610,7 @@ export default function HelperDashboard() {
                 width: '46px', height: '46px', borderRadius: '50%', flexShrink: 0,
                 background: 'var(--slate-tint)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: '16px', fontWeight: 700, color: 'var(--ink-slate)',
+                fontSize: '16px', fontWeight: 600, color: 'var(--ink-slate)',
               }}>
                 {initials(name)}
               </div>
@@ -623,14 +623,14 @@ export default function HelperDashboard() {
               </div>
             </div>
             <span style={{
-              fontSize: 'var(--text-xs)', fontWeight: 700, letterSpacing: '0.4px', textTransform: 'uppercase',
+              fontSize: 'var(--text-xs)', fontWeight: 600,
               color: 'var(--blue-deep)', background: 'var(--blue-tint)', border: '1px solid var(--blue-soft)',
               padding: '3px 10px', borderRadius: '9999px', flexShrink: 0,
             }}>{tr('New')}</span>
           </div>
           <div className="card-actions" style={{ display: 'flex', gap: '8px', marginTop: '14px' }}>
             <button onClick={() => respondToConnection(conn.id, true)} disabled={respondingConn === conn.id}
-              style={{ flex: 1, height: '44px', background: 'var(--blue-wash)', color: 'var(--blue-deep)', border: '1px solid var(--blue-soft)', borderRadius: '9999px', fontSize: '14px', fontWeight: 700, fontFamily: 'inherit', cursor: 'pointer' }}>
+              style={{ flex: 1, height: '44px', background: 'var(--blue-wash)', color: 'var(--blue-deep)', border: '1px solid var(--blue-soft)', borderRadius: '9999px', fontSize: '14px', fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>
               {respondingConn === conn.id ? tr('Accepting…') : tr('Accept')}
             </button>
             <button onClick={() => respondToConnection(conn.id, false)} disabled={respondingConn === conn.id}
@@ -654,16 +654,16 @@ export default function HelperDashboard() {
           width: '52px', height: '52px', borderRadius: '50%', flexShrink: 0,
           background: 'var(--surface-2)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontSize: '18px', fontWeight: 700, color: 'var(--ink-slate)',
+          fontSize: '18px', fontWeight: 600, color: 'var(--ink-slate)',
           border: '2px dashed var(--border)',
         }}>
           {initials(name)}
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <p style={{ fontFamily: 'var(--font-display)', fontWeight: 400, fontSize: 'var(--text-base)', letterSpacing: '-0.01em', color: 'var(--ink)', margin: 0 }}>{name}{conn.otherUserAge != null ? <span style={{ fontSize: '13px', color: 'var(--ink-slate)', fontWeight: 500, marginLeft: '6px' }}>{tr('Age {otherUserAge}', { otherUserAge: conn.otherUserAge })}</span> : null}</p>
-          <p style={{ fontSize: '13px', color: 'var(--ink-slate)', margin: '4px 0 0', display: 'flex', alignItems: 'center', gap: '5px' }}>
+          <p style={{ fontSize: '13px', color: 'var(--ink-slate)', margin: '4px 0 0', display: 'flex', alignItems: 'center', gap: '4px' }}>
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-            {tr("Waiting for {name} to accept — they'll see your request in their Add Friends tab.", { name })}
+            {tr("Waiting for {name} to accept. They'll see your request in their Add Friends tab.", { name })}
           </p>
         </div>
         <span style={{
@@ -795,7 +795,7 @@ export default function HelperDashboard() {
                             )}
                           </div>
                           {conn.otherUserPhone && (
-                            <a href={`tel:${conn.otherUserPhone}`} style={{ fontSize: 'var(--text-sm)', color: 'var(--blue-deep)', margin: '2px 0 0', display: 'inline-flex', alignItems: 'center', gap: '7px', textDecoration: 'none', fontWeight: 500, padding: '8px 0', minHeight: '44px' }}>
+                            <a href={`tel:${conn.otherUserPhone}`} style={{ fontSize: 'var(--text-sm)', color: 'var(--blue-deep)', margin: '2px 0 0', display: 'inline-flex', alignItems: 'center', gap: '8px', textDecoration: 'none', fontWeight: 500, padding: '8px 0', minHeight: '44px' }}>
                               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--ink-slate)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
                               {fmtPhone(conn.otherUserPhone)}
                             </a>
@@ -812,7 +812,7 @@ export default function HelperDashboard() {
                           </div>
                         ) : (
                           <div className="card-actions" style={{ display: 'flex', gap: '8px', marginTop: '14px', flexWrap: 'wrap' }}>
-                            <button onClick={() => navigate(`/messages/${conn.id}`)} style={{ height: '44px', padding: '0 18px', background: 'var(--blue-wash)', color: 'var(--blue-deep)', border: '1px solid var(--blue-soft)', borderRadius: '9999px', fontSize: 'var(--text-sm)', fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '7px' }}>
+                            <button onClick={() => navigate(`/messages/${conn.id}`)} style={{ height: '44px', padding: '0 18px', background: 'var(--blue-wash)', color: 'var(--blue-deep)', border: '1px solid var(--blue-soft)', borderRadius: '9999px', fontSize: 'var(--text-sm)', fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
                               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
                               {tr('Message')}
                             </button>
@@ -842,7 +842,7 @@ export default function HelperDashboard() {
                           <button key={t} onClick={() => setReviewForm(f => ({
                             ...f, tags: f.tags.includes(t) ? f.tags.filter(x => x !== t) : [...f.tags, t]
                           }))} aria-pressed={reviewForm.tags.includes(t)} style={{
-                            fontSize: '14px', padding: '5px 14px', minHeight: '44px', borderRadius: '9999px', border: '1px solid', cursor: 'pointer', transition: 'all 0.15s', fontFamily: 'inherit',
+                            fontSize: '14px', padding: '5px 14px', minHeight: '44px', borderRadius: '9999px', border: '1px solid', cursor: 'pointer', transition: 'background-color 0.15s ease-out, color 0.15s ease-out, border-color 0.15s ease-out', fontFamily: 'inherit',
                             borderColor: reviewForm.tags.includes(t) ? 'var(--action-fill)' : 'var(--border)',
                             background: reviewForm.tags.includes(t) ? 'var(--action-fill)' : 'var(--canvas)',
                             color: reviewForm.tags.includes(t) ? 'var(--action-ink)' : 'var(--ink-slate)',
@@ -900,7 +900,7 @@ export default function HelperDashboard() {
                           {f.familyPhotoUrl ? (
                             <img src={f.familyPhotoUrl} alt="" style={{ width: '36px', height: '36px', borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
                           ) : (
-                            <span aria-hidden style={{ width: '36px', height: '36px', borderRadius: '50%', background: 'var(--blue-wash)', color: 'var(--blue-deep)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '15px', fontWeight: 700, flexShrink: 0 }}>
+                            <span aria-hidden style={{ width: '36px', height: '36px', borderRadius: '50%', background: 'var(--blue-wash)', color: 'var(--blue-deep)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '15px', fontWeight: 600, flexShrink: 0 }}>
                               {(f.familyName || '?').charAt(0)}
                             </span>
                           )}
@@ -909,7 +909,7 @@ export default function HelperDashboard() {
                               {f.familyName}
                               {f.relationship ? (
                                 <span style={{ fontWeight: 400, color: 'var(--ink-slate)' }}>
-                                  {' '}— {conn.otherUserName
+                                  {', '}{conn.otherUserName
                                     ? tr("{name}'s {relationship}", { name: conn.otherUserName, relationship: f.relationship.toLowerCase() })
                                     : tr('their {relationship}', { relationship: f.relationship.toLowerCase() })}
                                 </span>
@@ -922,7 +922,7 @@ export default function HelperDashboard() {
                             </p>
                           </div>
                           {famConn && (
-                            <button onClick={() => navigate(`/messages/${famConn.id}`)} style={{ height: '44px', padding: '0 16px', background: 'var(--blue-wash)', color: 'var(--blue-deep)', border: '1px solid var(--blue-soft)', borderRadius: '9999px', fontSize: 'var(--text-sm)', fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '7px', flexShrink: 0 }}>
+                            <button onClick={() => navigate(`/messages/${famConn.id}`)} style={{ height: '44px', padding: '0 16px', background: 'var(--blue-wash)', color: 'var(--blue-deep)', border: '1px solid var(--blue-soft)', borderRadius: '9999px', fontSize: 'var(--text-sm)', fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
                               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
                               {tr('Message')}
                             </button>

@@ -15,7 +15,7 @@ const BORDER = 'var(--blue-soft)';
 function StepTitle({ children }) {
   return (
     <h2 style={{
-      fontFamily: SFD, fontSize: '20px', fontWeight: 700, color: 'var(--ink)',
+      fontFamily: SFD, fontSize: '20px', fontWeight: 600, color: 'var(--ink)',
       letterSpacing: '-0.3px', margin: '0 0 10px', lineHeight: 1.25,
     }}>{children}</h2>
   );
@@ -41,7 +41,7 @@ function SubHead({ children }) {
 
 function Bullets({ items }) {
   return (
-    <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '9px' }}>
+    <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '8px' }}>
       {items.map((it, i) => (
         <li key={i} style={{
           display: 'flex', gap: '10px', alignItems: 'flex-start',
@@ -134,14 +134,14 @@ export const STEPS = [
       role === 'FAMILY' ? (
         <>
           <StepTitle>{tr('What you can do as Family')}</StepTitle>
-          <Lead>{tr("As Family, you stay close to your parent's life here — always with their say-so.")}</Lead>
+          <Lead>{tr("As Family, you stay close to your parent's life here, always with their say-so.")}</Lead>
           <Bullets items={[
             tr('Link to your parent. They must say yes before you see anything.'),
             tr('See that they checked in today, so you know they are okay.'),
-            tr('Follow the friendships they choose to share with you — and only those.'),
+            tr('Follow the friendships they choose to share with you, and only those.'),
             tr('Read the small updates thread on a shared friendship, together with your parent and their helper.'),
             tr('Message their helpers directly, through the trust your parent has built.'),
-            tr('Ask for permission to act for them — request help, move a friendship forward, or leave a review in their name.'),
+            tr('Ask for permission to act for them: request help, move a friendship forward, or leave a review in their name.'),
           ]} />
           <NoteBox>
             {tr('Your parent stays in charge: every friendship starts private, every power starts off, and they can change their mind at any time.')}
@@ -249,7 +249,7 @@ export const STEPS = [
       <>
         <StepTitle>{tr('Your daily check-in')}</StepTitle>
         <Lead>
-          {tr('Each day, tap "I\'m here today". The family you are linked with then see that you are alright, on their own page — you do not have to ring round or explain.')}
+          {tr('Each day, tap "I\'m here today". The family you are linked with then see that you are alright, on their own page. You do not have to ring round or explain.')}
         </Lead>
         <Bullets items={[
           tr('The page tells you by name who will see it before you tap.'),
@@ -259,7 +259,7 @@ export const STEPS = [
           tr('No family added yet? The check-in still works, and the page shows you how to add them.'),
         ]} />
         <NoteBox>
-          {tr("The check-in is the first screen elders see after logging in. Helpers do not have one — the check-in exists so an elder's family can stop worrying.")}
+          {tr("The check-in is the first screen elders see after logging in. Helpers do not have one. The check-in exists so an elder's family can stop worrying.")}
         </NoteBox>
       </>
     ),
@@ -320,7 +320,6 @@ export const STEPS = [
             width: '100%', background: SKY, color: '#fff', border: 'none',
             borderRadius: '9999px', padding: '13px 0', fontSize: '16px', fontWeight: 600,
             fontFamily: SF, cursor: 'pointer', marginTop: '8px',
-            boxShadow: '0 4px 16px rgba(79,163,206,0.3)',
           }}
         >
           {isLoggedIn ? tr('Go to my dashboard') : tr('Create your account')}

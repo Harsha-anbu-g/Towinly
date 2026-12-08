@@ -34,7 +34,7 @@ function VerifiedChip({ label }) {
       background: 'transparent', color: 'var(--green-deep)',
       border: '1px solid var(--green-line)',
       borderRadius: '9999px', padding: '3px 10px 3px 8px', whiteSpace: 'nowrap',
-      display: 'inline-flex', alignItems: 'center', gap: '5px',
+      display: 'inline-flex', alignItems: 'center', gap: '4px',
     }}>
       <svg aria-hidden width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
         <polyline points="20 6 9 17 4 12" />
@@ -323,7 +323,7 @@ export default function UserProfile() {
                         </span>
                       </div>
                       {rv.tags?.length > 0 && (
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px', marginBottom: '6px' }}>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginBottom: '6px' }}>
                           {rv.tags.map(t => <Chip key={t} label={t} />)}
                         </div>
                       )}

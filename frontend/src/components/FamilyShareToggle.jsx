@@ -60,7 +60,7 @@ export default function FamilyShareToggle({ connectionId, shared: initialShared 
     >
       <span style={{ minWidth: 0 }}>
         <span style={{ display: 'block', fontSize: '16px', fontWeight: 600, color: 'var(--ink)', lineHeight: 1.35 }}>
-          {tr('Share with family — let them see this friendship')}
+          {tr('Share with family: let them see this friendship')}
         </span>
         <span style={{ display: 'block', fontSize: '14px', color: 'var(--ink-slate)', lineHeight: 1.4, marginTop: '2px' }}>
           {shared

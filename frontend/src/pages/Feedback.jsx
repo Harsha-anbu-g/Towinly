@@ -31,7 +31,7 @@ const CONTACTS = [
 function StarRating({ value, onChange }) {
   const [hovered, setHovered] = useState(0);
   return (
-    <div style={{ display: 'flex', gap: '3px' }}>
+    <div style={{ display: 'flex', gap: '4px' }}>
       {[1, 2, 3, 4, 5].map(n => {
         const filled = n <= (hovered || value);
         return (
@@ -98,8 +98,8 @@ export default function Feedback() {
         .fb-shell { display: grid; grid-template-columns: 1fr 360px; gap: 32px; max-width: 1100px; margin: 0 auto; padding: 48px 32px; align-items: start; }
         .fb-left { position: sticky; top: 24px; display: flex; flex-direction: column; gap: 16px; }
         .fb-card { background: var(--canvas); border-radius: 18px; border: 1px solid var(--border); padding: 28px 28px; }
-        .fb-portfolio { transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease; }
-        .fb-portfolio:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(156,122,60,0.18); border-color: var(--trust-gold); }
+        .fb-portfolio { transition: border-color 150ms ease-out; }
+        .fb-portfolio:hover { border-color: var(--trust-gold); }
         .fb-brand { display: flex; align-items: center; gap: 10px; padding: 24px 20px 0; }
         .fb-3col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
         .fb-ratings { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 24px; }
@@ -177,7 +177,7 @@ export default function Feedback() {
                 <div>
                   <label htmlFor="fb-message" style={labelStyle}>{tr('Message')}{' '}<span style={{ color: 'var(--red-error)' }}>*</span></label>
                   <p style={{ fontFamily: SFText, fontSize: 'var(--text-xs)', color: 'var(--ink-3)', margin: '0 0 8px', lineHeight: 1.5 }}>
-                    {emphasize(tr("Be honest! Include *at least one thing you didn't like*. That's where the real value is."), (part) => <strong style={{ color: 'var(--ink)' }}>{part}</strong>)}
+                    {emphasize(tr("Be honest. Include *at least one thing you didn't like*. That's where the real value is."), (part) => <strong style={{ color: 'var(--ink)' }}>{part}</strong>)}
                   </p>
                   <textarea id="fb-message" required rows={7} style={{ ...inputStyle, resize: 'vertical' }}
                     value={form.message}
@@ -252,7 +252,7 @@ export default function Feedback() {
               {tr("This isn't a university project. Towinly is my future startup.")}
             </p>
             <p style={{ fontFamily: SFText, fontSize: '14px', color: 'var(--ink-3)', margin: '0 0 20px', lineHeight: 1.6 }}>
-              {tr("I'm building something real, and your feedback is what shapes it. Love the idea? Want to connect? Let's talk!")}
+              {tr("I'm building something real, and your feedback is what shapes it. Love the idea? Want to connect? Let's talk.")}
             </p>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -284,7 +284,7 @@ export default function Feedback() {
           >
             <div>
               <p style={{ fontFamily: SFText, fontSize: 'var(--text-xs)', color: 'var(--ink-3)', margin: '0 0 2px' }}>{tr('Want to know more?')}</p>
-              <p style={{ fontFamily: SF, fontSize: 'var(--text-sm)', fontWeight: 700, color: 'var(--trust-gold)', margin: 0, textDecoration: 'underline', textUnderlineOffset: '3px' }}>{tr('Visit my portfolio')}</p>
+              <p style={{ fontFamily: SF, fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--trust-gold)', margin: 0, textDecoration: 'underline', textUnderlineOffset: '3px' }}>{tr('Visit my portfolio')}</p>
             </div>
             <span
               style={{

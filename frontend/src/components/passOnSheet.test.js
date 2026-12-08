@@ -46,8 +46,8 @@ describe('the saved one-page copy', () => {
   it('names what is in the box', () => {
     const text = textFor({ items })
 
-    expect(text).toContain('Where the money is — Money')
-    expect(text).toContain('The house papers — Papers')
+    expect(text).toContain('Where the money is: Money')
+    expect(text).toContain('The house papers: Papers')
   })
 
   it('never writes what any of it says, even if a body is handed to it', () => {

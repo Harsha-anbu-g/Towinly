@@ -241,7 +241,7 @@ export default function FamilyParent() {
               onClick={messageParent}
               disabled={openingChat}
               style={{
-                display: 'inline-flex', alignItems: 'center', gap: '7px', flexShrink: 0,
+                display: 'inline-flex', alignItems: 'center', gap: '8px', flexShrink: 0,
                 alignSelf: 'center',
                 minHeight: '44px', padding: '9px 16px', background: 'var(--blue)', color: '#fff',
                 border: 'none', borderRadius: '9999px', cursor: openingChat ? 'default' : 'pointer',
@@ -490,10 +490,10 @@ export default function FamilyParent() {
                           {isGranted
                             ? tr('{elderName} lets you do this.', { elderName })
                             : isWaiting
-                              ? tr('You asked. Waiting for {elderName} to decide — they answer on their My Family page.', { elderName })
+                              ? tr('You asked. Waiting for {elderName} to decide. They answer on their My Family page.', { elderName })
                               : p.key === 'LEAVE_REVIEWS'
-                                ? tr('Not on yet — you can ask {elderName}. Reviews unlock when a friendship is fully trusted.', { elderName })
-                                : tr('Not on yet — you can ask {elderName}.', { elderName })}
+                                ? tr('Not on yet. You can ask {elderName}. Reviews unlock when a friendship is fully trusted.', { elderName })
+                                : tr('Not on yet. You can ask {elderName}.', { elderName })}
                         </p>
                       </div>
                       {isGranted ? (

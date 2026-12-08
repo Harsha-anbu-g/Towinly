@@ -20,7 +20,7 @@ export default function LocationPrimer({ onEnable, onManual }) {
           {tr('See people near you')}
         </p>
         <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', lineHeight: 1.4, margin: '2px 0 0' }}>
-          {tr('We only use your location to show distance — never your exact spot.')}
+          {tr('We only use your location to show distance, never your exact spot.')}
         </p>
       </div>
       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>

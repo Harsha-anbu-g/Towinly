@@ -96,7 +96,7 @@ export default function FamilyUpdatesThread({
                     <img src={n.senderPhotoUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                   </div>
                 ) : (
-                  <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: 'var(--slate-tint)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontSize: '13px', fontWeight: 700, color: 'var(--ink-slate)' }} aria-hidden="true">
+                  <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: 'var(--slate-tint)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontSize: '13px', fontWeight: 600, color: 'var(--ink-slate)' }} aria-hidden="true">
                     {initials(n.senderLabel || n.senderName)}
                   </div>
                 )}

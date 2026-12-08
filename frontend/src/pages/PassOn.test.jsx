@@ -133,7 +133,7 @@ describe('What I pass on — Story box', () => {
   it('shows what a story can be when there are none, and one way to start', async () => {
     renderPage()
     expect(await screen.findByText(
-      'Nothing here yet. A story can be a small one — how you met, what you learned the hard way, the recipe nobody else has.',
+      'Nothing here yet. A story can be a small one: how you met, what you learned the hard way, the recipe nobody else has.',
     )).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Tell a story' })).toBeInTheDocument()
   })
@@ -153,7 +153,7 @@ describe('What I pass on — Story box', () => {
     renderPage()
     await user.click(await screen.findByRole('button', { name: 'Tell a story' }))
     expect(screen.getByText(
-      'Please keep things a bank would ask you — your first pet, the street you grew up on, your mother’s family name — out of here. Those belong in the Sealed box.',
+      'Please keep things a bank would ask you out of here: your first pet, the street you grew up on, your mother’s family name. Those belong in the Sealed box.',
     )).toBeInTheDocument()
   })
 

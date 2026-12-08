@@ -21,9 +21,9 @@ export default {
     "*Les deux personnes doivent accepter chaque étape.* Rien de personnel, comme un numéro de téléphone, n'est partagé avant que la confiance ait grandi.",
   "*Both people must confirm every step.* Either person can pause or end a connection at any time. Phone numbers and other details are shared only as trust grows. There is no rush, and the journey takes as long as you need.":
     "*Les deux personnes doivent confirmer chaque étape.* L'une ou l'autre peut mettre en pause ou mettre fin à une connexion à tout moment. Les numéros de téléphone et les autres détails ne sont partagés qu'à mesure que la confiance grandit. Rien ne presse : le parcours prend le temps qu'il vous faut.",
-  "*Can't find it?* Please check your *Spam* or *Junk* folder — the Towinly email often lands there. If you find it, mark it “Not spam” so future emails reach your inbox.":
+  "*Can't find it?* Please check your *Spam* or *Junk* folder. The Towinly email often lands there. If you find it, mark it “Not spam” so future emails reach your inbox.":
     "*Vous ne le trouvez pas?* Regardez dans votre dossier *Pourriels* ou *Indésirables* : le courriel de Towinly y arrive souvent. Si vous le trouvez, marquez-le « Pas un pourriel » pour que les prochains courriels arrivent dans votre boîte de réception.",
-  "*Can't find it?* Please check your *Spam* or *Junk* folder — the Towinly verification email often lands there. If you find it, mark it “Not spam” so future emails reach your inbox.":
+  "*Can't find it?* Please check your *Spam* or *Junk* folder. The Towinly verification email often lands there. If you find it, mark it “Not spam” so future emails reach your inbox.":
     "*Vous ne le trouvez pas?* Regardez dans votre dossier *Pourriels* ou *Indésirables* : le courriel de vérification de Towinly y arrive souvent. Si vous le trouvez, marquez-le « Pas un pourriel » pour que les prochains courriels arrivent dans votre boîte de réception.",
   "*Community Champion*: 90 points and above.":
     "*Champion de la communauté* : 90 points et plus.",
@@ -179,18 +179,18 @@ export default {
     "Alerte après (jours)",
   "Alerts after {inactivityDays} inactive days":
     "Alerte après {inactivityDays} jours sans activité",
-  "Alerts appear here when something needs your attention — nothing is sent by text or email.":
+  "Alerts appear here when something needs your attention. Nothing is sent by text or email.":
     "Les alertes s'affichent ici quand quelque chose demande votre attention. Rien n'est envoyé par texto ni par courriel.",
   "Alerts the moment something needs attention.":
     "Alerte dès que quelque chose demande votre attention.",
   "All fields are optional except your message.":
     "Tous les champs sont facultatifs, sauf votre message.",
-  "All looks well — {elderName} checked in today.":
+  "All looks well. {elderName} checked in today.":
     "Tout va bien : {elderName} a donné signe de vie aujourd'hui.",
   "All rights reserved.":
     "Tous droits réservés.",
-  "All {PAIRS} pairs matched. Your streak keeps going!":
-    "Les {PAIRS} paires sont trouvées. Votre série continue!",
+  "All {PAIRS} pairs matched. Your streak keeps going.":
+    "Les {PAIRS} paires sont trouvées. Votre série continue.",
   "Already a member? Log in":
     "Déjà membre? Se connecter",
   "Already have an account?":
@@ -215,13 +215,13 @@ export default {
     "Toute personne qui ouvre votre page, y compris des gens que vous n'avez jamais rencontrés.",
   "Anything else a helper should know? (optional)":
     "Autre chose qu'un aidant devrait savoir? (facultatif)",
-  "Application sent!":
-    "Offre envoyée!",
+  "Application sent":
+    "Offre envoyée",
   "Application withdrawn.":
     "Offre retirée.",
   "Applied":
     "Offre envoyée",
-  "As Family, you stay close to your parent's life here — always with their say-so.":
+  "As Family, you stay close to your parent's life here, always with their say-so.":
     "En tant que Famille, vous restez proche de la vie de votre parent ici, toujours avec son accord.",
   "As a Helper, you offer your time and reach the elders who need it most.":
     "En tant qu'Aidant, vous offrez votre temps et rejoignez les aînés qui en ont le plus besoin.",
@@ -239,7 +239,7 @@ export default {
     "Demander de l'aide pour vous",
   "Ask for help for {parent}":
     "Demander de l'aide pour {parent}",
-  "Ask for permission to act for them — request help, move a friendship forward, or leave a review in their name.":
+  "Ask for permission to act for them: request help, move a friendship forward, or leave a review in their name.":
     "Demandez la permission d'agir pour cette personne : demander de l'aide, faire avancer une amitié ou laisser un avis en son nom.",
   "Ask how anything on Towinly works, like \"How does the Trust Journey work?\"":
     "Demandez comment fonctionne n'importe quoi sur Towinly, par exemple « Comment fonctionne le parcours de confiance? »",
@@ -271,8 +271,8 @@ export default {
     "Retour au profil",
   "Back to sign up →":
     "Retour à l'inscription →",
-  "Be honest! Include *at least one thing you didn't like*. That's where the real value is.":
-    "Soyez franc! Mentionnez *au moins une chose que vous n'avez pas aimée*. C'est là que se trouve la vraie valeur.",
+  "Be honest. Include *at least one thing you didn't like*. That's where the real value is.":
+    "Soyez franc. Mentionnez *au moins une chose que vous n'avez pas aimée*. C'est là que se trouve la vraie valeur.",
   "Before you finish.":
     "Avant de terminer.",
   "Best streak: 1 day":
@@ -307,7 +307,7 @@ export default {
     "Peut voir où en est cette amitié et peut vous écrire.",
   "Cancel":
     "Annuler",
-  "Cancel SOS — it sends in {sosCountdown} seconds":
+  "Cancel SOS: it sends in {sosCountdown} seconds":
     "Annuler le SOS : il part dans {sosCountdown} secondes",
   "Cancel request":
     "Annuler la demande",
@@ -391,8 +391,8 @@ export default {
     "Relier les générations,",
   "Connecting generations, building *trust*.":
     "Relier les générations, bâtir la *confiance*.",
-  "Connection accepted!":
-    "Connexion acceptée!",
+  "Connection accepted":
+    "Connexion acceptée",
   "Connection ended.":
     "Lien terminé.",
   "Connection removed.":
@@ -509,8 +509,8 @@ export default {
     "Création du compte…",
   "Current password":
     "Mot de passe actuel",
-  "DEMO":
-    "DÉMO",
+  "Demo":
+    "Démo",
   "Daily check-in":
     "Présence du jour",
   "Dashboard":
@@ -539,7 +539,7 @@ export default {
     "Détection de l'emplacement…",
   "Dismiss beta banner":
     "Fermer la bannière bêta",
-  "Done — they can do this for you now.":
+  "Done. They can do this for you now.":
     "C'est fait : cette personne peut maintenant le faire pour vous.",
   "Done. You are checked in for today.":
     "C'est fait. Votre présence d'aujourd'hui est confirmée.",
@@ -547,7 +547,7 @@ export default {
     "C'est fait. Votre demande est publiée. Les aidants à proximité la voient maintenant.",
   "Driver's licence or passport":
     "Permis de conduire ou passeport",
-  "Each day, tap \"I'm here today\". The family you are linked with then see that you are alright, on their own page — you do not have to ring round or explain.":
+  "Each day, tap \"I'm here today\". The family you are linked with then see that you are alright, on their own page. You do not have to ring round or explain.":
     "Chaque jour, touchez « Je suis là aujourd'hui ». La famille à qui vous êtes lié voit alors sur sa propre page que vous allez bien : pas besoin d'appeler tout le monde ni d'expliquer.",
   "Each person earns you up to 15 points":
     "Chaque personne vous rapporte jusqu'à 15 points",
@@ -571,8 +571,8 @@ export default {
     "Courriel",
   "Email *(optional)*":
     "Courriel *(facultatif)*",
-  "Email verified!":
-    "Courriel vérifié!",
+  "Email verified":
+    "Courriel vérifié",
   "Emergency Contacts":
     "Contacts d'urgence",
   "Enable location":
@@ -637,11 +637,11 @@ export default {
     "Accueil famille",
   "Family can watch over":
     "La famille peut veiller",
-  "Family chat opens when {parent} and {firstName} reach Messaging — they're still at the first step.":
+  "Family chat opens when {parent} and {firstName} reach Messaging. They're still at the first step.":
     "La conversation de famille s'ouvre quand {parent} et {firstName} arrivent à l'étape Messagerie. Ils en sont encore à la première étape.",
   "Family connected":
     "Famille liée",
-  "Family connected gives you +1 trust point — one point total, however many family members you add (up to 5 people).":
+  "Family connected gives you +1 trust point: one point total, however many family members you add (up to 5 people).":
     "Une famille connectée vous donne +1 point de confiance : un seul point au total, peu importe le nombre de membres ajoutés (jusqu'à 5 personnes).",
   "Family member":
     "Membre de la famille",
@@ -651,13 +651,13 @@ export default {
     "La famille reste proche",
   "Family updates":
     "Nouvelles de la famille",
-  "Family updates — the elder, the helper and the family all read the same notes.":
+  "Family updates: the elder, the helper and the family all read the same notes.":
     "Nouvelles de la famille : l'aîné, l'aidant et la famille lisent tous les mêmes notes.",
   "Fastest way in, no password to remember.":
     "La façon la plus rapide d'entrer, sans mot de passe à retenir.",
   "Female":
     "Femme",
-  "Fill a whole set to earn its point — and it counts for *every* customer you help":
+  "Fill a whole set to earn its point, and it counts for *every* person you help":
     "Remplissez une série complète pour gagner son point, et cela compte pour *chaque* personne que vous aidez",
   "Filter":
     "Filtrer",
@@ -693,7 +693,7 @@ export default {
     "D'abord, vous vous inscrivez en tant que quoi?",
   "Flag a safety concern":
     "Signaler une inquiétude de sécurité",
-  "Follow the friendships they choose to share with you — and only those.":
+  "Follow the friendships they choose to share with you, and only those.":
     "Suivez les amitiés que cette personne choisit de partager avec vous, et seulement celles-là.",
   "Follow the small updates thread on it, together with you and your helper.":
     "Suivez le petit fil de nouvelles qui s'y rattache, avec vous et votre aidant.",
@@ -763,8 +763,6 @@ export default {
     "Aller à la connexion",
   "Go to log in →":
     "Aller à la connexion →",
-  "Go to login →":
-    "Aller à la connexion →",
   "Go to my Sealed box":
     "Aller à mon coffre scellé",
   "Go to my account settings":
@@ -805,16 +803,16 @@ export default {
     "Être prévenu tout de suite",
   "Held until after you are gone":
     "Gardée jusqu'après votre départ",
-  "Hello! I'm the Towinly tortoise. Ask me anything about how Towinly works, or if you're logged in, about your own account like your trust score or streak.":
-    "Bonjour! Je suis la tortue de Towinly. Posez-moi n'importe quelle question sur le fonctionnement de Towinly ou, si vous êtes connecté, sur votre propre compte, comme votre score de confiance ou votre série.",
+  "Hello, I'm the Towinly tortoise. Ask me anything about how Towinly works, or if you're logged in, about your own account like your trust score or streak.":
+    "Bonjour, Je suis la tortue de Towinly. Posez-moi n'importe quelle question sur le fonctionnement de Towinly ou, si vous êtes connecté, sur votre propre compte, comme votre score de confiance ou votre série.",
   "Help":
     "Aide",
   "Help decide":
     "Aider à décider",
   "Help is hard to find alone for elder people":
     "Seul, il est difficile pour un aîné de trouver de l'aide",
-  "Help posted!":
-    "Demande publiée!",
+  "Help posted":
+    "Demande publiée",
   "Help sent":
     "Aide envoyée",
   "Helped by":
@@ -825,8 +823,8 @@ export default {
     "Aidant",
   "Helper Found":
     "Aidant trouvé",
-  "Helper accepted!":
-    "Aidant accepté!",
+  "Helper accepted":
+    "Aidant accepté",
   "Helper you trust":
     "Aidant de confiance",
   "Helpers":
@@ -881,13 +879,13 @@ export default {
     "Je suis aidant",
   "I'm an Elder":
     "Je suis aîné",
-  "I'm building something real, and your feedback is what shapes it. Love the idea? Want to connect? Let's talk!":
-    "Je construis quelque chose de réel, et vos commentaires lui donnent forme. Vous aimez l'idée? Envie d'échanger? Parlons-en!",
+  "I'm building something real, and your feedback is what shapes it. Love the idea? Want to connect? Let's talk.":
+    "Je construis quelque chose de réel, et vos commentaires lui donnent forme. Vous aimez l'idée? Envie d'échanger? Parlons-en.",
   "I'm here for a family member":
     "Je suis ici pour un membre de ma famille",
   "I'm here today":
     "Je suis là aujourd'hui",
-  "I've verified — sign in":
+  "I've verified. Sign in":
     "J'ai vérifié : me connecter",
   "ID document":
     "Pièce d'identité",
@@ -941,7 +939,7 @@ export default {
     "Ce sera supprimé pour de bon. Personne ne pourra le relire, vous non plus.",
   "It will be gone from your page, and nobody will be able to read it.":
     "Ce sera retiré de votre page, et personne ne pourra le lire.",
-  "It's been quiet — {elderName} hasn't checked in for a few days.":
+  "It's been quiet. {elderName} hasn't checked in for a few days.":
     "C'est calme : {elderName} n'a pas donné signe de vie depuis quelques jours.",
   "It's your choice, and you can turn it off again any time.":
     "C'est votre choix, et vous pouvez le désactiver à tout moment.",
@@ -959,7 +957,7 @@ export default {
     "Garder",
   "Keep a copy somewhere else":
     "Gardez une copie ailleurs",
-  "Keep helping — every person still adds up to 15 points.":
+  "Keep helping. Every person still adds up to 15 points.":
     "Continuez d'aider : chaque personne ajoute encore jusqu'à 15 points.",
   "Keep it":
     "Le garder",
@@ -1083,8 +1081,8 @@ export default {
     "Margaret, {yearsOld} ans",
   "Mark as Complete":
     "Marquer comme terminé",
-  "Marked as complete!":
-    "Marqué comme terminé!",
+  "Marked as complete":
+    "Marqué comme terminé",
   "Master's in Applied Computer Science · Concordia University, Montreal":
     "Maîtrise en informatique appliquée · Université Concordia, Montréal",
   "Match all {PAIRS} pairs to win":
@@ -1287,9 +1285,9 @@ export default {
     "Normal",
   "Not now":
     "Pas maintenant",
-  "Not on yet — you can ask {elderName}.":
+  "Not on yet. You can ask {elderName}.":
     "Pas encore activé : vous pouvez le demander à {elderName}.",
-  "Not on yet — you can ask {elderName}. Reviews unlock when a friendship is fully trusted.":
+  "Not on yet. You can ask {elderName}. Reviews unlock when a friendship is fully trusted.":
     "Pas encore activé : vous pouvez le demander à {elderName}. Les avis se débloquent quand une amitié atteint la confiance totale.",
   "Not submitted":
     "Non envoyé",
@@ -1301,7 +1299,7 @@ export default {
     "Note non envoyée. Veuillez réessayer.",
   "Nothing can be opened by anyone but you. We will check with you once more in seven days before this is settled, and we have written to {names} to ask if they will hold a key.":
     "Personne d'autre que vous ne peut rien ouvrir. Nous vérifierons encore une fois avec vous dans sept jours avant que ce soit réglé, et nous avons écrit à {names} pour leur demander s'ils acceptent de garder une clé.",
-  "Nothing here yet. A story can be a small one — how you met, what you learned the hard way, the recipe nobody else has.":
+  "Nothing here yet. A story can be a small one: how you met, what you learned the hard way, the recipe nobody else has.":
     "Rien ici pour l'instant. Une histoire peut être toute petite : comment vous vous êtes rencontrés, ce que vous avez appris à la dure, la recette que personne d'autre n'a.",
   "Nothing in progress yet. Once you choose a helper, the help shows here to mark complete.":
     "Rien en cours pour l'instant. Quand vous aurez choisi un aidant, l'aide s'affichera ici pour que vous la marquiez comme terminée.",
@@ -1323,7 +1321,7 @@ export default {
     "Sections Offrir de l'aide",
   "Offer to Help":
     "Offrir de l'aide",
-  "Okay — nothing changes.":
+  "Okay. Nothing changes.":
     "D'accord : rien ne change.",
   "On":
     "Activé",
@@ -1335,7 +1333,7 @@ export default {
     "Quand quelqu'un fait partie de votre famille, vous choisissez ici ce que cette personne peut voir et faire pour vous. Tout est désactivé au départ.",
   "One day, after they are gone, you would be one of the people who can ask to open {name}'s Sealed box. You cannot see anything in it now and you never will unless that day comes.":
     "Un jour, après son départ, vous seriez l'une des personnes pouvant demander l'ouverture du coffre scellé de {name}. Vous ne pouvez rien y voir maintenant, et vous ne le pourrez jamais à moins que ce jour arrive.",
-  "One day, when your Keyholders ask to open this, this many of them must agree. It is never all of them, so that one person who is far away — or who has passed on themselves — can never keep it shut forever.":
+  "One day, when your Keyholders ask to open this, this many of them must agree. It is never all of them, so that one person who is far away, or who has passed on themselves, can never keep it shut forever.":
     "Un jour, quand vos gardiens des clés demanderont à l'ouvrir, ce nombre d'entre eux devra être d'accord. Ce n'est jamais tous, pour qu'une personne loin d'ici, ou elle-même décédée, ne puisse jamais le garder fermé pour toujours.",
   "One last step":
     "Une dernière étape",
@@ -1345,7 +1343,7 @@ export default {
     "Une personne",
   "One person you choose. Nobody else.":
     "Une personne que vous choisissez. Personne d'autre.",
-  "One point for having your family connected — however many family members you add.":
+  "One point for having your family connected, however many family members you add.":
     "Un point pour avoir votre famille connectée, peu importe le nombre de membres ajoutés.",
   "One simple thing per screen, nothing extra, nothing confusing.":
     "Une seule chose simple par écran, rien de plus, rien de compliqué.",
@@ -1369,7 +1367,7 @@ export default {
     "Ouvrir les nouvelles de la famille",
   "Open it to activate your account, then sign in again to continue.":
     "Ouvrez-le pour activer votre compte, puis reconnectez-vous pour continuer.",
-  "Open it to finish creating your account — then come back and log in.":
+  "Open it to finish creating your account, then come back and log in.":
     "Ouvrez-le pour terminer la création de votre compte, puis revenez vous connecter.",
   "Open my boxes":
     "Ouvrir mes boîtes",
@@ -1407,8 +1405,6 @@ export default {
     "Pause",
   "Peekaboo":
     "Coucou",
-  "Peekaboo!":
-    "Coucou!",
   "People in your family":
     "Les personnes de votre famille",
   "People we'll alert if you don't check in for several days, or when you press SOS.":
@@ -1445,7 +1441,7 @@ export default {
     "Veuillez d'abord confirmer votre adresse courriel. Un jour, c'est par là que nous vous joindrions au sujet de votre coffre, et nous devons savoir qu'elle fonctionne.",
   "Please give it a name.":
     "Veuillez lui donner un nom.",
-  "Please keep things a bank would ask you — your first pet, the street you grew up on, your mother’s family name — out of here. Those belong in the Sealed box.":
+  "Please keep things a bank would ask you out of here: your first pet, the street you grew up on, your mother’s family name. Those belong in the Sealed box.":
     "Veuillez ne pas mettre ici ce qu'une banque vous demanderait : votre premier animal, la rue où vous avez grandi, le nom de famille de votre mère. Ces choses vont dans le coffre scellé.",
   "Please sign up again to get a new link.":
     "Veuillez vous réinscrire pour recevoir un nouveau lien.",
@@ -1597,10 +1593,8 @@ export default {
     "Avis enregistré pour {parent}. {firstName} verra que c'est vous qui l'avez écrit.",
   "Review submitted":
     "Avis envoyé",
-  "Review submitted!":
-    "Avis envoyé!",
-  "Review submitted! Thank you.":
-    "Avis envoyé! Merci.",
+  "Review submitted. Thank you.":
+    "Avis envoyé. Merci.",
   "Reviewed":
     "Évalué",
   "Reviews":
@@ -1665,7 +1659,7 @@ export default {
     "Voyez les demandes d'aide des aînés près de chez vous et proposez-vous pour celles que vous pouvez faire.",
   "See how it is going, step by step.":
     "Voir où elle en est, étape par étape.",
-  "See how the friendship is going, step by step — they cannot change anything.":
+  "See how the friendship is going, step by step. They cannot change anything.":
     "Voir comment l'amitié évolue, étape par étape. La famille ne peut rien changer.",
   "See people near you":
     "Voir les gens près de chez vous",
@@ -1703,7 +1697,7 @@ export default {
     "Envoyer le lien de réinitialisation",
   "Send this to Towinly":
     "Envoyer ceci à Towinly",
-  "Sending in {sosCountdown} — tap to cancel":
+  "Sending in {sosCountdown}, tap to cancel":
     "Envoi dans {sosCountdown} : touchez pour annuler",
   "Sending…":
     "Envoi…",
@@ -1729,7 +1723,7 @@ export default {
     "Partagez votre emplacement pour joindre d'abord les aidants à proximité",
   "Share note":
     "Partager la note",
-  "Share with family — let them see this friendship":
+  "Share with family: let them see this friendship":
     "Partager avec la famille : lui laisser voir cette amitié",
   "Share your experience (optional)":
     "Racontez votre expérience (facultatif)",
@@ -1759,7 +1753,7 @@ export default {
     "Aidants dans un rayon de {radiusKm} km",
   "Showing people near {city}.":
     "Gens près de {city}.",
-  "Sign In":
+  "Sign in":
     "Se connecter",
   "Sign Out":
     "Se déconnecter",
@@ -1891,7 +1885,7 @@ export default {
     "Dites-nous-en un peu plus pour terminer la création de votre compte.",
   "Tell us more (you can skip this)":
     "Dites-nous-en plus (facultatif)",
-  "Tell us what you need. Helpers near you will offer to assist — it only takes a minute.":
+  "Tell us what you need. Helpers near you will offer to assist. It only takes a minute.":
     "Dites-nous ce dont vous avez besoin. Les aidants près de chez vous offriront leur aide. Ça ne prend qu'une minute.",
   "Terms of Service":
     "Conditions d'utilisation",
@@ -1913,15 +1907,15 @@ export default {
     "C'est sorti de votre boîte.",
   "That is undone. Nobody is holding a key.":
     "C'est annulé. Personne ne garde de clé.",
-  "That's good news — you'll see it here if your parent asks for help, goes quiet for a while, or shares a first meeting with a friend.":
+  "That's good news. You'll see it here if your parent asks for help, goes quiet for a while, or shares a first meeting with a friend.":
     "C'est une bonne nouvelle : vous le verrez ici si votre parent demande de l'aide, ne donne pas de nouvelles pendant un moment ou partage une première rencontre avec un ami.",
   "The Towinly feel":
     "L'esprit Towinly",
   "The Trust Journey":
     "Le parcours de confiance",
-  "The check-in is the first screen elders see after logging in. Helpers do not have one — the check-in exists so an elder's family can stop worrying.":
+  "The check-in is the first screen elders see after logging in. Helpers do not have one. The check-in exists so an elder's family can stop worrying.":
     "Le signe de vie est le premier écran que les aînés voient après s'être connectés. Les aidants n'en ont pas : il existe pour que la famille d'un aîné cesse de s'inquiéter.",
-  "The elder is always in charge — one switch turns family sharing on or off, at any time.":
+  "The elder is always in charge. One switch turns family sharing on or off, at any time.":
     "L'aîné décide toujours : un seul interrupteur active ou désactive le partage avec la famille, en tout temps.",
   "The elder reviews all helpers and picks one.":
     "L'aîné examine tous les aidants et en choisit un.",
@@ -1983,7 +1977,7 @@ export default {
     "On leur demandera :",
   "They will no longer be alerted if you trigger an SOS or go inactive. You can add them again later.":
     "Cette personne ne sera plus alertée si vous déclenchez un SOS ou devenez inactif. Vous pourrez l'ajouter de nouveau plus tard.",
-  "They will no longer see that you're safe or any friendship you shared. If they're your last family member here, your family trust point goes too. You can add them again later — they would need to accept again.":
+  "They will no longer see that you're safe or any friendship you shared. If they're your last family member here, your family trust point goes too. You can add them again later. They would need to accept again.":
     "Cette personne ne verra plus que vous allez bien ni les amitiés que vous avez partagées. Si c'est votre dernier membre de la famille ici, votre point de confiance familial disparaît aussi. Vous pourrez l'ajouter de nouveau plus tard; elle devra accepter de nouveau.",
   "They're asking you":
     "Cette personne vous le demande",
@@ -2017,8 +2011,8 @@ export default {
     "Trois types de personnes",
   "Time for a video call? Exchange details when ready.":
     "C'est le temps d'un appel vidéo? Échangez vos coordonnées quand vous serez prêt.",
-  "Time's up!":
-    "Le temps est écoulé!",
+  "Time's up":
+    "Le temps est écoulé",
   "Time, money, and life lessons to share":
     "Du temps, de l'argent et des leçons de vie à partager",
   "To see people near you, turn location back on: {steps}":
@@ -2065,14 +2059,14 @@ export default {
     "Score de confiance",
   "Trust is earned, not given. Each person you help can earn you up to 15 points, and your score is simply those points added up across everyone you help.":
     "La confiance se gagne, elle ne se donne pas. Chaque personne que vous aidez peut vous rapporter jusqu'à 15 points, et votre score est simplement la somme de ces points pour toutes les personnes que vous aidez.",
-  "Trust ladder: fully trusted — the top of the ladder":
+  "Trust ladder: fully trusted, the top of the ladder":
     "Échelle de confiance : confiance totale, le haut de l'échelle",
   "Trust ladder: stage {n} of {total}, {stage}":
     "Échelle de confiance : étape {n} sur {total}, {stage}",
   "Trust ladder: stage {n} of {total}, {stage}; move to {next} started, waiting for the other person to accept":
     "Échelle de confiance : étape {n} sur {total}, {stage}; passage à {next} demandé, en attente de l'acceptation de l'autre personne",
-  "Trust level confirmed!":
-    "Niveau de confiance confirmé!",
+  "Trust level confirmed":
+    "Niveau de confiance confirmé",
   "Trust stages":
     "Étapes de confiance",
   "Trust stages: up to 7":
@@ -2101,7 +2095,7 @@ export default {
     "Essayer comme aîné",
   "Try the demo":
     "Essayer la démo",
-  "Turn a friendship off any time — your family loses all of this straight away.":
+  "Turn a friendship off any time. Your family loses all of this straight away.":
     "Désactivez une amitié en tout temps : votre famille perd tout cela immédiatement.",
   "Type a hobby, press Enter…":
     "Écrivez un loisir, appuyez sur Entrée…",
@@ -2157,9 +2151,9 @@ export default {
     "Urgent",
   "Urgent help":
     "Aide urgente",
-  "Use anything you allow on the Act for me tab — those powers only work on friendships you share.":
+  "Use anything you allow on the Act for me tab. Those powers only work on friendships you share.":
     "Utiliser ce que vous permettez dans l'onglet Agir pour moi. Ces pouvoirs ne fonctionnent que sur les amitiés que vous partagez.",
-  "Use anything {name} lets you do for them — those powers only work on shared friendships.":
+  "Use anything {name} lets you do for them. Those powers only work on shared friendships.":
     "Utiliser tout ce que {name} vous permet de faire pour lui. Ces pouvoirs ne fonctionnent que sur les amitiés partagées.",
   "Use the *Add Parent* tab up top. They must accept before you're linked.":
     "Utilisez l'onglet *Ajouter un parent* en haut. Votre parent doit accepter avant que vous soyez liés.",
@@ -2199,9 +2193,9 @@ export default {
     "En attente",
   "Waiting for the elder to move to {stage}.":
     "En attente que l'aîné passe à {stage}.",
-  "Waiting for {name} to accept — they'll see your request in their Add Friends tab.":
+  "Waiting for {name} to accept. They'll see your request in their Add Friends tab.":
     "En attente de l'acceptation de {name} : la demande s'affichera dans son onglet Ajouter des amis.",
-  "Waiting for {otherUserName} to accept — only they can say yes. You can cancel any time.":
+  "Waiting for {otherUserName} to accept. Only they can say yes. You can cancel any time.":
     "En attente de l'acceptation de {otherUserName} : seule cette personne peut dire oui. Vous pouvez annuler en tout temps.",
   "Waiting to hear back":
     "En attente de réponse",
@@ -2211,7 +2205,7 @@ export default {
     "Vous voulez en savoir plus?",
   "Watch each friendship climb its seven steps.":
     "Suivez chaque amitié gravir ses sept étapes.",
-  "We are building the part where your Keyholders can ask to open this. It is not ready, and we will not switch it on until it is. So today you do two things: name the people you trust, so they know this exists — and save the one-page sheet and keep it with your will.":
+  "We are building the part where your Keyholders can ask to open this. It is not ready, and we will not switch it on until it is. So today you do two things: name the people you trust so they know this exists, and save the one-page sheet and keep it with your will.":
     "Nous construisons la partie où vos gardiens des clés pourront demander à ouvrir ceci. Elle n'est pas prête, et nous ne l'activerons pas avant qu'elle le soit. Aujourd'hui, vous faites donc deux choses : nommer les personnes de confiance, pour qu'elles sachent que cela existe, et enregistrer la feuille d'une page et la garder avec votre testament.",
   "We could not finish that. Please try again.":
     "Nous n'avons pas pu terminer. Veuillez réessayer.",
@@ -2235,11 +2229,11 @@ export default {
     "Nous n'avons pas pu le sortir. Veuillez réessayer.",
   "We could not undo that. Please try again.":
     "Nous n'avons pas pu l'annuler. Veuillez réessayer.",
-  "We couldn't find that place — try a postcode.":
+  "We couldn't find that place. Try a postcode.":
     "Nous n'avons pas trouvé cet endroit. Essayez un code postal.",
   "We keep you signed in and use tools that record how the site is used (including replays of screen activity) to make it better. See our {link}.":
     "Nous vous gardons connecté et utilisons des outils qui enregistrent l'utilisation du site (y compris des reprises de l'activité à l'écran) pour l'améliorer. Consultez notre {link}.",
-  "We only use your location to show distance — never your exact spot.":
+  "We only use your location to show distance, never your exact spot.":
     "Nous utilisons votre emplacement seulement pour afficher la distance, jamais votre position exacte.",
   "We sent a confirmation link to your email.":
     "Nous avons envoyé un lien de confirmation à votre courriel.",
@@ -2261,8 +2255,8 @@ export default {
     "Bon retour.",
   "Welcome to Towinly":
     "Bienvenue sur Towinly",
-  "Welcome, {name}!":
-    "Bienvenue, {name}!",
+  "Welcome, {name}":
+    "Bienvenue, {name}",
   "What I can do":
     "Ce que je peux faire",
   "What I can do for {elderName}":
@@ -2385,7 +2379,7 @@ export default {
     "Vous avez accepté : la confiance passe à {stage}.",
   "You asked to move to {stage}, waiting for {otherUserName} to confirm. They'll get a tap on their side.":
     "Vous avez demandé à passer à {stage}; en attente de la confirmation de {otherUserName}, qui recevra un avis de son côté.",
-  "You asked. Waiting for {elderName} to decide — they answer on their My Family page.":
+  "You asked. Waiting for {elderName} to decide. They answer on their My Family page.":
     "Vous avez demandé. En attente de la décision de {elderName}, qui répond sur sa page Ma famille.",
   "You both know {names}":
     "Vous connaissez tous les deux {names}",
@@ -2411,10 +2405,10 @@ export default {
     "Vous avez donné signe de vie aujourd'hui",
   "You choose who sees each one.":
     "Vous choisissez qui voit chacune.",
-  "You found them all!":
-    "Vous les avez toutes trouvées!",
-  "You got {matchedCount} of {PAIRS}. Streak still counts!":
-    "Vous en avez trouvé {matchedCount} sur {PAIRS}. La série compte quand même!",
+  "You found them all":
+    "Vous les avez toutes trouvées",
+  "You got {matchedCount} of {PAIRS}. Streak still counts.":
+    "Vous en avez trouvé {matchedCount} sur {PAIRS}. La série compte quand même.",
   "You have no emergency contacts yet, so no one was alerted. Please call your local emergency number.":
     "Vous n'avez pas encore de contact d'urgence, donc personne n'a été prévenu. Appelez le numéro d'urgence de votre région.",
   "You have no friendships yet. Once you do, you choose here which ones your family can see.":
@@ -2431,7 +2425,7 @@ export default {
     "Vous avez enregistré une copie pour la dernière fois le {when}.",
   "You need at least three people on your family list first.":
     "Il vous faut d'abord au moins trois personnes sur votre liste de famille.",
-  "You paused this chat — neither of you can send messages until you resume it.":
+  "You paused this chat. Neither of you can send messages until you resume it.":
     "Vous avez mis cette conversation en pause : aucun de vous deux ne peut envoyer de messages tant que vous ne la reprenez pas.",
   "You removed this connection.":
     "Vous avez retiré ce lien.",
@@ -2695,7 +2689,7 @@ export default {
     "{earned} sur {max}",
   "{elderName} and {helperName} read these notes too.":
     "{elderName} et {helperName} lisent aussi ces notes.",
-  "{elderName} asked for urgent help — see News.":
+  "{elderName} asked for urgent help. See News.":
     "{elderName} a demandé de l'aide urgente : voir Nouvelles.",
   "{elderName} chooses which friendships you see here.":
     "{elderName} choisit les amitiés que vous voyez ici.",
@@ -2795,7 +2789,7 @@ export default {
     "{rating} étoiles sur 5",
   "{stories} stories":
     "{stories} histoires",
-  "{title} — everyone reads the same notes":
+  "{title}: everyone reads the same notes":
     "{title} : tout le monde lit les mêmes notes",
   "{total} days · {months} mo {days} d":
     "{total} jours · {months} mois {days} j",
@@ -2809,10 +2803,10 @@ export default {
     "· écrit par {actedByName}",
   "★ Leave a Review":
     "★ Laisser un avis",
-  "✓ Password changed. You can use your new password next time you sign in.":
-    "✓ Mot de passe changé. Vous pourrez utiliser votre nouveau mot de passe à votre prochaine connexion.",
-  "✓ Password set. Next time you can sign in with your username and password, or with Google.":
-    "✓ Mot de passe défini. La prochaine fois, vous pourrez vous connecter avec votre nom d'utilisateur et votre mot de passe, ou avec Google.",
+  "Password changed. You can use your new password next time you sign in.":
+    "Mot de passe changé. Vous pourrez utiliser votre nouveau mot de passe à votre prochaine connexion.",
+  "Password set. Next time you can sign in with your username and password, or with Google.":
+    "Mot de passe défini. La prochaine fois, vous pourrez vous connecter avec votre nom d'utilisateur et votre mot de passe, ou avec Google.",
   // Reunion (2026-10-26): an elder meets old classmates or colleagues again.
   "1968 to 1971":
     "1968 à 1971",

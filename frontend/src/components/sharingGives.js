@@ -8,7 +8,7 @@ import { tr } from '../i18n';
 export const SHARING_GIVES = [
   {
     key: 'SEE',
-    elder: () => tr('See how the friendship is going, step by step — they cannot change anything.'),
+    elder: () => tr('See how the friendship is going, step by step. They cannot change anything.'),
     family: () => tr('See how it is going, step by step.'),
   },
   {
@@ -23,7 +23,7 @@ export const SHARING_GIVES = [
   },
   {
     key: 'POWERS',
-    elder: () => tr('Use anything you allow on the Act for me tab — those powers only work on friendships you share.'),
-    family: name => tr('Use anything {name} lets you do for them — those powers only work on shared friendships.', { name }),
+    elder: () => tr('Use anything you allow on the Act for me tab. Those powers only work on friendships you share.'),
+    family: name => tr('Use anything {name} lets you do for them. Those powers only work on shared friendships.', { name }),
   },
 ];

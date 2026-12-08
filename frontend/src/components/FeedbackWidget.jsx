@@ -38,17 +38,10 @@ export default function FeedbackWidget() {
         fontWeight: 600,
         cursor: 'pointer',
         fontFamily: `-apple-system, 'SF Pro Text', system-ui, sans-serif`,
-        boxShadow: '0 4px 14px rgba(79,163,206,0.22)',
-        transition: 'transform 0.15s, box-shadow 0.15s',
+        transition: 'background-color 150ms ease-out',
       }}
-      onMouseEnter={e => {
-        e.currentTarget.style.transform = 'scale(1.04)';
-        e.currentTarget.style.boxShadow = '0 6px 18px rgba(79,163,206,0.32)';
-      }}
-      onMouseLeave={e => {
-        e.currentTarget.style.transform = 'scale(1)';
-        e.currentTarget.style.boxShadow = '0 4px 14px rgba(79,163,206,0.22)';
-      }}
+      onMouseEnter={e => { e.currentTarget.style.background = 'var(--blue-tint)'; }}
+      onMouseLeave={e => { e.currentTarget.style.background = 'var(--blue-wash)'; }}
     >
       <Pencil size={15} />
       <span className="feedback-fab-label">{tr('Give Feedback')}</span>

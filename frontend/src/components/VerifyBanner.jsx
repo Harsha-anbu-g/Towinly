@@ -48,7 +48,7 @@ export default function VerifyBanner() {
         disabled={sending}
         style={{
           background: 'none', border: 'none', color: 'var(--gold-deep)',
-          fontWeight: 700, cursor: sending ? 'default' : 'pointer',
+          fontWeight: 600, cursor: sending ? 'default' : 'pointer',
           textDecoration: 'underline', opacity: sending ? 0.6 : 1,
         }}
       >

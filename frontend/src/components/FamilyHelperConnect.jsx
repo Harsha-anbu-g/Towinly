@@ -43,7 +43,7 @@ export default function FamilyHelperConnect({ helper, standing, standingsLoaded 
   if (helper.stageIndex < MESSAGING_STAGE) {
     return (
       <p style={{ fontSize: '14px', color: 'var(--ink-3)', fontFamily: SFText, margin: '10px 0 0', lineHeight: 1.5 }}>
-        {tr("Family chat opens when {parent} and {firstName} reach Messaging — they're still at the first step.", { parent, firstName })}
+        {tr("Family chat opens when {parent} and {firstName} reach Messaging. They're still at the first step.", { parent, firstName })}
       </p>
     );
   }
@@ -91,7 +91,7 @@ export default function FamilyHelperConnect({ helper, standing, standingsLoaded 
     return (
       <div style={{ margin: '10px 0 0' }}>
         <p style={{ fontSize: '14px', color: 'var(--ink-3)', fontFamily: SFText, margin: 0, lineHeight: 1.5 }}>
-          {tr('You paused this chat — neither of you can send messages until you resume it.')}
+          {tr('You paused this chat. Neither of you can send messages until you resume it.')}
         </p>
         <button
           type="button"
@@ -158,7 +158,7 @@ export default function FamilyHelperConnect({ helper, standing, standingsLoaded 
           onClick={() => setManageOpen(o => !o)}
           aria-expanded={manageOpen}
           aria-controls={panelId}
-          style={{ ...quietBtn(false), display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+          style={{ ...quietBtn(false), display: 'inline-flex', alignItems: 'center', gap: '4px' }}
         >
           {tr('Manage this chat')}
           <svg width="11" height="7" viewBox="0 0 12 8" fill="none" aria-hidden="true"

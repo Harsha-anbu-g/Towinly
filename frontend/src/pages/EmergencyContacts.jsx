@@ -121,7 +121,6 @@ export default function EmergencyContacts() {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            boxShadow: '0 4px 16px rgba(79,163,206,0.15)',
           }}>
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
@@ -163,7 +162,6 @@ export default function EmergencyContacts() {
               cursor: 'pointer',
               letterSpacing: '0.3px',
               transition: 'background 0.2s',
-              boxShadow: sosSent ? '0 4px 24px rgba(26,122,60,0.3)' : '0 4px 24px rgba(204,0,0,0.35)',
             }}
           >
             {sosSent ? tr('SOS Sent') : tr('SOS: Call All Contacts Now')}

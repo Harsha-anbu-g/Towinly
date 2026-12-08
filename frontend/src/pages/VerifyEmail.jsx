@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
+import { CircleCheck, TriangleAlert } from 'lucide-react';
 import api from '../api/axios';
 import { tr } from '../i18n';
 
@@ -32,24 +33,24 @@ export default function VerifyEmail() {
     <div style={card}>
       {state === 'verifying' && (
         <>
-          <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 12 }}>{tr('Verifying your email…')}</h1>
+          <h1 style={{ fontSize: 24, fontWeight: 400, marginBottom: 12 }}>{tr('Verifying your email…')}</h1>
           <p style={{ color: 'var(--slate)' }}>{tr('Just a moment.')}</p>
         </>
       )}
       {state === 'success' && (
         <>
-          <div style={{ fontSize: 44, marginBottom: 12 }}>✅</div>
-          <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 12 }}>{tr('Email verified!')}</h1>
+          <div style={{ marginBottom: 12 }}><CircleCheck size={20} strokeWidth={1.75} color="var(--leaf)" aria-hidden="true" /></div>
+          <h1 style={{ fontSize: 24, fontWeight: 400, marginBottom: 12 }}>{tr('Email verified')}</h1>
           <p style={{ color: 'var(--slate)', marginBottom: 24 }}>
             {tr('Your account is ready. Please log in to get started.')}
           </p>
-          <Link to="/login" style={linkStyle}>{tr('Go to login →')}</Link>
+          <Link to="/login" style={linkStyle}>{tr('Go to log in →')}</Link>
         </>
       )}
       {state === 'error' && (
         <>
-          <div style={{ fontSize: 44, marginBottom: 12 }}>⚠️</div>
-          <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 12 }}>{tr("Link didn't work")}</h1>
+          <div style={{ marginBottom: 12 }}><TriangleAlert size={20} strokeWidth={1.75} color="var(--red-error)" aria-hidden="true" /></div>
+          <h1 style={{ fontSize: 24, fontWeight: 400, marginBottom: 12 }}>{tr("Link didn't work")}</h1>
           <p style={{ color: 'var(--slate)', marginBottom: 24 }}>
             {tr('This link is invalid or has expired. Please sign up again to get a fresh one.')}
           </p>

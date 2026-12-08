@@ -55,7 +55,7 @@ export default function LocationPrompt({ onResolved }) {
       </form>
       {status === 'notfound' && (
         <p role="alert" style={{ fontSize: 'var(--text-sm)', color: 'var(--red-error)', margin: '10px 0 0' }}>
-          {tr("We couldn't find that place — try a postcode.")}
+          {tr("We couldn't find that place. Try a postcode.")}
         </p>
       )}
       {status === 'error' && (

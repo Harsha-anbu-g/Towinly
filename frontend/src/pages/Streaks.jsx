@@ -204,7 +204,6 @@ export default function Streaks() {
                     padding: '20px 0', fontSize: '20px', fontWeight: 600,
                     fontFamily: SFT, cursor: checkingIn ? 'not-allowed' : 'pointer',
                     letterSpacing: '-0.2px',
-                    boxShadow: '0 2px 10px rgba(79,163,206,0.22)',
                     opacity: checkingIn ? 0.7 : 1,
                   }}
                 >

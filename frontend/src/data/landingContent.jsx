@@ -43,12 +43,12 @@ const GOLD_TEXT = 'var(--gold-deep)';     // small (sub-19px-bold) gold text —
 function Chapter({ n, label, align = 'left' }) {
   return (
     <div style={{
-      display: 'flex', alignItems: 'center', gap: '13px',
+      display: 'flex', alignItems: 'center', gap: '12px',
       justifyContent: align === 'center' ? 'center' : 'flex-start',
       marginBottom: '20px',
     }}>
       <span style={{
-        fontFamily: SANS, fontSize: '14px', fontWeight: 700, color: SLATE,
+        fontFamily: SANS, fontSize: '14px', fontWeight: 600, color: SLATE,
         fontVariantNumeric: 'tabular-nums', letterSpacing: '0.5px',
       }}>{String(n).padStart(2, '0')}</span>
       <span aria-hidden style={{ width: '26px', height: '1px', background: HAIR }} />
@@ -132,7 +132,7 @@ function MiniCard({ title, badge, stars, compact, icon: Icon, children }) {
         <p style={{
           fontFamily: SANS, fontSize: compact ? '15px' : '18px', fontWeight: 600,
           color: INK, margin: 0, letterSpacing: '-0.2px',
-          display: 'inline-flex', alignItems: 'center', gap: '7px',
+          display: 'inline-flex', alignItems: 'center', gap: '8px',
         }}>
           {/* Compact cards: a small inline icon before the title (score cards, slide 4) */}
           {Icon && compact && <Icon size={15} strokeWidth={2.2} style={{ color: SLATE, flexShrink: 0 }} />}
@@ -140,14 +140,14 @@ function MiniCard({ title, badge, stars, compact, icon: Icon, children }) {
         </p>
         {badge && (
           <span style={{
-            fontFamily: SANS, fontSize: 'var(--text-xs)', fontWeight: 700, color: GOLD_TEXT,
+            fontFamily: SANS, fontSize: 'var(--text-xs)', fontWeight: 600, color: GOLD_TEXT,
             background: WASH, border: `1px solid ${SKYLINE}`, borderRadius: '9999px',
             padding: '2px 10px', whiteSpace: 'nowrap', flexShrink: 0,
           }}>{badge}</span>
         )}
       </div>
       {stars && (
-        <div aria-label={tr('five stars')} style={{ display: 'flex', gap: '3px', marginBottom: compact ? '5px' : '9px' }}>
+        <div aria-label={tr('five stars')} style={{ display: 'flex', gap: '4px', marginBottom: compact ? '5px' : '9px' }}>
           {Array.from({ length: 5 }).map((_, i) => (
             <span key={i} style={{ fontSize: compact ? '13px' : '16px', lineHeight: 1, color: GOLD }}>★</span>
           ))}
@@ -220,8 +220,8 @@ function ExchangeBoard({ sides }) {
               display: 'flex', gap: '10px', padding: '10px 22px',
             }}>
               <span style={{
-                fontFamily: SANS, fontSize: '13px', fontWeight: 700, color: SLATE,
-                letterSpacing: '1.2px', textTransform: 'uppercase',
+                fontFamily: SANS, fontSize: '13px', fontWeight: 600, color: SLATE,
+                
                 width: '52px', flexShrink: 0, paddingTop: '2px',
               }}>{label}</span>
               <span style={{ fontFamily: SF, fontSize: '16px', color: 'var(--ink-2)', lineHeight: 1.5 }}>
@@ -267,7 +267,7 @@ function StageLadder({ stages }) {
                 background: isGoal ? 'var(--canvas)' : WASH,
                 border: isGoal ? `1px solid ${SKYLINE}` : `1.5px solid ${SKYLINE}`,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontFamily: SANS, fontSize: '15px', fontWeight: 700,
+                fontFamily: SANS, fontSize: '15px', fontWeight: 600,
                 color: SLATE, flexShrink: 0,
               }}>
                 {isGoal
@@ -295,7 +295,7 @@ function StageLadder({ stages }) {
                 color: INK,
               }}>{tr(s)}</span>
               <span style={{
-                fontFamily: SANS, fontSize: 'var(--text-xs)', fontWeight: 700, color: SLATE,
+                fontFamily: SANS, fontSize: 'var(--text-xs)', fontWeight: 600, color: SLATE,
                 background: WASH, border: `1px solid ${SKYLINE}`, borderRadius: '9999px',
                 padding: '2px 9px', whiteSpace: 'nowrap', flexShrink: 0,
               }}><span style={{ color: GOLD_TEXT }}>+1</span>{' '}{tr('trust score')}</span>
@@ -434,7 +434,7 @@ export const SLIDES = [
         </div>
 
         {/* Right: three score cards + total */}
-        <div style={{ flexShrink: 0, width: '288px', display: 'flex', flexDirection: 'column', gap: '7px' }}>
+        <div style={{ flexShrink: 0, width: '288px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
           <MiniCard title={tr('Profile')} badge="+3" compact icon={BadgeCheck}>
             {tr('Full profile with ID, phone, and photo, all checked.')}
           </MiniCard>
@@ -513,7 +513,7 @@ export const SLIDES = [
         </CardGrid>
         <div style={{ height: '12px' }} />
         <NoteBox>
-          {tr('The elder is always in charge — one switch turns family sharing on or off, at any time.')}
+          {tr('The elder is always in charge. One switch turns family sharing on or off, at any time.')}
         </NoteBox>
       </Slide>
     ),

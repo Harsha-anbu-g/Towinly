@@ -175,7 +175,7 @@ export default function MessagesInbox() {
           {tr('Family updates')}
         </span>
         <span style={{ display: 'block', fontSize: '14px', color: 'var(--ink-3)', marginTop: '2px' }}>
-          {tr('{title} — everyone reads the same notes', { title: t.title })}
+          {tr('{title}: everyone reads the same notes', { title: t.title })}
         </span>
       </span>
     </button>
@@ -299,7 +299,7 @@ export default function MessagesInbox() {
             {[0, 1, 2].map(i => (
               <div key={i} style={{
                 background: 'var(--canvas)', borderRadius: '14px', height: '76px',
-                animation: 'shimmer 1.5s ease-in-out infinite',
+                animation: 'skeleton-pulse 1.5s ease-in-out infinite',
                 border: '1px solid var(--border)',
               }} />
             ))}

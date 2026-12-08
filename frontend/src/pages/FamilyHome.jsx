@@ -107,16 +107,16 @@ function reassuranceFor(elderName, j, alerts, elderId) {
     a.type === 'SOS' && a.elderId === elderId &&
     now - new Date(a.createdAt).getTime() < 48 * 3600 * 1000);
   if (sos) {
-    return { kind: 'urgent', color: 'var(--red-deep)', text: tr('{elderName} asked for urgent help — see News.', { elderName }) };
+    return { kind: 'urgent', color: 'var(--red-deep)', text: tr('{elderName} asked for urgent help. See News.', { elderName }) };
   }
   if (j?.lastCheckinDate) {
     const days = Math.floor((now - new Date(j.lastCheckinDate).getTime()) / 86400000);
     if (days >= QUIET_AFTER_DAYS) {
-      return { kind: 'quiet', color: 'var(--gold-deep)', text: tr("It's been quiet — {elderName} hasn't checked in for a few days.", { elderName }) };
+      return { kind: 'quiet', color: 'var(--gold-deep)', text: tr("It's been quiet. {elderName} hasn't checked in for a few days.", { elderName }) };
     }
   }
   if (j?.checkedInToday) {
-    return { kind: 'well', color: 'var(--green-deep)', text: tr('All looks well — {elderName} checked in today.', { elderName }) };
+    return { kind: 'well', color: 'var(--green-deep)', text: tr('All looks well. {elderName} checked in today.', { elderName }) };
   }
   return { kind: 'none', color: 'var(--ink-3)', text: tr('No check-in yet today.') };
 }
@@ -237,7 +237,7 @@ export default function FamilyHome() {
                   {label}
                   {badge > 0 && (
                     <span style={{
-                      fontSize: '13px', fontWeight: 700, borderRadius: '9999px', padding: '1px 8px',
+                      fontSize: '13px', fontWeight: 600, borderRadius: '9999px', padding: '1px 8px',
                       background: 'var(--slate-tint)', color: 'var(--ink-slate)',
                     }}>{badge}</span>
                   )}
@@ -310,7 +310,7 @@ export default function FamilyHome() {
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <p style={{ fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--ink)', fontFamily: SF, margin: 0 }}>{r.otherUserName}</p>
                       <p style={{ fontSize: '16px', color: 'var(--ink-3)', margin: '4px 0 0', lineHeight: 1.5 }}>
-                        {tr('Waiting for {otherUserName} to accept — only they can say yes. You can cancel any time.', { otherUserName: r.otherUserName })}
+                        {tr('Waiting for {otherUserName} to accept. Only they can say yes. You can cancel any time.', { otherUserName: r.otherUserName })}
                       </p>
                     </div>
                   </div>
@@ -490,7 +490,7 @@ export default function FamilyHome() {
           <div>
             <h1 style={{ ...sectionH, margin: '0 0 6px' }}>{tr('News about your family')}</h1>
             <p style={{ fontSize: '16px', color: 'var(--ink-3)', margin: '0 0 14px', lineHeight: 1.5 }}>
-              {tr('Alerts appear here when something needs your attention — nothing is sent by text or email.')}
+              {tr('Alerts appear here when something needs your attention. Nothing is sent by text or email.')}
             </p>
 
             {loaded && alerts.length === 0 && (
@@ -499,7 +499,7 @@ export default function FamilyHome() {
                   {tr('No alerts right now')}
                 </p>
                 <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-3)', margin: 0 }}>
-                  {tr("That's good news — you'll see it here if your parent asks for help, goes quiet for a while, or shares a first meeting with a friend.")}
+                  {tr("That's good news. You'll see it here if your parent asks for help, goes quiet for a while, or shares a first meeting with a friend.")}
                 </p>
               </div>
             )}
@@ -518,7 +518,7 @@ export default function FamilyHome() {
                 <div key={a.id} style={cardStyle}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                     <span style={{
-                      fontSize: '14px', fontWeight: 700, color: kind.color,
+                      fontSize: '14px', fontWeight: 600, color: kind.color,
                       border: `1px solid color-mix(in srgb, ${kind.color} 30%, transparent)`,
                       background: `color-mix(in srgb, ${kind.color} 7%, transparent)`,
                       borderRadius: '9999px', padding: '4px 12px', whiteSpace: 'nowrap',

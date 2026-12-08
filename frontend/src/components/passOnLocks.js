@@ -117,11 +117,11 @@ export const ANYONE_CHECK = {
  * the details of a life, and those details are exactly what a bank asks for.
  */
 export const NOT_HERE =
-  'Please keep things a bank would ask you — your first pet, the street you grew up on, '
-  + 'your mother’s family name — out of here. Those belong in the Sealed box.';
+  'Please keep things a bank would ask you out of here: your first pet, the street you grew up on, '
+  + 'your mother’s family name. Those belong in the Sealed box.';
 
 export const STORY_BOX = {
-  get empty() { return tr('Nothing here yet. A story can be a small one — how you met, what you learned the hard way, the recipe nobody else has.'); },
+  get empty() { return tr('Nothing here yet. A story can be a small one: how you met, what you learned the hard way, the recipe nobody else has.'); },
   get start() { return tr('Tell a story'); },
   get save() { return tr('Save this story'); },
   get namePrompt() { return tr('Give it a name'); },
@@ -220,7 +220,7 @@ export const SEALED_BOX = {
    * anywhere in this feature — the owner ruled the sheet digital-only on
    * 2026-07-30 — so it says save. Nothing else is changed.
    */
-  get after() { return tr('We are building the part where your Keyholders can ask to open this. It is not ready, and we will not switch it on until it is. So today you do two things: name the people you trust, so they know this exists — and save the one-page sheet and keep it with your will.'); },
+  get after() { return tr('We are building the part where your Keyholders can ask to open this. It is not ready, and we will not switch it on until it is. So today you do two things: name the people you trust so they know this exists, and save the one-page sheet and keep it with your will.'); },
 };
 
 /**
@@ -266,7 +266,7 @@ export const SETUP = {
 
   howMany: {
     get title() { return tr('How many must agree?'); },
-    get blurb() { return tr('One day, when your Keyholders ask to open this, this many of them must agree. It is never all of them, so that one person who is far away — or who has passed on themselves — can never keep it shut forever.'); },
+    get blurb() { return tr('One day, when your Keyholders ask to open this, this many of them must agree. It is never all of them, so that one person who is far away, or who has passed on themselves, can never keep it shut forever.'); },
     /**
      * Rebuilt live from the real names and never softened. `names` is already
      * written out as "Sarah, David and Ruth".
@@ -523,8 +523,8 @@ export const SHEET = {
     get heading() { return tr('What is in the sealed box'); },
     get blurb() { return tr('These are the names of the things inside. What any of them says is not written here, and it is not written down anywhere outside Towinly.'); },
     get empty() { return tr('There is nothing in the box yet.'); },
-    /** "Where the money is — Money". The name she gave it, then its chip. */
-    line: (label, kind) => `${label} — ${kind}`,
+    /** "Where the money is: Money". The name she gave it, then its chip. */
+    line: (label, kind) => `${label}: ${kind}`,
   },
 
   whoCanOpen: {

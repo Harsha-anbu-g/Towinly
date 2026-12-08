@@ -221,9 +221,12 @@ export default function FamilyHome() {
                     flex: '1 1 auto', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
                     height: '44px', padding: '0 16px', fontSize: '16px', letterSpacing: '-0.1px',
                     fontWeight: active ? 700 : 600,
-                    color: active ? 'var(--action-ink)' : 'var(--ink-slate)',
-                    background: active ? 'var(--action-fill)' : 'transparent',
-                    border: active ? '1px solid var(--action-fill)' : '1px solid transparent',
+                    // The open tab wears the app's green, as on the elder and
+                    // helper dashboards; filled sky blue is for the one main
+                    // action (UI/UX audit 2026-11-17: selection still blue).
+                    color: active ? 'var(--trust-gold)' : 'var(--ink-slate)',
+                    background: active ? 'var(--gold-wash)' : 'transparent',
+                    border: active ? '1px solid var(--gold-line)' : '1px solid transparent',
                     borderRadius: '10px', cursor: 'pointer', fontFamily: SF,
                   }}
                 >
@@ -231,8 +234,7 @@ export default function FamilyHome() {
                   {badge > 0 && (
                     <span style={{
                       fontSize: '13px', fontWeight: 700, borderRadius: '9999px', padding: '1px 8px',
-                      background: active ? 'color-mix(in srgb, var(--action-ink) 22%, transparent)' : 'var(--blue-wash)',
-                      color: active ? 'var(--action-ink)' : 'var(--blue-deep)',
+                      background: 'var(--slate-tint)', color: 'var(--ink-slate)',
                     }}>{badge}</span>
                   )}
                 </button>

@@ -813,39 +813,50 @@ button, a, [role="button"], input, textarea, select, label, summary {
 .dash-tab-scroll {
   display: flex;
   /* One row at every width: wrapping stacked the tabs two and three rows deep
-     (UI/UX audit 2026-11-17). Below 900px they go compact instead, so no tab
-     ever hides behind a scroll edge either. */
+     (UI/UX audit 2026-11-17). Below 900px they go compact instead. */
   flex-wrap: nowrap;
   gap: 6px;
   padding: 10px 0;
-  align-items: center;
+  align-items: stretch; /* a tab whose label wraps keeps its neighbours level */
   overflow-x: auto;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
 }
 .dash-tab-scroll::-webkit-scrollbar { display: none; }
 
-/* Narrow windows: the native tab-bar shape. Each tab is its icon over its
-   label, the tabs share the row evenly, and a long label breaks onto a second
-   line instead of the row breaking into a second row. The count badge sits on
-   the icon's corner. !important because the tab styles are inline. */
+/* Every width: one row. A label that does not fit wraps inside its own tab,
+   between words, instead of the row running past the edge or a tab spilling
+   into its neighbour. French and Tamil labels are the long ones.
+   !important because the tab styles are inline. */
+.dash-tab-scroll > button {
+  height: auto !important;
+  min-height: 44px;
+  white-space: normal !important;
+  overflow-wrap: break-word;
+  line-height: 1.2;
+  text-align: center;
+}
+
+/* Narrow windows: the native tab-bar shape. The tabs share the row evenly;
+   tabs with an icon put it over the label and pin the count badge to it.
+   No tab gets narrower than its longest word, so words never break in half;
+   when a language needs more room than the window has (Tamil at phone width),
+   the row scrolls sideways instead. */
 @media (max-width: 900px) {
-  .dash-tab-scroll { overflow-x: visible; }
   .dash-tab-scroll > button {
     flex: 1 1 0 !important;
-    min-width: 0;
     position: relative;
-    flex-direction: column;
     gap: 4px !important;
-    height: auto !important;
-    min-height: 56px;
     padding: 6px 4px !important;
     font-size: 14px !important;
-    line-height: 1.2;
-    white-space: normal !important;
-    text-align: center;
   }
-  .dash-tab-scroll > button > span {
+  /* Only tabs that carry an icon stack it over the label and pin the badge
+     to it; text-only tabs (family home) keep the badge beside the word. */
+  .dash-tab-scroll > button:has(> svg) {
+    flex-direction: column;
+    min-height: 56px;
+  }
+  .dash-tab-scroll > button > svg ~ span {
     position: absolute;
     top: 2px;
     left: calc(50% + 4px); /* the icon's upper right, where iOS puts it */

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Star as StarIcon } from 'lucide-react';
 import { useAuth } from '../context/useAuth';
@@ -43,13 +43,22 @@ const Divider = () => (
   <div style={{ height: '1px', background: 'var(--border)', margin: '4px 0' }} />
 );
 
+const FIELD_LABEL_STYLE = { display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink-slate)', marginBottom: '6px' };
+
+// Pass children as a function `(id) => <input id={id} … />` so the label is
+// tied to its field (useId keeps every row unique). Plain children mean the row
+// shows a read-only value, so the heading renders as a span (no field to label).
 function FieldRow({ label, children }) {
+  const id = useId();
+  const hasField = typeof children === 'function';
   return (
     <div style={{ padding: '14px 0' }}>
-      <label style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink-slate)', marginBottom: '6px' }}>
-        {label}
-      </label>
-      {children}
+      {hasField ? (
+        <label htmlFor={id} style={FIELD_LABEL_STYLE}>{label}</label>
+      ) : (
+        <span style={FIELD_LABEL_STYLE}>{label}</span>
+      )}
+      {hasField ? children(id) : children}
     </div>
   );
 }
@@ -352,7 +361,7 @@ export default function ProfileEdit() {
                 <Divider />
                 <form onSubmit={save} style={{ display: 'flex', flexDirection: 'column' }}>
                   <FieldRow label={tr('Full Name')}>
-                    <SmoothInput {...f('name')} placeholder={tr('Your name')} required style={{ width: '100%', boxSizing: 'border-box' }} />
+                    {id => <SmoothInput id={id} {...f('name')} placeholder={tr('Your name')} required style={{ width: '100%', boxSizing: 'border-box' }} />}
                   </FieldRow>
                   <Divider />
                   <FieldRow label={tr('Age')}>
@@ -374,16 +383,16 @@ export default function ProfileEdit() {
                           </span>
                         </div>
                       ) : null;
-                    })() : (
-                      <SmoothInput {...f('age')} type="number"
+                    })() : (id => (
+                      <SmoothInput id={id} {...f('age')} type="number"
                         placeholder={tr('Your age')}
                         min={1} max={150}
                         style={{ width: '100%', boxSizing: 'border-box' }} />
-                    )}
+                    ))}
                   </FieldRow>
                   <Divider />
                   <FieldRow label={tr('Bio')}>
-                    <textarea {...f('bio')} rows={3}
+                    {id => <textarea id={id} {...f('bio')} rows={3}
                       style={{
                         width: '100%',
                         border: '1.5px solid var(--border)',
@@ -396,35 +405,43 @@ export default function ProfileEdit() {
                         resize: 'vertical',
                         boxSizing: 'border-box',
                       }}
-                      placeholder={tr('Tell us a bit about yourself...')} />
+                      placeholder={tr('Tell us a bit about yourself...')} />}
                   </FieldRow>
                   <Divider />
                   <FieldRow label={tr('Languages')}>
-                    <TagInput
-                      value={form.languages}
-                      onChange={tags => setForm(p => ({ ...p, languages: tags }))}
-                      placeholder={tr('Type a language, press Enter…')}
-                      style={{ width: '100%', boxSizing: 'border-box' }}
-                    />
+                    {id => (
+                      <TagInput
+                        id={id}
+                        value={form.languages}
+                        onChange={tags => setForm(p => ({ ...p, languages: tags }))}
+                        placeholder={tr('Type a language, press Enter…')}
+                        style={{ width: '100%', boxSizing: 'border-box' }}
+                      />
+                    )}
                   </FieldRow>
 
                   {isElder && (
                     <>
                       <Divider />
                       <FieldRow label={tr('Interests')}>
-                        <TagInput
-                          value={form.interests}
-                          onChange={tags => setForm(p => ({ ...p, interests: tags }))}
-                          placeholder={tr('Type an interest, press Enter…')}
-                          style={{ width: '100%', boxSizing: 'border-box' }}
-                        />
+                        {id => (
+                          <TagInput
+                            id={id}
+                            value={form.interests}
+                            onChange={tags => setForm(p => ({ ...p, interests: tags }))}
+                            placeholder={tr('Type an interest, press Enter…')}
+                            style={{ width: '100%', boxSizing: 'border-box' }}
+                          />
+                        )}
                       </FieldRow>
                       <Divider />
                       <FieldRow label={tr('Looking For')}>
-                        <select {...f('lookingFor')} className="field" style={{ width: '100%', boxSizing: 'border-box' }}>
-                          <option value="FRIENDSHIP">{tr('Friendship')}</option>
-                          <option value="HELP">{tr('Help')}</option>
-                        </select>
+                        {id => (
+                          <select id={id} {...f('lookingFor')} className="field" style={{ width: '100%', boxSizing: 'border-box' }}>
+                            <option value="FRIENDSHIP">{tr('Friendship')}</option>
+                            <option value="HELP">{tr('Help')}</option>
+                          </select>
+                        )}
                       </FieldRow>
                     </>
                   )}
@@ -433,21 +450,27 @@ export default function ProfileEdit() {
                     <>
                       <Divider />
                       <FieldRow label={tr('Hobbies')}>
-                        <TagInput
-                          value={form.hobbies}
-                          onChange={tags => setForm(p => ({ ...p, hobbies: tags }))}
-                          placeholder={tr('Type a hobby, press Enter…')}
-                          style={{ width: '100%', boxSizing: 'border-box' }}
-                        />
+                        {id => (
+                          <TagInput
+                            id={id}
+                            value={form.hobbies}
+                            onChange={tags => setForm(p => ({ ...p, hobbies: tags }))}
+                            placeholder={tr('Type a hobby, press Enter…')}
+                            style={{ width: '100%', boxSizing: 'border-box' }}
+                          />
+                        )}
                       </FieldRow>
                       <Divider />
                       <FieldRow label={tr('Skills Offered')}>
-                        <TagInput
-                          value={form.skillsOffered}
-                          onChange={tags => setForm(p => ({ ...p, skillsOffered: tags }))}
-                          placeholder={tr('Type a skill, press Enter…')}
-                          style={{ width: '100%', boxSizing: 'border-box' }}
-                        />
+                        {id => (
+                          <TagInput
+                            id={id}
+                            value={form.skillsOffered}
+                            onChange={tags => setForm(p => ({ ...p, skillsOffered: tags }))}
+                            placeholder={tr('Type a skill, press Enter…')}
+                            style={{ width: '100%', boxSizing: 'border-box' }}
+                          />
+                        )}
                       </FieldRow>
                     </>
                   )}
@@ -455,49 +478,56 @@ export default function ProfileEdit() {
                   {/* Shared fields — all roles */}
                   <Divider />
                   <FieldRow label={tr('Date of Birth')}>
-                    <SmoothInput {...f('dateOfBirth')} type="date" style={{ width: '100%', boxSizing: 'border-box' }} />
+                    {id => <SmoothInput id={id} {...f('dateOfBirth')} type="date" style={{ width: '100%', boxSizing: 'border-box' }} />}
                   </FieldRow>
                   <Divider />
                   <FieldRow label={tr('Occupation')}>
-                    <SmoothInput {...f('occupation')} placeholder={tr('e.g. Retired teacher, Artist')} style={{ width: '100%', boxSizing: 'border-box' }} />
+                    {id => <SmoothInput id={id} {...f('occupation')} placeholder={tr('e.g. Retired teacher, Artist')} style={{ width: '100%', boxSizing: 'border-box' }} />}
                   </FieldRow>
                   <Divider />
                   <FieldRow label={tr('Sex')}>
-                    <select {...f('gender')} className="field" style={{ width: '100%', boxSizing: 'border-box' }}>
-                      <option value="">{tr('Select…')}</option>
-                      <option value="MALE">{tr('Male')}</option>
-                      <option value="FEMALE">{tr('Female')}</option>
-                      <option value="OTHER">{tr('Other')}</option>
-                    </select>
+                    {id => (
+                      <select id={id} {...f('gender')} className="field" style={{ width: '100%', boxSizing: 'border-box' }}>
+                        <option value="">{tr('Select…')}</option>
+                        <option value="MALE">{tr('Male')}</option>
+                        <option value="FEMALE">{tr('Female')}</option>
+                        <option value="OTHER">{tr('Other')}</option>
+                      </select>
+                    )}
                   </FieldRow>
                   <Divider />
                   <FieldRow label={tr('Facebook URL')}>
-                    <SmoothInput {...f('facebookUrl')} placeholder="https://facebook.com/yourname" style={{ width: '100%', boxSizing: 'border-box' }} />
+                    {id => <SmoothInput id={id} {...f('facebookUrl')} placeholder="https://facebook.com/yourname" style={{ width: '100%', boxSizing: 'border-box' }} />}
                   </FieldRow>
                   <Divider />
                   <FieldRow label={tr('Instagram URL')}>
-                    <SmoothInput {...f('instagramUrl')} placeholder="https://instagram.com/yourname" style={{ width: '100%', boxSizing: 'border-box' }} />
+                    {id => <SmoothInput id={id} {...f('instagramUrl')} placeholder="https://instagram.com/yourname" style={{ width: '100%', boxSizing: 'border-box' }} />}
                   </FieldRow>
                   <Divider />
                   <FieldRow label={tr('Location')}>
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                      <SmoothInput
-                        value={locationQuery}
-                        onChange={e => { setLocationQuery(e.target.value); setLocationSaved(false); }}
-                        onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); saveLocation(); } }}
-                        placeholder={tr('Town or postcode…')}
-                        className="field"
-                        wrapperStyle={{ flex: 1 }}
-                      />
-                      <button type="button" onClick={saveLocation} disabled={savingLocation || locationSaved} className="ghost-btn"
-                        style={{ fontSize: '14px', whiteSpace: 'nowrap', color: locationSaved ? 'var(--green-deep)' : undefined, borderColor: locationSaved ? 'var(--green-deep)' : undefined }}>
-                        {savingLocation ? tr('Saving…') : locationSaved ? tr('Saved ✓') : tr('Save')}
-                      </button>
-                    </div>
-                    {locationMsg && (
-                      <p style={{ fontSize: '13px', color: 'var(--red-mild)', margin: '8px 0 0' }}>
-                        {locationMsg}
-                      </p>
+                    {id => (
+                      <>
+                        <div style={{ display: 'flex', gap: '8px' }}>
+                          <SmoothInput
+                            id={id}
+                            value={locationQuery}
+                            onChange={e => { setLocationQuery(e.target.value); setLocationSaved(false); }}
+                            onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); saveLocation(); } }}
+                            placeholder={tr('Town or postcode…')}
+                            className="field"
+                            wrapperStyle={{ flex: 1 }}
+                          />
+                          <button type="button" onClick={saveLocation} disabled={savingLocation || locationSaved} className="ghost-btn"
+                            style={{ fontSize: '14px', whiteSpace: 'nowrap', color: locationSaved ? 'var(--green-deep)' : undefined, borderColor: locationSaved ? 'var(--green-deep)' : undefined }}>
+                            {savingLocation ? tr('Saving…') : locationSaved ? tr('Saved ✓') : tr('Save')}
+                          </button>
+                        </div>
+                        {locationMsg && (
+                          <p style={{ fontSize: '13px', color: 'var(--red-mild)', margin: '8px 0 0' }}>
+                            {locationMsg}
+                          </p>
+                        )}
+                      </>
                     )}
                   </FieldRow>
 
@@ -653,22 +683,22 @@ export default function ProfileEdit() {
                       <form onSubmit={addEmContact} style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '16px', borderTop: '1px solid var(--hairline)', paddingTop: '16px' }}>
                         <div className="two-col-grid" style={{ gap: '12px' }}>
                           <div>
-                            <label style={{ display: 'block', fontSize: '14px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>{tr('Name')}</label>
-                            <SmoothInput {...emF('name')} className="field" placeholder={tr('Contact name')} required />
+                            <label htmlFor="profile-ec-name" style={{ display: 'block', fontSize: '14px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>{tr('Name')}</label>
+                            <SmoothInput id="profile-ec-name" {...emF('name')} className="field" placeholder={tr('Contact name')} required />
                           </div>
                           <div>
-                            <label style={{ display: 'block', fontSize: '14px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>{tr('Phone')}</label>
-                            <SmoothInput {...emF('phone')} className="field" placeholder="+1 555 000 0000" required />
+                            <label htmlFor="profile-ec-phone" style={{ display: 'block', fontSize: '14px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>{tr('Phone')}</label>
+                            <SmoothInput id="profile-ec-phone" {...emF('phone')} className="field" placeholder="+1 555 000 0000" required />
                           </div>
                         </div>
                         <div className="two-col-grid" style={{ gap: '12px' }}>
                           <div>
-                            <label style={{ display: 'block', fontSize: '14px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>{tr('Relationship')}</label>
-                            <SmoothInput {...emF('relationship')} className="field" placeholder={tr('Daughter, Doctor…')} />
+                            <label htmlFor="profile-ec-relationship" style={{ display: 'block', fontSize: '14px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>{tr('Relationship')}</label>
+                            <SmoothInput id="profile-ec-relationship" {...emF('relationship')} className="field" placeholder={tr('Daughter, Doctor…')} />
                           </div>
                           <div>
-                            <label style={{ display: 'block', fontSize: '14px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>{tr('Alert after (days)')}</label>
-                            <SmoothInput {...emF('inactivityDays')} type="number" min={1} max={30} className="field" />
+                            <label htmlFor="profile-ec-inactivity-days" style={{ display: 'block', fontSize: '14px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>{tr('Alert after (days)')}</label>
+                            <SmoothInput id="profile-ec-inactivity-days" {...emF('inactivityDays')} type="number" min={1} max={30} className="field" />
                           </div>
                         </div>
                         <div style={{ display: 'flex', gap: '10px' }}>

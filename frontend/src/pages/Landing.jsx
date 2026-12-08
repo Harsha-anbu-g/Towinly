@@ -696,8 +696,18 @@ export default function Landing() {
                   {tr('Towinly')}
                 </span>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '12px', marginLeft: 'auto' }}>
+                  {/* Join sits on the first slide too: before, sign-up was seven
+                      slides down and a newcomer only saw Log in and the demo.
+                      Text links use blue-deep (4.6:1); sky text was 2.81:1. */}
+                  <Link to="/register" style={{
+                    fontFamily: SF, fontSize: '15px', fontWeight: 600, color: 'var(--blue-deep)',
+                    textDecoration: 'none', padding: '0 4px',
+                    display: 'inline-flex', alignItems: 'center', minHeight: '44px',
+                  }}>
+                    {tr('Join')}
+                  </Link>
                   <Link to="/login" style={{
-                    fontFamily: SF, fontSize: '15px', fontWeight: 600, color: SKY,
+                    fontFamily: SF, fontSize: '15px', fontWeight: 600, color: 'var(--blue-deep)',
                     textDecoration: 'none', padding: '0 4px',
                     display: 'inline-flex', alignItems: 'center', minHeight: '44px',
                   }}>

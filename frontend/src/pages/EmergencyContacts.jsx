@@ -362,30 +362,30 @@ export default function EmergencyContacts() {
               <form onSubmit={addContact} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div className="two-col-grid" style={{ gap: '12px' }}>
                   <div>
-                    <label style={{ display: 'block', fontSize: '14px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>
+                    <label htmlFor="ec-name" style={{ display: 'block', fontSize: '14px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>
                       {tr('Name')}
                     </label>
-                    <SmoothInput {...f('name')} className="field" placeholder={tr('Contact name')} required />
+                    <SmoothInput id="ec-name" {...f('name')} className="field" placeholder={tr('Contact name')} required />
                   </div>
                   <div>
-                    <label style={{ display: 'block', fontSize: '14px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>
+                    <label htmlFor="ec-phone" style={{ display: 'block', fontSize: '14px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>
                       {tr('Phone')}
                     </label>
-                    <SmoothInput {...f('phone')} className="field" placeholder="+1 555 000 0000" required />
+                    <SmoothInput id="ec-phone" {...f('phone')} className="field" placeholder="+1 555 000 0000" required />
                   </div>
                 </div>
                 <div className="two-col-grid" style={{ gap: '12px' }}>
                   <div>
-                    <label style={{ display: 'block', fontSize: '14px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>
+                    <label htmlFor="ec-relationship" style={{ display: 'block', fontSize: '14px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>
                       {tr('Relationship')}
                     </label>
-                    <SmoothInput {...f('relationship')} className="field" placeholder={tr('Daughter, Doctor…')} />
+                    <SmoothInput id="ec-relationship" {...f('relationship')} className="field" placeholder={tr('Daughter, Doctor…')} />
                   </div>
                   <div>
-                    <label style={{ display: 'block', fontSize: '14px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>
+                    <label htmlFor="ec-inactivity-days" style={{ display: 'block', fontSize: '14px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>
                       {tr('Alert after (days)')}
                     </label>
-                    <SmoothInput {...f('inactivityDays')} type="number" min={1} max={30} className="field" />
+                    <SmoothInput id="ec-inactivity-days" {...f('inactivityDays')} type="number" min={1} max={30} className="field" />
                   </div>
                 </div>
                 {msg && (

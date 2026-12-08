@@ -4,7 +4,8 @@ import { tr } from '../i18n';
 const SKY_TINT = 'var(--blue-tint)';
 const SKY_BORDER = 'var(--blue-soft)';
 
-export default function TagInput({ value = [], onChange, placeholder = tr('Type and press Enter…'), style }) {
+// `id` goes on the real text input so a <label htmlFor> can point at it.
+export default function TagInput({ id, value = [], onChange, placeholder = tr('Type and press Enter…'), style }) {
   const [inputVal, setInputVal] = useState('');
   const inputRef = useRef(null);
 
@@ -87,6 +88,7 @@ export default function TagInput({ value = [], onChange, placeholder = tr('Type 
         </span>
       ))}
       <input
+        id={id}
         ref={inputRef}
         value={inputVal}
         onChange={e => setInputVal(e.target.value)}

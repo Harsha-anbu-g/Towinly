@@ -1935,8 +1935,6 @@ export default {
     "L'assistant propose d'indiquer que vous êtes là aujourd'hui. Votre famille le verra.",
   "The helper wants to post this request for you:":
     "L'assistant veut publier cette demande pour vous :",
-  "The master and his turtles, growing up together":
-    "Le maître et ses tortues, qui grandissent ensemble",
   "The page tells you by name who will see it before you tap.":
     "La page vous dit par leur nom qui le verra avant que vous touchiez.",
   "The problem we solve":
@@ -3050,4 +3048,8 @@ export default {
     "{friends} venant des amis + {own} de votre profil et de votre famille = {score} points",
   "{friends} from friends + {own} from your profile = {score} points":
     "{friends} venant des amis + {own} de votre profil = {score} points",
+  "Tick the box above to agree to the terms first.":
+    "Cochez la case ci-dessus pour accepter d'abord les conditions.",
+  "Join":
+    "Rejoindre",
 };

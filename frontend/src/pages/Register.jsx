@@ -254,6 +254,8 @@ export default function Register() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [agreed, setAgreed] = useState(false);
+  // The submit stays disabled until the terms box is ticked; say so under it.
+  const showWhyDisabled = !agreed && !loading;
   const [fieldErrors, setFieldErrors] = useState({});
   const [legalOpen, setLegalOpen] = useState(null);
   const [showPwd, setShowPwd] = useState(false);
@@ -370,14 +372,14 @@ export default function Register() {
               border: '1.5px solid var(--sky-line-2)', borderRadius: '16px',
               padding: '18px',
             }}>
-              <label style={{
+              <span id="register-role-label" style={{
                 display: 'block', fontSize: 'var(--text-sm)', fontWeight: 700,
                 color: 'var(--ink)', marginBottom: '3px', letterSpacing: '-0.2px',
                 fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif',
               }}>
                 {tr('First, who are you joining as?')}
-              </label>
-              <div className="role-grid" style={{ gridTemplateColumns: '1fr 1fr', marginTop: '12px' }}>
+              </span>
+              <div role="group" aria-labelledby="register-role-label" className="role-grid" style={{ gridTemplateColumns: '1fr 1fr', marginTop: '12px' }}>
                 {ROLES.map(({ value, label, desc, fullWidth }) => {
                   const active = form.role === value;
                   return (
@@ -426,7 +428,7 @@ export default function Register() {
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
               {/* Username */}
               <div>
-                <label style={{
+                <label htmlFor="register-username" style={{
                   display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600,
                   color: 'var(--ink)', marginBottom: '6px',
                   fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif',
@@ -434,6 +436,7 @@ export default function Register() {
                   {tr('Username')}
                 </label>
                 <SmoothInput
+                  id="register-username"
                   type="text" autoComplete="username" required
                   className="field"
                   value={form.username}
@@ -448,7 +451,7 @@ export default function Register() {
 
               {/* Email */}
               <div>
-                <label style={{
+                <label htmlFor="register-email" style={{
                   display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600,
                   color: 'var(--ink)', marginBottom: '6px',
                   fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif',
@@ -456,6 +459,7 @@ export default function Register() {
                   {tr('Email')}
                 </label>
                 <SmoothInput
+                  id="register-email"
                   type="email" autoComplete="email" required
                   className="field"
                   value={form.email}
@@ -470,7 +474,7 @@ export default function Register() {
 
               {/* Password */}
               <div>
-                <label style={{
+                <label htmlFor="register-password" style={{
                   display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600,
                   color: 'var(--ink)', marginBottom: '6px',
                   fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif',
@@ -479,6 +483,7 @@ export default function Register() {
                 </label>
                 <div style={{ position: 'relative' }}>
                   <SmoothInput
+                    id="register-password"
                     type={showPwd ? 'text' : 'password'} autoComplete="new-password" required
                     className="field"
                     value={form.password}
@@ -511,7 +516,7 @@ export default function Register() {
 
               {/* Confirm Password */}
               <div>
-                <label style={{
+                <label htmlFor="register-confirm-password" style={{
                   display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600,
                   color: 'var(--ink)', marginBottom: '6px',
                   fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif',
@@ -520,6 +525,7 @@ export default function Register() {
                 </label>
                 <div style={{ position: 'relative' }}>
                   <SmoothInput
+                    id="register-confirm-password"
                     type={showConfirm ? 'text' : 'password'} autoComplete="new-password" required
                     className="field"
                     value={form.confirmPassword}
@@ -558,24 +564,34 @@ export default function Register() {
                 </span>
               </label>
 
-              {/* Blue pill Sign In button */}
-              <button
-                type="submit"
-                disabled={loading || !agreed}
-                style={{
-                  width: '100%', height: '48px',
-                  background: loading || !agreed ? 'var(--blue-soft)' : 'var(--blue)',
-                  color: '#ffffff',
-                  border: 'none', borderRadius: '9999px',
-                  fontSize: '17px', fontWeight: 400,
-                  cursor: loading || !agreed ? 'not-allowed' : 'pointer',
-                  fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif',
-                  marginTop: '4px',
-                  transition: 'background 0.15s',
-                }}
-              >
-                {loading ? tr('Creating account…') : tr('Create Account')}
-              </button>
+              {/* Blue pill Sign In button. While disabled, the label switches to
+                  --ink-2 (white on --blue-soft was 1.47:1) and, until the terms box
+                  is ticked, a line underneath says what is missing. */}
+              <div>
+                <button
+                  type="submit"
+                  disabled={loading || !agreed}
+                  aria-describedby={showWhyDisabled ? 'register-why-disabled' : undefined}
+                  style={{
+                    width: '100%', height: '48px',
+                    background: loading || !agreed ? 'var(--blue-soft)' : 'var(--blue)',
+                    color: loading || !agreed ? 'var(--ink-2)' : '#ffffff',
+                    border: 'none', borderRadius: '9999px',
+                    fontSize: '17px', fontWeight: 400,
+                    cursor: loading || !agreed ? 'not-allowed' : 'pointer',
+                    fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif',
+                    marginTop: '4px',
+                    transition: 'background 0.15s',
+                  }}
+                >
+                  {loading ? tr('Creating account…') : tr('Create Account')}
+                </button>
+                {showWhyDisabled && (
+                  <p id="register-why-disabled" style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-4)', marginTop: '4px', fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif' }}>
+                    {tr('Tick the box above to agree to the terms first.')}
+                  </p>
+                )}
+              </div>
             </form>
           </div>
 

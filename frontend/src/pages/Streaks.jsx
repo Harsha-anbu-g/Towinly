@@ -124,14 +124,15 @@ export default function Streaks() {
         display: 'flex', flexDirection: 'column',
         background: 'var(--surface-pearl)',
       }}>
-        {/* Artwork area — contain (not cover) shows the whole illustration
-            uncropped. The JPG's background is pure white (#fff) while the panel
-            is pearl (#fbfaf6); multiply blending maps white onto the panel color
-            exactly, so no rectangle edge shows regardless of the display panel. */}
+        {/* Artwork area: the brand's own green line tortoise, decorative (alt
+            ""). The old "master and his turtles" painting (public/journey.jpg,
+            file kept) read as a famous cartoon, a rights risk. White PNG
+            background + multiply blending maps onto the pearl panel with no edge. */}
         <div className="streaks-art" style={{ flex: 1, position: 'relative', minHeight: 0 }}>
-          <img src="/journey.jpg" alt={tr('The master and his turtles, growing up together')} className="streaks-tortoise" style={{
+          <img src="/checkin-tortoise.png" alt="" className="streaks-tortoise" style={{
             position: 'absolute', inset: 0, width: '100%', height: '100%',
-            objectFit: 'contain', objectPosition: 'center bottom', zIndex: 0,
+            padding: '18%', boxSizing: 'border-box',
+            objectFit: 'contain', objectPosition: 'center', zIndex: 0,
           }} />
           {/* Top edge melts into the page so the art has no hard border. */}
           <div className="streaks-fade" style={{

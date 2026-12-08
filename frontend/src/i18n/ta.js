@@ -1935,8 +1935,6 @@ export default {
     "நீங்கள் இன்று இங்கே இருப்பதாகக் குறிக்க உதவியாளர் பரிந்துரைக்கிறது. உங்கள் குடும்பம் அதைப் பார்க்கும்.",
   "The helper wants to post this request for you:":
     "உதவியாளர் உங்களுக்காக இந்தக் கோரிக்கையை வெளியிட விரும்புகிறது:",
-  "The master and his turtles, growing up together":
-    "குருவும் அவரது ஆமைகளும், சேர்ந்து வளர்கிறார்கள்",
   "The page tells you by name who will see it before you tap.":
     "நீங்கள் தட்டுவதற்கு முன்பே, அதை யார் பார்ப்பார்கள் என்று பக்கம் பெயருடன் சொல்லும்.",
   "The problem we solve":
@@ -3050,4 +3048,8 @@ export default {
     "நண்பர்களிடமிருந்து {friends} + உங்கள் சுயவிவரம் மற்றும் குடும்பத்திலிருந்து {own} = {score} புள்ளிகள்",
   "{friends} from friends + {own} from your profile = {score} points":
     "நண்பர்களிடமிருந்து {friends} + உங்கள் சுயவிவரத்திலிருந்து {own} = {score} புள்ளிகள்",
+  "Tick the box above to agree to the terms first.":
+    "முதலில் நிபந்தனைகளை ஏற்க மேலே உள்ள பெட்டியைத் தேர்வு செய்யுங்கள்.",
+  "Join":
+    "இணையுங்கள்",
 };

@@ -158,28 +158,28 @@ export default function Feedback() {
               <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                 <div className="fb-3col">
                   <div>
-                    <label style={labelStyle}>{emphasize(tr('Name *(optional)*'), (part) => <span style={{ color: 'var(--ink-4)', fontWeight: 400 }}>{part}</span>)}</label>
-                    <SmoothInput style={inputStyle} value={form.name}
+                    <label htmlFor="fb-name" style={labelStyle}>{emphasize(tr('Name *(optional)*'), (part) => <span style={{ color: 'var(--ink-4)', fontWeight: 400 }}>{part}</span>)}</label>
+                    <SmoothInput id="fb-name" style={inputStyle} value={form.name}
                       onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder={tr('Your name')} />
                   </div>
                   <div>
-                    <label style={labelStyle}>{emphasize(tr('Email *(optional)*'), (part) => <span style={{ color: 'var(--ink-4)', fontWeight: 400 }}>{part}</span>)}</label>
-                    <SmoothInput type="email" style={inputStyle} value={form.email}
+                    <label htmlFor="fb-email" style={labelStyle}>{emphasize(tr('Email *(optional)*'), (part) => <span style={{ color: 'var(--ink-4)', fontWeight: 400 }}>{part}</span>)}</label>
+                    <SmoothInput id="fb-email" type="email" style={inputStyle} value={form.email}
                       onChange={e => setForm(f => ({ ...f, email: e.target.value }))} placeholder="you@example.com" />
                   </div>
                   <div>
-                    <label style={labelStyle}>{emphasize(tr('Phone *(optional)*'), (part) => <span style={{ color: 'var(--ink-4)', fontWeight: 400 }}>{part}</span>)}</label>
-                    <SmoothInput type="tel" style={inputStyle} value={form.phone}
+                    <label htmlFor="fb-phone" style={labelStyle}>{emphasize(tr('Phone *(optional)*'), (part) => <span style={{ color: 'var(--ink-4)', fontWeight: 400 }}>{part}</span>)}</label>
+                    <SmoothInput id="fb-phone" type="tel" style={inputStyle} value={form.phone}
                       onChange={e => setForm(f => ({ ...f, phone: e.target.value }))} placeholder="+1 000-000-0000" />
                   </div>
                 </div>
                 <div style={{ height: '1px', background: 'var(--border)' }} />
                 <div>
-                  <label style={labelStyle}>{tr('Message')}{' '}<span style={{ color: 'var(--red-error)' }}>*</span></label>
+                  <label htmlFor="fb-message" style={labelStyle}>{tr('Message')}{' '}<span style={{ color: 'var(--red-error)' }}>*</span></label>
                   <p style={{ fontFamily: SFText, fontSize: 'var(--text-xs)', color: 'var(--ink-3)', margin: '0 0 8px', lineHeight: 1.5 }}>
                     {emphasize(tr("Be honest! Include *at least one thing you didn't like*. That's where the real value is."), (part) => <strong style={{ color: 'var(--ink)' }}>{part}</strong>)}
                   </p>
-                  <textarea required rows={7} style={{ ...inputStyle, resize: 'vertical' }}
+                  <textarea id="fb-message" required rows={7} style={{ ...inputStyle, resize: 'vertical' }}
                     value={form.message}
                     onChange={e => setForm(f => ({ ...f, message: e.target.value }))}
                     placeholder={tr("What did you think? What worked, what didn't?\nBe honest. One thing you didn't like is more valuable than ten compliments.")}

@@ -99,21 +99,21 @@ export default function ChangePassword() {
               <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 {!settingFirst && (
                   <div>
-                    <label style={labelStyle}>{tr('Current password')}</label>
-                    <SmoothInput type="password" autoComplete="current-password" value={pw.current}
+                    <label htmlFor="cp-current" style={labelStyle}>{tr('Current password')}</label>
+                    <SmoothInput id="cp-current" type="password" autoComplete="current-password" value={pw.current}
                       onChange={e => setPw(p => ({ ...p, current: e.target.value }))}
                       placeholder={tr('Your current password')} className="field" required style={inputStyle} />
                   </div>
                 )}
                 <div>
-                  <label style={labelStyle}>{tr('New password')}</label>
-                  <SmoothInput type="password" autoComplete="new-password" value={pw.next}
+                  <label htmlFor="cp-new" style={labelStyle}>{tr('New password')}</label>
+                  <SmoothInput id="cp-new" type="password" autoComplete="new-password" value={pw.next}
                     onChange={e => setPw(p => ({ ...p, next: e.target.value }))}
                     placeholder={tr('At least 8 characters')} className="field" required style={inputStyle} />
                 </div>
                 <div>
-                  <label style={labelStyle}>{tr('Confirm new password')}</label>
-                  <SmoothInput type="password" autoComplete="new-password" value={pw.confirm}
+                  <label htmlFor="cp-confirm" style={labelStyle}>{tr('Confirm new password')}</label>
+                  <SmoothInput id="cp-confirm" type="password" autoComplete="new-password" value={pw.confirm}
                     onChange={e => setPw(p => ({ ...p, confirm: e.target.value }))}
                     placeholder={tr('Type it again')} className="field" required style={inputStyle} />
                 </div>

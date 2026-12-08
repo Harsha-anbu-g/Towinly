@@ -1347,15 +1347,15 @@ export default function ElderDashboard() {
                     onFocus={focusIn} onBlur={focusOut} />
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  <label style={{ fontSize: '16px', fontWeight: 700, color: 'var(--ink)' }}>{tr('Add a few details')}</label>
-                  <textarea value={needForm.description} onChange={e => setNeedForm(f => ({...f, description: e.target.value}))}
+                  <label htmlFor="need-description" style={{ fontSize: '16px', fontWeight: 700, color: 'var(--ink)' }}>{tr('Add a few details')}</label>
+                  <textarea id="need-description" value={needForm.description} onChange={e => setNeedForm(f => ({...f, description: e.target.value}))}
                     placeholder={tr('When do you need it, and anything that would help the helper...')} rows={4}
                     style={{ width: '100%', boxSizing: 'border-box', border: '1.5px solid var(--border)', borderRadius: '12px', padding: '12px 16px', fontSize: '16px', fontFamily: 'inherit', color: 'var(--ink)', outline: 'none', resize: 'vertical', lineHeight: 1.5 }}
                     onFocus={focusIn} onBlur={focusOut} />
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  <label id="need-category-label" style={{ fontSize: '16px', fontWeight: 700, color: 'var(--ink)' }}>{tr('What kind of help?')}</label>
+                  <span id="need-category-label" style={{ fontSize: '16px', fontWeight: 700, color: 'var(--ink)' }}>{tr('What kind of help?')}</span>
                   {/* Real buttons with radio semantics — plain divs are invisible
                       to keyboards and screen readers. */}
                   <div role="radiogroup" aria-labelledby="need-category-label" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '10px' }}>
@@ -1379,7 +1379,7 @@ export default function ElderDashboard() {
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  <label id="need-urgency-label" style={{ fontSize: '16px', fontWeight: 700, color: 'var(--ink)' }}>{tr('How urgent is it?')}</label>
+                  <span id="need-urgency-label" style={{ fontSize: '16px', fontWeight: 700, color: 'var(--ink)' }}>{tr('How urgent is it?')}</span>
                   <div role="radiogroup" aria-labelledby="need-urgency-label" style={{ display: 'flex', gap: '10px' }}>
                     {[['NORMAL', tr('Normal')], ['URGENT', tr('Urgent')]].map(([key, label]) => {
                       const selected = needForm.urgency === key;

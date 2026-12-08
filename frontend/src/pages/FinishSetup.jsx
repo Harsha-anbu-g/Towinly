@@ -137,13 +137,13 @@ export default function FinishSetup() {
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           {/* Role picker */}
           <div>
-            <label style={{
+            <span id="fs-role-label" style={{
               display: 'block', fontSize: '14px', fontWeight: 600,
               color: 'var(--ink)', marginBottom: '10px',
             }}>
               {tr('I am joining as')}
-            </label>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+            </span>
+            <div role="group" aria-labelledby="fs-role-label" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
               {ROLES.map(({ value, label, desc }) => {
                 const active = role === value;
                 return (
@@ -172,7 +172,7 @@ export default function FinishSetup() {
 
           {/* Username */}
           <div>
-            <label style={{ display: 'block', fontSize: '14px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>
+            <label htmlFor="fs-username" style={{ display: 'block', fontSize: '14px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>
               {tr('Username')}
             </label>
             <div style={{ position: 'relative' }}>
@@ -181,6 +181,7 @@ export default function FinishSetup() {
                 fontSize: '16px', color: 'var(--ink-4)', pointerEvents: 'none',
               }}>@</span>
               <SmoothInput
+                id="fs-username"
                 type="text" autoComplete="username" required
                 value={username}
                 onChange={e => { setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '')); setFieldErrors(f => ({ ...f, username: '' })); }}
@@ -197,13 +198,14 @@ export default function FinishSetup() {
 
           {/* Phone */}
           <div>
-            <label style={{
+            <label htmlFor="fs-phone" style={{
               display: 'block', fontSize: '14px', fontWeight: 600,
               color: 'var(--ink)', marginBottom: '6px',
             }}>
               {tr('Phone number')}
             </label>
             <SmoothInput
+              id="fs-phone"
               type="tel" autoComplete="tel" required
               value={phone}
               onChange={e => { setPhone(e.target.value); setFieldErrors(f => ({ ...f, phone: '' })); }}

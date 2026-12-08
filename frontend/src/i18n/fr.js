@@ -643,8 +643,6 @@ export default {
     "Famille liée",
   "Family connected gives you +1 trust point — one point total, however many family members you add (up to 5 people).":
     "Une famille connectée vous donne +1 point de confiance : un seul point au total, peu importe le nombre de membres ajoutés (jusqu'à 5 personnes).",
-  "Family controls":
-    "Contrôles de la famille",
   "Family member":
     "Membre de la famille",
   "Family sections":
@@ -2511,8 +2509,8 @@ export default {
     "Votre signe de vie quotidien",
   "Your data stays private":
     "Vos données restent privées",
-  "Your family can only act on a friendship you share with them. Turn on at least one friendship on the Sharing tab, then choose here what they may do for you.":
-    "Votre famille ne peut agir que sur une amitié que vous partagez avec elle. Activez au moins une amitié dans l'onglet Partage, puis choisissez ici ce qu'elle peut faire pour vous.",
+  "Your family can only act on a friendship you share with them. Turn one on under Sharing above.":
+    "Votre famille ne peut agir que sur une amitié que vous partagez avec elle. Activez-en une dans Partage, plus haut.",
   "Your family can see how this friendship is going. They cannot change anything here.":
     "Votre famille peut voir comment évolue cette amitié. Elle ne peut rien changer ici.",
   "Your family can see you're safe.":

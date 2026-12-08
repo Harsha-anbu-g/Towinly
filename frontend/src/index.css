@@ -812,7 +812,10 @@ button, a, [role="button"], input, textarea, select, label, summary {
 }
 .dash-tab-scroll {
   display: flex;
-  flex-wrap: wrap; /* tabs must never hide behind an invisible scroll edge */
+  /* One row at every width: wrapping stacked the tabs two and three rows deep
+     (UI/UX audit 2026-11-17). Below 900px they go compact instead, so no tab
+     ever hides behind a scroll edge either. */
+  flex-wrap: nowrap;
   gap: 6px;
   padding: 10px 0;
   align-items: center;
@@ -822,17 +825,32 @@ button, a, [role="button"], input, textarea, select, label, summary {
 }
 .dash-tab-scroll::-webkit-scrollbar { display: none; }
 
-/* Mobile: wrap the tabs into a 2-column grid so every tab stays visible —
-   the hidden-scrollbar row left "Posted Help"/"Add Friends" cut off with no
-   hint they existed. An odd last tab spans the full row. */
-@media (max-width: 640px) {
-  .dash-tab-scroll {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    overflow-x: visible;
+/* Narrow windows: the native tab-bar shape. Each tab is its icon over its
+   label, the tabs share the row evenly, and a long label breaks onto a second
+   line instead of the row breaking into a second row. The count badge sits on
+   the icon's corner. !important because the tab styles are inline. */
+@media (max-width: 900px) {
+  .dash-tab-scroll { overflow-x: visible; }
+  .dash-tab-scroll > button {
+    flex: 1 1 0 !important;
+    min-width: 0;
+    position: relative;
+    flex-direction: column;
+    gap: 4px !important;
+    height: auto !important;
+    min-height: 56px;
+    padding: 6px 4px !important;
+    font-size: 14px !important;
+    line-height: 1.2;
+    white-space: normal !important;
+    text-align: center;
   }
-  .dash-tab-scroll > button { padding: 0 10px !important; font-size: 15px !important; }
-  .dash-tab-scroll > button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .dash-tab-scroll > button > span {
+    position: absolute;
+    top: 2px;
+    left: calc(50% + 4px); /* the icon's upper right, where iOS puts it */
+    margin-left: 0 !important;
+  }
 }
 
 .dash-content {

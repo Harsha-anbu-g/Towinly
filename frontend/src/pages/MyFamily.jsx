@@ -76,6 +76,16 @@ const sectionH = {
   margin: 0,
 };
 
+// The two Controls sections: a plain label over each list, quieter than the
+// page heading.
+const controlsH = {
+  fontSize: '17px',
+  fontWeight: 600,
+  color: 'var(--ink)',
+  fontFamily: SF,
+  margin: '0 0 10px',
+};
+
 // embedded: rendered inside the elder dashboard's My Family tab panel — the
 // dashboard supplies the page shell (NavBar, width, padding), so this renders
 // content only. Standalone /family keeps its own shell for direct links.
@@ -99,7 +109,6 @@ export default function MyFamily({ embedded = false }) {
   // Controls: the two things family can be given — seeing, and doing.
   // They were on separate screens, which made it look like only one existed
   // (user call 2026-07-20).
-  const [controlsTab, setControlsTab] = useState('watching');
   const [connections, setConnections] = useState([]);
 
   const load = useCallback(() => {
@@ -530,18 +539,11 @@ export default function MyFamily({ embedded = false }) {
                 {tr('Sharing is what your family can see. Act for me is what they can do. Both start off, and only you can change them.')}
               </p>
 
-              <SegmentedTabs
-                segments={[
-                  { id: 'watching', label: tr('Sharing'), count: connections.filter(c => c.sharedWithFamily).length },
-                  { id: 'acting', label: tr('Act for me'), count: active.filter(l => (l.delegatedPowers || []).length > 0).length },
-                ]}
-                value={controlsTab}
-                onChange={setControlsTab}
-                label={tr('Family controls')}
-              />
-
-              {controlsTab === 'watching' && (
-                <div style={{ marginTop: '14px' }}>
+              {/* Two short sections, one after the other. They were a fourth
+                  row of tabs under the dashboard's and this page's own
+                  (UI/UX audit 2026-11-17: four stacked tab rows). */}
+              <section aria-labelledby="family-sharing">
+                <h2 id="family-sharing" style={controlsH}>{tr('Sharing')}</h2>
                   {connections.length === 0 ? (
                     <div style={{ ...cardStyle, padding: '32px 24px', textAlign: 'center' }}>
                       <p style={{ fontSize: '16px', color: 'var(--ink-3)', margin: 0, lineHeight: 1.5 }}>
@@ -582,11 +584,10 @@ export default function MyFamily({ embedded = false }) {
                       ))}
                     </div>
                   )}
-                </div>
-              )}
+              </section>
 
-              {controlsTab === 'acting' && (
-                <div style={{ marginTop: '14px' }}>
+              <section aria-labelledby="family-acting" style={{ marginTop: '24px' }}>
+                <h2 id="family-acting" style={controlsH}>{tr('Act for me')}</h2>
                   {/* Acting inherits watching: a family member can only act on a
                       friendship you let them watch. With nothing shared there is
                       nothing to act on, so the switches wait rather than promise
@@ -597,7 +598,7 @@ export default function MyFamily({ embedded = false }) {
                         {tr('Share a friendship first')}
                       </p>
                       <p style={{ fontSize: '16px', color: 'var(--ink-3)', margin: 0, lineHeight: 1.5 }}>
-                        {tr('Your family can only act on a friendship you share with them. Turn on at least one friendship on the Sharing tab, then choose here what they may do for you.')}
+                        {tr('Your family can only act on a friendship you share with them. Turn one on under Sharing above.')}
                       </p>
                     </div>
                   ) : active.map(l => (
@@ -619,8 +620,7 @@ export default function MyFamily({ embedded = false }) {
                       />
                     </div>
                   ))}
-                </div>
-              )}
+              </section>
             </div>
             )}
           </BlurFade>

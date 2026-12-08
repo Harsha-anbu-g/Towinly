@@ -193,12 +193,15 @@ describe('MyFamily — Controls', () => {
     mockGet()
   })
 
-  it('offers both Sharing and Act for me tabs inside Controls', async () => {
+  it('shows Sharing and Act for me as two sections, with no fourth row of tabs', async () => {
     const user = userEvent.setup()
     renderPage()
     await openControls(user)
-    expect(screen.getByRole('tab', { name: /sharing/i })).toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: /act for me/i })).toBeInTheDocument()
+    // UI/UX audit 2026-11-17: tabs inside tabs inside tabs stacked four rows
+    // high. Both lists are short, so they sit one after the other.
+    expect(screen.getByRole('heading', { name: 'Sharing' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Act for me' })).toBeInTheDocument()
+    expect(screen.queryByRole('tablist', { name: 'Family controls' })).not.toBeInTheDocument()
   })
 
   it('opens on Sharing, listing each live friendship with its own switch', async () => {
@@ -227,7 +230,6 @@ describe('MyFamily — Controls', () => {
     const user = userEvent.setup()
     renderPage()
     await openControls(user)
-    await user.click(screen.getByRole('tab', { name: /act for me/i }))
     const powerSwitches = await screen.findAllByRole('switch', { name: /sarah/i })
     expect(powerSwitches).toHaveLength(3)
     powerSwitches.forEach(s => expect(s).toHaveAttribute('aria-checked', 'false'))
@@ -239,7 +241,6 @@ describe('MyFamily — Controls', () => {
     api.put = vi.fn().mockResolvedValue({ data: { delegatedPowers: ['MANAGE_HELP_REQUESTS', 'LEAVE_REVIEWS'] } })
     renderPage()
     await openControls(user)
-    await user.click(screen.getByRole('tab', { name: /act for me/i }))
     await user.click(await screen.findByRole('switch', { name: /leave a review for you — sarah/i }))
     await waitFor(() => {
       expect(api.put).toHaveBeenCalledWith('/family/links/l1/powers', {

@@ -643,8 +643,6 @@ export default {
     "குடும்பம் இணைந்தது",
   "Family connected gives you +1 trust point — one point total, however many family members you add (up to 5 people).":
     "இணைந்த குடும்பம் உங்களுக்கு +1 நம்பிக்கைப் புள்ளி தரும்: எத்தனை குடும்ப உறுப்பினர்களைச் சேர்த்தாலும் (5 பேர் வரை) மொத்தம் ஒரு புள்ளிதான்.",
-  "Family controls":
-    "குடும்பக் கட்டுப்பாடுகள்",
   "Family member":
     "குடும்ப உறுப்பினர்",
   "Family sections":
@@ -2511,8 +2509,8 @@ export default {
     "உங்கள் தினசரி வருகைப் பதிவு",
   "Your data stays private":
     "உங்கள் தரவு தனிப்பட்டதாகவே இருக்கும்",
-  "Your family can only act on a friendship you share with them. Turn on at least one friendship on the Sharing tab, then choose here what they may do for you.":
-    "நீங்கள் பகிரும் நட்பில் மட்டுமே உங்கள் குடும்பம் செயல்பட முடியும். 'பகிர்வு' தாவலில் குறைந்தது ஒரு நட்பை இயக்கி, அவர்கள் உங்களுக்காக என்ன செய்யலாம் என்று இங்கே தேர்ந்தெடுங்கள்.",
+  "Your family can only act on a friendship you share with them. Turn one on under Sharing above.":
+    "நீங்கள் பகிரும் நட்பில் மட்டுமே உங்கள் குடும்பம் செயல்பட முடியும். மேலே உள்ள 'பகிர்வு' பகுதியில் ஒன்றை இயக்குங்கள்.",
   "Your family can see how this friendship is going. They cannot change anything here.":
     "இந்த நட்பு எப்படிப் போகிறது என்று உங்கள் குடும்பம் பார்க்கலாம். இங்கே அவர்களால் எதையும் மாற்ற முடியாது.",
   "Your family can see you're safe.":

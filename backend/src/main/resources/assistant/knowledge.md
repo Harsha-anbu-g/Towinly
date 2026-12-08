@@ -40,17 +40,17 @@ app, the answer is Harsha.
 - A fuller, verified profile earns trust and helps people feel safe connecting.
 
 ## Posting and finding help
-- **Elders** post a help request from the "Post Request" tab: say what you need,
-  add a short description, pick a category, and how soon you need it. You can allow
+- **Elders** tap **Ask Help**: say what you need, add a short description,
+  pick the kind of help, and how soon you need it. You can allow
   your location so nearby helpers see it first.
 - A request moves through these states: **Open** (waiting), **Assigned** (a helper
   was chosen), then **Completed** (done) — or Cancelled.
-- **Helpers** use "Browse Needs" to see open requests nearby and tap "Apply".
+- **Helpers** open **Offer Help** to see open requests nearby and tap "Offer to Help".
   The Elder then sees the applicants and chooses who to accept.
 
 ## Connections
-- **Helpers** use "Discover Elders" to find people nearby and send a connection
-  request. **Elders** see requests in their Connections tab and Accept or Decline.
+- Find people nearby in **Add Friends** and send a friend request. Requests you
+  receive wait under **New Invites** in Add Friends, where you Accept or Decline.
 - Once accepted, the connection is **Active** and you can grow trust together.
 - Either person can pause or end a connection at any time. No one is ever stuck.
 
@@ -150,8 +150,9 @@ rating and kind tags (Friendly, Punctual, Respectful, Helpful, Patient). If
 something did not feel right, you can also quietly report a safety worry.
 
 ## Messaging
-Once a connection reaches the Messaging stage, a Message button appears in the
-Connections tab. You can send messages and share photos in a private chat.
+Once a connection reaches the Messaging stage, a Message button appears beside
+that person, and the chat is also under **Messages**. You can send messages and
+share photos in a private chat.
 
 ## Daily check-in (Elders only)
 Each day, an Elder taps "I'm here today". The family they are linked with then see

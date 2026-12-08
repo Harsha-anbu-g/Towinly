@@ -14,22 +14,20 @@ import emphasize from '../i18n/emphasize';
 const SF = `-apple-system, 'SF Pro Display', system-ui, sans-serif`;
 const SFText = `-apple-system, 'SF Pro Text', system-ui, sans-serif`;
 
-// Plain-words framing for each alert type — the body carries the details,
-// this line explains what kind of news it is.
+// The pill names the kind of news; the server's sentence carries the details.
+// No second line restating that sentence: it read as the same paragraph twice
+// (UI/UX audit 2026-11-17).
 const ALERT_KINDS = {
   SOS: {
     get label() { return tr('Urgent help'); },
-    get explain() { return tr('They pressed their SOS button and asked for urgent help. A call right now matters.'); },
     color: 'var(--red-deep)',
   },
   INACTIVITY: {
     get label() { return tr('Quiet lately'); },
-    get explain() { return tr('They have not checked in for a while. A friendly call could help.'); },
     color: 'var(--gold-deep)',
   },
   FIRST_MEET: {
     get label() { return tr('First meeting'); },
-    get explain() { return tr("They're meeting a friend in person for the first time — a friendship they chose to share with you."); },
     color: 'var(--blue-deep)',
   },
 };
@@ -501,7 +499,7 @@ export default function FamilyHome() {
             )}
 
             {alerts.map(a => {
-              const kind = ALERT_KINDS[a.type] || { label: tr('Update'), explain: '', color: 'var(--ink-3)' };
+              const kind = ALERT_KINDS[a.type] || { label: tr('Update'), color: 'var(--ink-3)' };
               return (
                 <div key={a.id} style={cardStyle}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
@@ -517,14 +515,9 @@ export default function FamilyHome() {
                       <span style={{ fontSize: '14px', color: 'var(--ink-4)' }}>{friendlyDate(a.createdAt)}</span>
                     )}
                   </div>
-                  <p style={{ fontSize: '16px', fontWeight: 600, color: 'var(--ink)', margin: '12px 0 4px', lineHeight: 1.5 }}>
+                  <p style={{ fontSize: '16px', fontWeight: 600, color: 'var(--ink)', margin: '12px 0 0', lineHeight: 1.5 }}>
                     {a.body}
                   </p>
-                  {kind.explain && (
-                    <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-3)', margin: 0, lineHeight: 1.5 }}>
-                      {kind.explain}
-                    </p>
-                  )}
                 </div>
               );
             })}

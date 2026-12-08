@@ -1977,12 +1977,8 @@ export default {
     "இப்போதே படிக்கலாம்",
   "They can read this now":
     "அவர்கள் இப்போதே இதைப் படிக்கலாம்",
-  "They have not checked in for a while. A friendly call could help.":
-    "அவர்கள் சிறிது காலமாக நலம் பதிவு செய்யவில்லை. ஒரு அன்பான அழைப்பு உதவலாம்.",
   "They only see the friendships you choose to share.":
     "நீங்கள் பகிரத் தேர்ந்தெடுக்கும் நட்புகளை மட்டுமே அவர்கள் பார்ப்பார்கள்.",
-  "They pressed their SOS button and asked for urgent help. A call right now matters.":
-    "அவர்கள் SOS பொத்தானை அழுத்தி அவசர உதவி கேட்டார்கள். இப்போதே ஒரு அழைப்பு முக்கியம்.",
   "They want to join your family":
     "அவர்கள் உங்கள் குடும்பத்தில் இணைய விரும்புகிறார்கள்",
   "They will be asked for:":
@@ -1993,8 +1989,6 @@ export default {
     "நீங்கள் நலமாக இருப்பதையோ நீங்கள் பகிர்ந்த நட்புகளையோ அவர்கள் இனி பார்க்க மாட்டார்கள். இங்கே அவர்கள்தான் உங்கள் கடைசிக் குடும்ப உறுப்பினர் என்றால், உங்கள் குடும்ப நம்பிக்கைப் புள்ளியும் போய்விடும். பின்னர் மீண்டும் சேர்க்கலாம்; அவர்கள் மீண்டும் ஏற்க வேண்டும்.",
   "They're asking you":
     "அவர்கள் உங்களிடம் கேட்கிறார்கள்",
-  "They're meeting a friend in person for the first time — a friendship they chose to share with you.":
-    "அவர்கள் ஒரு நண்பரை முதன்முறையாக நேரில் சந்திக்கிறார்கள்; இது அவர்கள் உங்களுடன் பகிரத் தேர்ந்தெடுத்த நட்பு.",
   "This goes out as {parent}'s request, with your name on it as the person who asked.":
     "இது {parent}-இன் கோரிக்கையாக, கேட்டவராக உங்கள் பெயருடன் அனுப்பப்படும்.",
   "This is not a will, and it does not replace one.":

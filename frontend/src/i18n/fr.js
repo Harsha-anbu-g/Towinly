@@ -1977,12 +1977,8 @@ export default {
     "Lisible dès maintenant",
   "They can read this now":
     "Lisible dès maintenant",
-  "They have not checked in for a while. A friendly call could help.":
-    "Cette personne n'a pas confirmé sa présence depuis un moment. Un appel amical pourrait aider.",
   "They only see the friendships you choose to share.":
     "Ils voient seulement les amitiés que vous choisissez de partager.",
-  "They pressed their SOS button and asked for urgent help. A call right now matters.":
-    "Cette personne a appuyé sur son bouton SOS et demande de l'aide urgente. Un appel tout de suite est important.",
   "They want to join your family":
     "Cette personne veut se joindre à votre famille",
   "They will be asked for:":
@@ -1993,8 +1989,6 @@ export default {
     "Cette personne ne verra plus que vous allez bien ni les amitiés que vous avez partagées. Si c'est votre dernier membre de la famille ici, votre point de confiance familial disparaît aussi. Vous pourrez l'ajouter de nouveau plus tard; elle devra accepter de nouveau.",
   "They're asking you":
     "Cette personne vous le demande",
-  "They're meeting a friend in person for the first time — a friendship they chose to share with you.":
-    "Votre parent rencontre un ami en personne pour la première fois : une amitié qu'il a choisi de partager avec vous.",
   "This goes out as {parent}'s request, with your name on it as the person who asked.":
     "Ceci est envoyé comme demande de {parent}, avec votre nom comme personne qui l'a faite.",
   "This is not a will, and it does not replace one.":

@@ -127,7 +127,7 @@ describe('FamilyHome', () => {
     })
   })
 
-  it('shows the alert feed with a plain-words explanation per alert type', async () => {
+  it('shows each alert once: its kind and the sentence, with no paragraph restating it', async () => {
     const user = userEvent.setup()
     renderPage()
     await screen.findByText('Margaret')
@@ -135,13 +135,17 @@ describe('FamilyHome', () => {
     await user.click(screen.getByRole('tab', { name: /news/i }))
     await screen.findByText('Margaret pressed SOS.')
     // SOS
-    expect(screen.getByText(/asked for urgent help/i)).toBeInTheDocument()
+    expect(screen.getByText('Urgent help')).toBeInTheDocument()
     // FIRST_MEET
+    expect(screen.getByText('First meeting')).toBeInTheDocument()
     expect(screen.getByText('Margaret is ready to meet Arun in person.')).toBeInTheDocument()
-    expect(screen.getByText(/meeting a friend in person for the first time/i)).toBeInTheDocument()
     // INACTIVITY
+    expect(screen.getByText('Quiet lately')).toBeInTheDocument()
     expect(screen.getByText('Margaret has not checked in for 7 days.')).toBeInTheDocument()
-    expect(screen.getByText(/not checked in for a while/i)).toBeInTheDocument()
+    // UI/UX audit 2026-11-17: a second line said the same news again.
+    expect(screen.queryByText(/asked for urgent help/i)).toBeNull()
+    expect(screen.queryByText(/meeting a friend in person for the first time/i)).toBeNull()
+    expect(screen.queryByText(/not checked in for a while/i)).toBeNull()
   })
 
   it('explains the empty alert feed in plain words', async () => {

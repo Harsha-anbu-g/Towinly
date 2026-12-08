@@ -165,12 +165,25 @@ describe('FamilyHome', () => {
   it('does not repeat the name when the sentence already starts with it', async () => {
     const user = userEvent.setup()
     const body = 'Margaret has set up a Sealed box.'
-    mockGet([{ id: 'a1', elderId: 'e1', elderName: 'Margaret', type: 'PASS_ON', body, createdAt: '2026-07-17T12:00:00' }])
+    mockGet([{ id: 'a1', elderId: 'e1', elderName: 'Margaret', type: 'SEALED_BOX_SET', body, createdAt: '2026-07-17T12:00:00' }])
     renderPage()
     await screen.findByText('Margaret')
     await user.click(screen.getByRole('tab', { name: /news/i }))
     const card = (await screen.findByText(body)).parentElement
     expect(within(card).queryByText('Margaret')).toBeNull()
+  })
+
+  // Only the Sealed box kinds open with the name. An SOS must always say
+  // whose, even when a display name happens to match the first word.
+  it('always names the parent on an SOS, whatever the name is', async () => {
+    const user = userEvent.setup()
+    const body = 'Pressed the SOS button and may need help right away.'
+    mockGet([{ id: 'a1', elderId: 'e1', elderName: 'Pressed', type: 'SOS', body, createdAt: '2026-07-17T12:00:00' }])
+    renderPage()
+    await screen.findByText('Margaret')
+    await user.click(screen.getByRole('tab', { name: /news/i }))
+    const card = (await screen.findByText(body)).parentElement
+    expect(within(card).getByText('Pressed')).toBeInTheDocument()
   })
 
   it('explains the empty alert feed in plain words', async () => {

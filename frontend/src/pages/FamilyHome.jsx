@@ -17,6 +17,10 @@ const SFText = `-apple-system, 'SF Pro Text', system-ui, sans-serif`;
 // The pill names the kind of news; the server's sentence carries the details.
 // No second line restating that sentence: it read as the same paragraph twice
 // (UI/UX audit 2026-11-17).
+// Alert kinds whose sentence the server always starts with the parent's name
+// (backend PassOnAlertService).
+const NAME_FIRST_KINDS = new Set(['KEYHOLDER_ASKED', 'SEALED_BOX_SET', 'SEALED_BOX_OPENED']);
+
 const ALERT_KINDS = {
   SOS: {
     get label() { return tr('Urgent help'); },
@@ -504,9 +508,12 @@ export default function FamilyHome() {
               const kind = ALERT_KINDS[a.type] || { label: tr('Update'), color: 'var(--ink-3)' };
               // Name the parent, as the app does: SOS, quiet and first-meeting
               // sentences have no subject ("Pressed the SOS button…") and a
-              // family member can link several parents. Sentences that already
-              // open with the name (Sealed box news) don't get it twice.
-              const named = Boolean(a.elderName) && !a.body?.startsWith(a.elderName);
+              // family member can link several parents. Only the Sealed box
+              // kinds open with the name, so only they skip the line; every
+              // other kind, including any new one, always says whose news it is.
+              const opensWithName =
+                NAME_FIRST_KINDS.has(a.type) && Boolean(a.body?.startsWith(`${a.elderName} `));
+              const named = Boolean(a.elderName) && !opensWithName;
               return (
                 <div key={a.id} style={cardStyle}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>

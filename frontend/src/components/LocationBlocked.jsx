@@ -21,7 +21,7 @@ export default function LocationBlocked({ onRetry, onManual }) {
 
   return (
     <div style={{ background: 'var(--canvas)', borderRadius: '14px', padding: '16px', border: '1px solid var(--hairline-2)' }}>
-      <p style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: 'var(--text-sm)', fontWeight: 700, color: 'var(--ink-slate-dark)', margin: '0 0 6px' }}>
+      <p style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink-slate-dark)', margin: '0 0 6px' }}>
         <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /><line x1="3" y1="3" x2="21" y2="21" />
         </svg>

@@ -69,7 +69,7 @@ export default function SegmentedTabs({ segments, value, onChange, label = tr('F
               <span aria-hidden="true" style={{
                 display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                 minWidth: '22px', height: '22px', padding: '0 7px', boxSizing: 'border-box',
-                borderRadius: '9999px', fontSize: 'var(--text-xs)', fontWeight: 700, lineHeight: 1, flexShrink: 0,
+                borderRadius: '9999px', fontSize: 'var(--text-xs)', fontWeight: 600, lineHeight: 1, flexShrink: 0,
                 color: 'var(--action-ink)',
                 background: 'var(--action-fill)',
               }}>{seg.count}</span>

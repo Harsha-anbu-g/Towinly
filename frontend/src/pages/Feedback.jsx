@@ -284,7 +284,7 @@ export default function Feedback() {
           >
             <div>
               <p style={{ fontFamily: SFText, fontSize: 'var(--text-xs)', color: 'var(--ink-3)', margin: '0 0 2px' }}>{tr('Want to know more?')}</p>
-              <p style={{ fontFamily: SF, fontSize: 'var(--text-sm)', fontWeight: 700, color: 'var(--trust-gold)', margin: 0, textDecoration: 'underline', textUnderlineOffset: '3px' }}>{tr('Visit my portfolio')}</p>
+              <p style={{ fontFamily: SF, fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--trust-gold)', margin: 0, textDecoration: 'underline', textUnderlineOffset: '3px' }}>{tr('Visit my portfolio')}</p>
             </div>
             <span
               style={{

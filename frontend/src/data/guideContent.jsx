@@ -15,7 +15,7 @@ const BORDER = 'var(--blue-soft)';
 function StepTitle({ children }) {
   return (
     <h2 style={{
-      fontFamily: SFD, fontSize: '20px', fontWeight: 700, color: 'var(--ink)',
+      fontFamily: SFD, fontSize: '20px', fontWeight: 600, color: 'var(--ink)',
       letterSpacing: '-0.3px', margin: '0 0 10px', lineHeight: 1.25,
     }}>{children}</h2>
   );

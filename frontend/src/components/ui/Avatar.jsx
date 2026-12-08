@@ -25,7 +25,7 @@ export default function Avatar({ name, photoUrl, size = 48, borderRadius = '50%'
       ...base,
       background: 'var(--slate-tint)',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
-      fontSize: Math.round(size * 0.35), fontWeight: 700, color: 'var(--ink-slate)',
+      fontSize: Math.round(size * 0.35), fontWeight: 600, color: 'var(--ink-slate)',
     }}>
       {toInitials(name)}
     </div>

@@ -9,7 +9,7 @@ import { tr } from '../i18n';
 // status: 'connected' | 'requested' | any other string (an error to show) | null
 export default function DiscoverCard({ person, index = 0, fallbackName, tags = [], status, adding, onAdd, onView }) {
   const pill = (text, color) => (
-    <span style={{ fontSize: 'var(--text-xs)', background: 'var(--surface-2)', color, padding: '12px 18px', borderRadius: '9999px', fontWeight: 700, textAlign: 'center' }}>{text}</span>
+    <span style={{ fontSize: 'var(--text-xs)', background: 'var(--surface-2)', color, padding: '12px 18px', borderRadius: '9999px', fontWeight: 600, textAlign: 'center' }}>{text}</span>
   );
   return (
     <div style={{ background: 'var(--canvas)', borderRadius: '18px', padding: '20px', border: '1px solid var(--border)', animation: `fadeSlideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) ${index * 0.05}s both` }}>
@@ -22,7 +22,7 @@ export default function DiscoverCard({ person, index = 0, fallbackName, tags = [
               <span style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-slate)', fontWeight: 500 }}>{tr('Age {age}', { age: person.age })}</span>
             )}
             {(person.trustScore != null || person.trustTier) && (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', background: 'var(--slate-tint)', padding: '3px 10px', borderRadius: '9999px', fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--ink-slate)' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', background: 'var(--slate-tint)', padding: '3px 10px', borderRadius: '9999px', fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--ink-slate)' }}>
                 ★ {person.trustScore != null ? tr('{trustScore} points', { trustScore: person.trustScore }) : '-'}{person.trustTier ? ` · ${person.trustTier}` : ''}
               </span>
             )}

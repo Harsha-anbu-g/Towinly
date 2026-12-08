@@ -232,7 +232,7 @@ export default function FamilyHome() {
                   {label}
                   {badge > 0 && (
                     <span style={{
-                      fontSize: '13px', fontWeight: 700, borderRadius: '9999px', padding: '1px 8px',
+                      fontSize: '13px', fontWeight: 600, borderRadius: '9999px', padding: '1px 8px',
                       background: active ? 'color-mix(in srgb, var(--action-ink) 22%, transparent)' : 'var(--blue-wash)',
                       color: active ? 'var(--action-ink)' : 'var(--blue-deep)',
                     }}>{badge}</span>
@@ -506,7 +506,7 @@ export default function FamilyHome() {
                 <div key={a.id} style={cardStyle}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                     <span style={{
-                      fontSize: '14px', fontWeight: 700, color: kind.color,
+                      fontSize: '14px', fontWeight: 600, color: kind.color,
                       border: `1px solid color-mix(in srgb, ${kind.color} 30%, transparent)`,
                       background: `color-mix(in srgb, ${kind.color} 7%, transparent)`,
                       borderRadius: '9999px', padding: '4px 12px', whiteSpace: 'nowrap',

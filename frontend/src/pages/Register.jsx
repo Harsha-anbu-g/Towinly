@@ -368,7 +368,7 @@ export default function Register() {
               padding: '18px',
             }}>
               <label style={{
-                display: 'block', fontSize: 'var(--text-sm)', fontWeight: 700,
+                display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600,
                 color: 'var(--ink)', marginBottom: '3px', letterSpacing: '-0.2px',
                 fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif',
               }}>

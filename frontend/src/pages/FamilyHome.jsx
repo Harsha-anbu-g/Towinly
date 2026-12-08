@@ -517,7 +517,15 @@ export default function FamilyHome() {
                       <span style={{ fontSize: '14px', color: 'var(--ink-4)' }}>{friendlyDate(a.createdAt)}</span>
                     )}
                   </div>
-                  <p style={{ fontSize: '16px', fontWeight: 600, color: 'var(--ink)', margin: '12px 0 0', lineHeight: 1.5 }}>
+                  {/* Name the parent, as the app does: the server's sentence
+                      has no subject ("Pressed the SOS button…") and a family
+                      member can link several parents. */}
+                  {a.elderName && (
+                    <p style={{ fontSize: '16px', fontWeight: 600, color: 'var(--ink)', margin: '12px 0 0', lineHeight: 1.5 }}>
+                      {a.elderName}
+                    </p>
+                  )}
+                  <p style={{ fontSize: '16px', fontWeight: a.elderName ? 400 : 600, color: 'var(--ink)', margin: a.elderName ? '2px 0 0' : '12px 0 0', lineHeight: 1.5 }}>
                     {a.body}
                   </p>
                 </div>

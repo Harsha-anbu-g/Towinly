@@ -1,6 +1,6 @@
 // US-012: Family home screen — add-parent / requests / elder cards / alert feed.
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import FamilyHome from './FamilyHome'
@@ -146,6 +146,20 @@ describe('FamilyHome', () => {
     expect(screen.queryByText(/asked for urgent help/i)).toBeNull()
     expect(screen.queryByText(/meeting a friend in person for the first time/i)).toBeNull()
     expect(screen.queryByText(/not checked in for a while/i)).toBeNull()
+  })
+
+  // The server writes the sentence with no subject ("Pressed the SOS button…"),
+  // and a family member can link several parents, so each card names whose
+  // news it is, as the app does (UI/UX audit 2026-11-17).
+  it('names the parent on each alert card', async () => {
+    const user = userEvent.setup()
+    const body = 'Pressed the SOS button and may need help right away.'
+    mockGet([{ id: 'a1', elderId: 'e1', elderName: 'Margaret', type: 'SOS', body, createdAt: '2026-07-17T12:00:00' }])
+    renderPage()
+    await screen.findByText('Margaret')
+    await user.click(screen.getByRole('tab', { name: /news/i }))
+    const card = (await screen.findByText(body)).parentElement
+    expect(within(card).getByText('Margaret')).toBeInTheDocument()
   })
 
   it('explains the empty alert feed in plain words', async () => {

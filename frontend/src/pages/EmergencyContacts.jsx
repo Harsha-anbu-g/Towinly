@@ -208,10 +208,12 @@ export default function EmergencyContacts() {
             {contacts.length < 3 && (
               <button
                 onClick={() => setShowAddForm(v => !v)}
+                // Outlined, not filled: Save is this page's one filled button
+                // (HCI rule 8); the audit found three filled blues competing.
                 style={{
-                  background: 'var(--action-fill)',
-                  color: 'var(--action-ink)',
-                  border: 'none',
+                  background: 'var(--canvas)',
+                  color: 'var(--blue-deep)',
+                  border: '1.5px solid var(--blue-soft)',
                   borderRadius: '9999px',
                   padding: '8px 20px',
                   minHeight: '44px',
@@ -300,9 +302,9 @@ export default function EmergencyContacts() {
                   <div style={{ display: 'flex', gap: '10px', marginTop: '16px' }}>
                     <a href={`tel:${c.phone}`} style={{
                       flex: 1,
-                      background: 'var(--action-fill)',
-                      color: 'var(--action-ink)',
-                      border: 'none',
+                      background: 'var(--canvas)',
+                      color: 'var(--blue-deep)',
+                      border: '1.5px solid var(--blue-soft)',
                       borderRadius: '9999px',
                       padding: '10px 0',
                       fontSize: 'var(--text-sm)',

@@ -1,48 +1,51 @@
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { useAuth } from './context/useAuth';
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { ToastProvider } from './context/ToastContext';
 import { ThemeProvider } from './context/ThemeContext';
 import Register from './pages/Register';
 import Login from './pages/Login';
 import Landing from './pages/Landing';
-import ElderDashboard from './pages/ElderDashboard';
-import HelperDashboard from './pages/HelperDashboard';
-import ProfileEdit from './pages/ProfileEdit';
-import ChangePassword from './pages/ChangePassword';
-import EmergencyContacts from './pages/EmergencyContacts';
-import MyFamily from './pages/MyFamily';
-import PassOn from './pages/PassOn';
-import PassOnFrom from './pages/PassOnFrom';
-import PassOnSheet from './pages/PassOnSheet';
-import FamilyHome from './pages/FamilyHome';
-import FamilyParent from './pages/FamilyParent';
-import Messages from './pages/Messages';
-import MessagesInbox from './pages/MessagesInbox';
-import Admin from './pages/Admin';
 import AdminRoute from './components/AdminRoute';
 import { PrivateRoute, PublicRoute, ElderOnly } from './routes/guards';
-import Trust from './pages/Trust';
-import Streaks from './pages/Streaks';
-import UserProfile from './pages/UserProfile';
-import PeekabooGame from './pages/PeekabooGame';
-import Reunion from './pages/Reunion';
-import ReunionDetail from './pages/ReunionDetail';
 import PhoneAppRedirect from './components/PhoneAppRedirect';
 import FeedbackWidget from './components/FeedbackWidget';
 import AskAiAssistant from './components/AskAiAssistant';
-import VerifyEmail from './pages/VerifyEmail';
-import CheckEmail from './pages/CheckEmail';
-import ForgotPassword from './pages/ForgotPassword';
-import ResetPassword from './pages/ResetPassword';
-import Feedback from './pages/Feedback';
-import Guide from './pages/Guide';
-import OAuthCallback from './pages/OAuthCallback';
-import FinishSetup from './pages/FinishSetup';
-import Privacy from './pages/Privacy';
-import Terms from './pages/Terms';
 import { tr } from './i18n';
+
+// Pages load when first opened (audit 2026-11-17: every page sat in one
+// 1.28 MB bundle). The three doors a visitor sees first stay in it.
+const ElderDashboard = lazy(() => import('./pages/ElderDashboard'));
+const HelperDashboard = lazy(() => import('./pages/HelperDashboard'));
+const ProfileEdit = lazy(() => import('./pages/ProfileEdit'));
+const ChangePassword = lazy(() => import('./pages/ChangePassword'));
+const EmergencyContacts = lazy(() => import('./pages/EmergencyContacts'));
+const MyFamily = lazy(() => import('./pages/MyFamily'));
+const PassOn = lazy(() => import('./pages/PassOn'));
+const PassOnFrom = lazy(() => import('./pages/PassOnFrom'));
+const PassOnSheet = lazy(() => import('./pages/PassOnSheet'));
+const FamilyHome = lazy(() => import('./pages/FamilyHome'));
+const FamilyParent = lazy(() => import('./pages/FamilyParent'));
+const Messages = lazy(() => import('./pages/Messages'));
+const MessagesInbox = lazy(() => import('./pages/MessagesInbox'));
+const Admin = lazy(() => import('./pages/Admin'));
+const Trust = lazy(() => import('./pages/Trust'));
+const Streaks = lazy(() => import('./pages/Streaks'));
+const UserProfile = lazy(() => import('./pages/UserProfile'));
+const PeekabooGame = lazy(() => import('./pages/PeekabooGame'));
+const Reunion = lazy(() => import('./pages/Reunion'));
+const ReunionDetail = lazy(() => import('./pages/ReunionDetail'));
+const VerifyEmail = lazy(() => import('./pages/VerifyEmail'));
+const CheckEmail = lazy(() => import('./pages/CheckEmail'));
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
+const ResetPassword = lazy(() => import('./pages/ResetPassword'));
+const Feedback = lazy(() => import('./pages/Feedback'));
+const Guide = lazy(() => import('./pages/Guide'));
+const OAuthCallback = lazy(() => import('./pages/OAuthCallback'));
+const FinishSetup = lazy(() => import('./pages/FinishSetup'));
+const Privacy = lazy(() => import('./pages/Privacy'));
+const Terms = lazy(() => import('./pages/Terms'));
 
 // First tab stop on every page (WCAG 2.4.1). The NavBar renders inside each
 // page, so a fixed anchor can't work; instead focus jumps to the page's first
@@ -143,6 +146,7 @@ function App() {
           <BfCacheGuard />
           <PhoneAppRedirect />
           <ScrollShell>
+          <Suspense fallback={null}>
           <Routes>
             <Route path="/" element={<PublicRoute><Landing /></PublicRoute>} />
             <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
@@ -186,6 +190,7 @@ function App() {
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="*" element={<Navigate to="/login" replace />} />
           </Routes>
+          </Suspense>
           </ScrollShell>
           <div className="fab-stack fab-stack--left">
             <FeedbackWidget />

@@ -235,8 +235,6 @@ export default {
     "Demander à l'IA, l'assistant de Towinly",
   "Ask AI, your tortoise helper":
     "Demander à l'IA, votre tortue assistante",
-  "Ask for Help":
-    "Demander de l'aide",
   "Ask for help for you":
     "Demander de l'aide pour vous",
   "Ask for help for {parent}":
@@ -3054,4 +3052,6 @@ export default {
     "Rejoindre",
   "{score} pts":
     "{score} pts",
+  "Ask Help":
+    "Demander de l'aide",
 };

@@ -235,8 +235,6 @@ export default {
     "AI-இடம் கேளுங்கள், Towinly உதவியாளர்",
   "Ask AI, your tortoise helper":
     "AI-இடம் கேளுங்கள், உங்கள் ஆமை உதவியாளர்",
-  "Ask for Help":
-    "உதவி கேளுங்கள்",
   "Ask for help for you":
     "உங்களுக்காக உதவி கேட்க",
   "Ask for help for {parent}":
@@ -3054,4 +3052,6 @@ export default {
     "இணையுங்கள்",
   "{score} pts":
     "{score} புள்ளி",
+  "Ask Help":
+    "உதவி கேளுங்கள்",
 };

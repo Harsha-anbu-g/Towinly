@@ -559,7 +559,7 @@ export default function ElderDashboard() {
   const tabs = [
     ['connections', tr('My Helpers'), connBadge],
     ['family', tr('My Family'), 0],
-    ['post', tr('Post Help'), 0],
+    ['post', tr('Ask Help'), 0], // the place is "Ask Help" (app parity); "Post Help" is the send button
     ['needs', tr('Posted Help'), requestsBadge],
     ['friends', tr('Add Friends'), friendsBadge],
   ];
@@ -1153,7 +1153,7 @@ export default function ElderDashboard() {
                   <p style={{ fontSize: '17px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>{tr('No help posted yet')}</p>
                   <p style={{ fontSize: '16px', color: 'var(--ink-slate)', marginBottom: '20px' }}>{tr('Post help and helpers near you will offer to assist. It only takes a minute.')}</p>
                   <button onClick={() => setTab('post')} className="btn-primary" style={{ padding: '10px 24px', fontSize: 'var(--text-sm)' }}>
-                    {tr('Post Help')}
+                    {tr('Ask Help')}
                   </button>
                 </div>
               )}
@@ -1333,7 +1333,7 @@ export default function ElderDashboard() {
                 {tr('Back')}
               </button>
               <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-xl)', fontWeight: 400, color: 'var(--ink)', letterSpacing: '-0.02em', margin: '0 0 6px' }}>
-                {tr('Ask for Help')}
+                {tr('Ask Help')}
               </h1>
               <p style={{ fontSize: '16px', color: 'var(--ink-slate)', margin: '0 0 24px' }}>
                 {tr('Tell us what you need. Helpers near you will offer to assist — it only takes a minute.')}

@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from
 import { AuthProvider } from './context/AuthContext';
 import { useAuth } from './context/useAuth';
 import { lazy, Suspense, useEffect } from 'react';
+import PageLoadBoundary from './components/PageLoadBoundary';
 import { ToastProvider } from './context/ToastContext';
 import { ThemeProvider } from './context/ThemeContext';
 import Register from './pages/Register';
@@ -146,6 +147,7 @@ function App() {
           <BfCacheGuard />
           <PhoneAppRedirect />
           <ScrollShell>
+          <PageLoadBoundary>
           <Suspense fallback={null}>
           <Routes>
             <Route path="/" element={<PublicRoute><Landing /></PublicRoute>} />
@@ -191,6 +193,7 @@ function App() {
             <Route path="*" element={<Navigate to="/login" replace />} />
           </Routes>
           </Suspense>
+          </PageLoadBoundary>
           </ScrollShell>
           <div className="fab-stack fab-stack--left">
             <FeedbackWidget />

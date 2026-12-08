@@ -3046,4 +3046,8 @@ export default {
     "{score} புள்ளி",
   "Ask Help":
     "உதவி கேளுங்கள்",
+  "This page didn't load.":
+    "இந்தப் பக்கம் ஏறவில்லை.",
+  "Reload":
+    "மீண்டும் ஏற்று",
 };

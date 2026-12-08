@@ -3046,4 +3046,8 @@ export default {
     "{score} pts",
   "Ask Help":
     "Demander de l'aide",
+  "This page didn't load.":
+    "Cette page ne s'est pas chargée.",
+  "Reload":
+    "Recharger",
 };

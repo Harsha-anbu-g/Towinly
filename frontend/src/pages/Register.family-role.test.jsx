@@ -35,6 +35,16 @@ describe('Register family role option', () => {
     expect(option).toHaveTextContent(/link .*(parent|family).* after you sign up/i)
   })
 
+  it('tells a screen reader which role is chosen', async () => {
+    const user = userEvent.setup()
+    render(<MemoryRouter><Register /></MemoryRouter>)
+
+    const family = screen.getByRole('button', { name: /i'm here for a family member/i })
+    await user.click(family)
+    expect(family).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: /^elder/i })).toHaveAttribute('aria-pressed', 'false')
+  })
+
   it('submits role FAMILY when the family option is chosen', async () => {
     api.post.mockResolvedValueOnce({ data: {} })
     const user = userEvent.setup()

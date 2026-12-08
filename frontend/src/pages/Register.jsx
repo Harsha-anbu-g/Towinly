@@ -383,7 +383,7 @@ export default function Register() {
                 {ROLES.map(({ value, label, desc, fullWidth }) => {
                   const active = form.role === value;
                   return (
-                    <button key={value} type="button" onClick={() => setForm({ ...form, role: value })}
+                    <button key={value} type="button" aria-pressed={active} onClick={() => setForm({ ...form, role: value })}
                       style={{
                         gridColumn: fullWidth ? '1 / -1' : undefined,
                         padding: '14px 12px', borderRadius: '11px',

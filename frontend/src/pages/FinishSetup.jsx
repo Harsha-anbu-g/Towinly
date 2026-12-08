@@ -147,7 +147,7 @@ export default function FinishSetup() {
               {ROLES.map(({ value, label, desc }) => {
                 const active = role === value;
                 return (
-                  <button key={value} type="button" onClick={() => setRole(value)}
+                  <button key={value} type="button" aria-pressed={active} onClick={() => setRole(value)}
                     style={{
                       padding: '14px 12px', borderRadius: '11px',
                       border: active ? `2px solid ${BLUE}` : '1.5px solid var(--border)',

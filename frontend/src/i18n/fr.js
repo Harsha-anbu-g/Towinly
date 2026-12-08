@@ -3052,4 +3052,6 @@ export default {
     "Cochez la case ci-dessus pour accepter d'abord les conditions.",
   "Join":
     "Rejoindre",
+  "{score} pts":
+    "{score} pts",
 };

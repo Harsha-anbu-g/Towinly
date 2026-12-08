@@ -30,7 +30,9 @@ export default function TrustBadge({ tier, score }) {
       }}
     >
       {tier ? tr(tier) : tr('New Member')}
-      {score != null && <span style={{ opacity: 0.55, fontWeight: 400 }}>· {score}</span>}
+      {/* The number carries its unit (audit 2026-11-17: "24" alone meant nothing),
+          and full colour: 55% opacity dropped this 13px text under 4.5:1. */}
+      {score != null && <span style={{ fontWeight: 400 }}>· {tr('{score} pts', { score })}</span>}
     </span>
   );
 }

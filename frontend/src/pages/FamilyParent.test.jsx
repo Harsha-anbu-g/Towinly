@@ -122,7 +122,7 @@ describe('FamilyParent', () => {
     expect(await screen.findByText('Friendships shared with you')).toBeInTheDocument()
     expect(screen.getByText('Arun')).toBeInTheDocument()
     expect(screen.getByText('Reliable')).toBeInTheDocument()
-    expect(screen.getByText('· 9')).toBeInTheDocument()
+    expect(screen.getByText('· 9 pts')).toBeInTheDocument()
     expect(screen.getByText(/stage 3 of 7/i)).toBeInTheDocument()
     expect(screen.getByText(/phone ready/i)).toBeInTheDocument()
     expect(screen.queryByText(/getting ready to meet in person/i)).not.toBeInTheDocument()

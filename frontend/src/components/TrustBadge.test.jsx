@@ -27,7 +27,7 @@ describe('TrustBadge', () => {
 
   it('shows the score next to the tier when provided', () => {
     render(<TrustBadge tier="Reliable" score={72} />)
-    expect(screen.getByText('· 72')).toBeInTheDocument()
+    expect(screen.getByText('· 72 pts')).toBeInTheDocument()
   })
 
   it('hides the score separator when score is absent', () => {
@@ -37,6 +37,6 @@ describe('TrustBadge', () => {
 
   it('still shows a score of 0 (zero is a real score, not "missing")', () => {
     render(<TrustBadge tier="New Member" score={0} />)
-    expect(screen.getByText('· 0')).toBeInTheDocument()
+    expect(screen.getByText('· 0 pts')).toBeInTheDocument()
   })
 })

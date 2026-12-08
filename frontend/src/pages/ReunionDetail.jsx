@@ -153,7 +153,7 @@ export default function ReunionDetail() {
 
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {isElder && !over && (
-              <button type="button" className="btn-text" onClick={() => setAsk('stop')} disabled={busy}>{tr('Stop this reunion')}</button>
+              <button type="button" className="btn-text" style={{ color: 'var(--danger-ink)' }} onClick={() => setAsk('stop')} disabled={busy}>{tr('Stop this reunion')}</button>
             )}
             {!isElder && (step === 'FINDING' || step === 'PLAN') && (
               <button type="button" className="btn-text" onClick={() => setAsk('stepDown')} disabled={busy}>{tr('Step down from planning')}</button>

@@ -321,7 +321,7 @@ export default function EmergencyContacts() {
                       style={{
                         flex: 1,
                         background: 'transparent',
-                        color: 'var(--ink-3)',
+                        color: 'var(--danger-ink)',
                         border: '1.5px solid var(--border)',
                         borderRadius: '9999px',
                         padding: '10px 0',

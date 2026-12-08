@@ -500,7 +500,7 @@ export default function MyFamily({ embedded = false }) {
                       {tr('Make main contact')}
                     </button>
                   )}
-                  <button onClick={() => setPendingRemove(l)} style={{ ...ghostBtn, flex: 1 }}>
+                  <button onClick={() => setPendingRemove(l)} style={{ ...ghostBtn, flex: 1, color: 'var(--danger-ink)' }}>
                     {tr('Remove')}
                   </button>
                 </div>

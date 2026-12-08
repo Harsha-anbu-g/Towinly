@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import api from '../api/axios';
+import {
+  openFamilyStandingChat,
+  pauseFamilyStanding,
+  resumeFamilyStanding,
+  revokeFamilyStanding,
+} from '../api/family';
 import ConfirmDialog from './ConfirmDialog';
 import { useToast } from '../context/useToast';
 import { tr } from '../i18n';
@@ -43,10 +48,11 @@ export default function FamilyHelperConnect({ helper, standing, standingsLoaded 
     );
   }
 
-  async function call(path, okMessage) {
+  // Runs one named family action (src/api/family.js) with busy + toast.
+  async function call(action, okMessage) {
     setBusy(true);
     try {
-      await api.post(path);
+      await action();
       if (okMessage) toast.success(okMessage);
       if (onChanged) onChanged();
     } catch (err) {
@@ -68,7 +74,7 @@ export default function FamilyHelperConnect({ helper, standing, standingsLoaded 
         <button
           type="button"
           disabled={busy}
-          onClick={() => call(`/family/standings/${helper.connectionId}/resume`, tr('Connection restored.'))}
+          onClick={() => call(() => resumeFamilyStanding(helper.connectionId), tr('Connection restored.'))}
           style={{
             background: 'transparent', border: 'none', padding: '10px 6px', minHeight: '44px',
             color: 'var(--blue-deep)', fontSize: '14px', fontWeight: 600, fontFamily: SFText,
@@ -90,7 +96,7 @@ export default function FamilyHelperConnect({ helper, standing, standingsLoaded 
         <button
           type="button"
           disabled={busy}
-          onClick={() => call(`/family/standings/${standing.standingConnectionId}/resume`, tr('Chat resumed.'))}
+          onClick={() => call(() => resumeFamilyStanding(standing.standingConnectionId), tr('Chat resumed.'))}
           style={{
             marginTop: '8px', background: 'transparent', color: 'var(--blue-deep)',
             border: '1.5px solid var(--blue-soft)', borderRadius: '9999px',
@@ -112,8 +118,8 @@ export default function FamilyHelperConnect({ helper, standing, standingsLoaded 
     }
     setBusy(true);
     try {
-      const r = await api.post(`/family/standings/${standing.standingConnectionId}/chat`);
-      navigate(`/messages/${r.data}`);
+      const chatId = await openFamilyStandingChat(standing.standingConnectionId);
+      navigate(`/messages/${chatId}`);
     } catch (err) {
       toast.error(err?.response?.data?.message || tr('Could not open the chat. Please try again.'));
       setBusy(false);
@@ -122,7 +128,7 @@ export default function FamilyHelperConnect({ helper, standing, standingsLoaded 
 
   async function remove() {
     setConfirmRemove(false);
-    await call(`/family/standings/${standing.standingConnectionId}/revoke`, tr('Connection removed.'));
+    await call(() => revokeFamilyStanding(standing.standingConnectionId), tr('Connection removed.'));
   }
 
   const panelId = `manage-${standing.standingConnectionId}`;
@@ -173,7 +179,7 @@ export default function FamilyHelperConnect({ helper, standing, standingsLoaded 
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
             <button
               type="button"
-              onClick={() => call(`/family/standings/${standing.standingConnectionId}/pause`, tr('Chat paused.'))}
+              onClick={() => call(() => pauseFamilyStanding(standing.standingConnectionId), tr('Chat paused.'))}
               disabled={busy}
               style={quietBtn(busy)}
             >
@@ -183,7 +189,8 @@ export default function FamilyHelperConnect({ helper, standing, standingsLoaded 
               type="button"
               onClick={() => setConfirmRemove(true)}
               disabled={busy}
-              style={quietBtn(busy)}
+              // Red: Remove ends the connection, so it must not look like Pause.
+              style={{ ...quietBtn(busy), color: 'var(--danger-ink)' }}
             >
               {tr('Remove')}
             </button>

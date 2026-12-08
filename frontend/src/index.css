@@ -76,6 +76,7 @@
   --red-tint:   #fef2f2;   /* error background */
   --red-soft:   #fca5a5;   /* error border */
   --red-deep:   #9b3535;   /* destructive (end connection) */
+  --danger-ink: var(--red-deep); /* destructive TEXT; night swaps to red-error (as .danger-text) */
   --amber:      #b05000;
   --green-deep: #1a5c2e;   /* trusted / success text */
   --green-tint: #ebf6ee;   /* success background */
@@ -238,6 +239,7 @@
   --red-tint:   rgba(220, 38, 38, 0.16);
   --red-soft:   rgba(248, 113, 113, 0.45);
   --red-deep:   #b45050;
+  --danger-ink: var(--red-error); /* red-deep is 2.9:1 at night; red-error ~5.6:1 */
   --amber:      #e0954e;
   --green-deep: #7cc28f;
   --green-tint: rgba(61, 139, 90, 0.18);

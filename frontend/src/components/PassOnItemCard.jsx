@@ -61,7 +61,7 @@ export default function PassOnItemCard({ item, onChange, onRemove }) {
 
       <div style={{ display: 'flex', gap: '10px', marginTop: '16px', flexWrap: 'wrap' }}>
         <button type="button" onClick={() => onChange(item)} style={ghostBtn}>{tr('Change')}</button>
-        <button type="button" onClick={() => onRemove(item)} style={ghostBtn}>{tr('Remove')}</button>
+        <button type="button" onClick={() => onRemove(item)} style={{ ...ghostBtn, color: 'var(--danger-ink)' }}>{tr('Remove')}</button>
       </div>
     </article>
   );

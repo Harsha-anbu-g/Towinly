@@ -162,6 +162,17 @@ describe('FamilyHome', () => {
     expect(within(card).getByText('Margaret')).toBeInTheDocument()
   })
 
+  it('does not repeat the name when the sentence already starts with it', async () => {
+    const user = userEvent.setup()
+    const body = 'Margaret has set up a Sealed box.'
+    mockGet([{ id: 'a1', elderId: 'e1', elderName: 'Margaret', type: 'PASS_ON', body, createdAt: '2026-07-17T12:00:00' }])
+    renderPage()
+    await screen.findByText('Margaret')
+    await user.click(screen.getByRole('tab', { name: /news/i }))
+    const card = (await screen.findByText(body)).parentElement
+    expect(within(card).queryByText('Margaret')).toBeNull()
+  })
+
   it('explains the empty alert feed in plain words', async () => {
     const user = userEvent.setup()
     mockGet([])

@@ -502,6 +502,11 @@ export default function FamilyHome() {
 
             {alerts.map(a => {
               const kind = ALERT_KINDS[a.type] || { label: tr('Update'), color: 'var(--ink-3)' };
+              // Name the parent, as the app does: SOS, quiet and first-meeting
+              // sentences have no subject ("Pressed the SOS button…") and a
+              // family member can link several parents. Sentences that already
+              // open with the name (Sealed box news) don't get it twice.
+              const named = Boolean(a.elderName) && !a.body?.startsWith(a.elderName);
               return (
                 <div key={a.id} style={cardStyle}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
@@ -517,15 +522,12 @@ export default function FamilyHome() {
                       <span style={{ fontSize: '14px', color: 'var(--ink-4)' }}>{friendlyDate(a.createdAt)}</span>
                     )}
                   </div>
-                  {/* Name the parent, as the app does: the server's sentence
-                      has no subject ("Pressed the SOS button…") and a family
-                      member can link several parents. */}
-                  {a.elderName && (
+                  {named && (
                     <p style={{ fontSize: '16px', fontWeight: 600, color: 'var(--ink)', margin: '12px 0 0', lineHeight: 1.5 }}>
                       {a.elderName}
                     </p>
                   )}
-                  <p style={{ fontSize: '16px', fontWeight: a.elderName ? 400 : 600, color: 'var(--ink)', margin: a.elderName ? '2px 0 0' : '12px 0 0', lineHeight: 1.5 }}>
+                  <p style={{ fontSize: '16px', fontWeight: named ? 400 : 600, color: 'var(--ink)', margin: named ? '2px 0 0' : '12px 0 0', lineHeight: 1.5 }}>
                     {a.body}
                   </p>
                 </div>

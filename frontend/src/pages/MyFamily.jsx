@@ -520,8 +520,8 @@ export default function MyFamily({ embedded = false }) {
         </>
         )}
 
-        {/* ── Controls: what family may see and do. Keeps its own Watching /
-            Act-for-me split as one strip inside this tab. ─────────────────── */}
+        {/* ── Controls: what family may see and do. Sharing and Act for me
+            sit one after the other as two short sections. ────────────────── */}
         {tab === 'controls' && (
           <BlurFade delay={3}>
             {active.length === 0 ? (
@@ -574,8 +574,10 @@ export default function MyFamily({ embedded = false }) {
                       <p style={{ fontSize: '16px', color: 'var(--ink-3)', margin: '0 0 12px', lineHeight: 1.5 }}>
                         {tr('Turn a friendship off any time — your family loses all of this straight away.')}
                       </p>
-                      {connections.map(c => (
-                        <div key={c.id} style={{ marginBottom: '10px' }}>
+                      {connections.map((c, i) => (
+                        // One row per friendship: the line goes above the
+                        // name, so each name reads with its own switch.
+                        <div key={c.id} style={{ padding: '12px 0', borderTop: i > 0 ? '1px solid var(--hairline)' : 'none' }}>
                           <p style={{ fontSize: '16px', fontWeight: 600, color: 'var(--ink)', fontFamily: SF, margin: '0 0 4px' }}>
                             {c.otherUserName}
                           </p>

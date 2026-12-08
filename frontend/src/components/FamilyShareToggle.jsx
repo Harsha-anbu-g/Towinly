@@ -50,10 +50,11 @@ export default function FamilyShareToggle({ connectionId, shared: initialShared 
       disabled={saving}
       style={{
         display: 'flex', width: '100%', alignItems: 'center', justifyContent: 'space-between',
-        // A plain row under a hairline, like a settings row, not a box inside
-        // the card (UI/UX audit 2026-11-17: card in card).
-        gap: '12px', minHeight: '44px', marginTop: '12px', padding: '12px 0 0',
-        background: 'none', border: 'none', borderTop: '1px solid var(--hairline)', borderRadius: 0,
+        // A plain row, like a settings row, never a box inside the card it
+        // sits in (UI/UX audit 2026-11-17: card in card). The page around it
+        // draws the dividing line, so a name and its switch stay one row.
+        gap: '12px', minHeight: '44px', padding: '4px 0',
+        background: 'none', border: 'none', borderRadius: 0,
         cursor: saving ? 'wait' : 'pointer', fontFamily: SFT, textAlign: 'left',
       }}
     >

@@ -908,7 +908,9 @@ export default function ElderDashboard() {
 
                   {/* US-011: elder-only per-friendship family visibility switch.
                       Helpers never see this — it exists only on the elder card. */}
-                  <FamilyShareToggle connectionId={conn.id} shared={conn.sharedWithFamily} />
+                  <div style={{ marginTop: '12px', paddingTop: '8px', borderTop: '1px solid var(--hairline)' }}>
+                    <FamilyShareToggle connectionId={conn.id} shared={conn.sharedWithFamily} />
+                  </div>
 
                   {/* Step 4 transparency: nothing about you happens out of your sight —
                       you always see which of your family connected with this helper. */}

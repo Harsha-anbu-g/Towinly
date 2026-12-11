@@ -21,12 +21,8 @@ import { tr } from '../i18n';
 function TabBadge({ count }) {
   if (!count) return null;
   return (
-    <span aria-hidden="true" style={{
-      marginLeft: '8px', verticalAlign: 'middle',
-      display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-      minWidth: '22px', height: '22px', padding: '0 7px', boxSizing: 'border-box',
-      background: 'var(--ink-slate)', color: 'var(--canvas)', fontSize: '14px', fontWeight: 600,
-      borderRadius: '9999px', lineHeight: 1,
+    <span aria-hidden="true" className="dash-tab-badge" style={{
+      background: 'var(--ink-slate)', color: 'var(--canvas)',
     }}>{count}</span>
   );
 }
@@ -707,11 +703,13 @@ export default function HelperDashboard() {
                     if (next) { e.preventDefault(); setTab(next); document.getElementById(`dash-tab-${next}`)?.focus(); }
                   }}
                   style={{
-                  flex: '1 1 auto',
-                  display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
+                  flex: '0 0 auto',
+                  display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px',
                   height: '44px', padding: '0 16px',
                   fontSize: '16px', letterSpacing: '-0.1px',
-                  fontWeight: active ? 700 : 600,
+                  // One weight for open and closed tabs: a bolder open tab
+                  // grew wider and nudged the whole row on every switch.
+                  fontWeight: 600,
                   // Von Restorff: the active tab is a soft wash, not the filled
                   // sky blue. That fill belongs to the screen's one primary
                   // action, and a filled tab competed with it on every visit.

@@ -222,9 +222,9 @@ export default function FamilyHome() {
                   aria-selected={active}
                   onClick={() => setTab(id)}
                   style={{
-                    flex: '1 1 auto', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
+                    flex: '0 0 auto', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px',
                     height: '44px', padding: '0 16px', fontSize: '16px', letterSpacing: '-0.1px',
-                    fontWeight: active ? 700 : 600,
+                    fontWeight: 600, position: 'relative',
                     // The open tab wears the app's green, as on the elder and
                     // helper dashboards; filled sky blue is for the one main
                     // action (UI/UX audit 2026-11-17: selection still blue).
@@ -236,8 +236,7 @@ export default function FamilyHome() {
                 >
                   {label}
                   {badge > 0 && (
-                    <span style={{
-                      fontSize: '13px', fontWeight: 600, borderRadius: '9999px', padding: '1px 8px',
+                    <span className="dash-tab-badge" style={{
                       background: 'var(--slate-tint)', color: 'var(--ink-slate)',
                     }}>{badge}</span>
                   )}

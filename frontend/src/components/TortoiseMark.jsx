@@ -61,30 +61,12 @@ export default function TortoiseMark({
 }
 
 /**
- * The slide-1 hero lockup — the tortoise mark and the "Towinly" wordmark as one
- * unit — wired to play the intro on the first landing view of a session.
- *
- * The gate hook is called once, here, and drives both halves: the mark draws
- * itself in, then the wordmark wipes in from the left (see the .logo-wordmark
- * rule in index.css). On every later view — and for reduced-motion visitors —
- * both render finished and static. Styling comes from the caller so the content
- * file stays the source of truth for the brand type.
+ * Starts the draw-in beats once the page has settled: true a frame after the
+ * main thread goes idle (700ms cap). Shared by every drawn tortoise so they
+ * all start the same way.
  */
-export function IntroBrandLockup({ wrapStyle, wordStyle, size = 104, gap = 16, markClassName = 'tortoise-lit' }) {
-  const play = useLogoIntro();
-  const wordRef = useRef(null);
-  const [shift, setShift] = useState(0);
+function useIntroRun(play) {
   const [running, setRunning] = useState(false);
-
-  // While it draws, the tortoise sits centred over the whole lockup; when
-  // "Towinly" arrives it slides back left into place, so the wordmark reads as
-  // pushing it aside. The slide distance is half of (gap + wordmark width) —
-  // measured, so it stays exact at any mark size or rendered text width.
-  useLayoutEffect(() => {
-    if (!play || !wordRef.current) return;
-    setShift((gap + wordRef.current.getBoundingClientRect().width) / 2);
-  }, [play, gap]);
-
   // Hold the beats until the main thread is IDLE — not a fixed couple of frames.
   // The landing deck (6 slides + images) does its heaviest layout/paint right
   // after mount; starting the stroke-draw into that contention is what made it
@@ -108,6 +90,52 @@ export function IntroBrandLockup({ wrapStyle, wordStyle, size = 104, gap = 16, m
       if (raf) cancelAnimationFrame(raf);
     };
   }, [play]);
+  return running;
+}
+
+/**
+ * A large decorative tortoise that draws itself in, the same intro as the
+ * landing page, every time its page opens. Reduced-motion visitors get the
+ * finished mark. Fills its box; size it with `style`.
+ */
+export function DrawingTortoise({ className = '', style }) {
+  const play = useLogoIntro();
+  const running = useIntroRun(play);
+  return (
+    <TortoiseMark
+      animated={play}
+      running={running}
+      className={className}
+      style={{ width: '100%', height: '100%', ...style }}
+    />
+  );
+}
+
+/**
+ * The slide-1 hero lockup — the tortoise mark and the "Towinly" wordmark as one
+ * unit — wired to play the intro on the first landing view of a session.
+ *
+ * The gate hook is called once, here, and drives both halves: the mark draws
+ * itself in, then the wordmark wipes in from the left (see the .logo-wordmark
+ * rule in index.css). On every later view — and for reduced-motion visitors —
+ * both render finished and static. Styling comes from the caller so the content
+ * file stays the source of truth for the brand type.
+ */
+export function IntroBrandLockup({ wrapStyle, wordStyle, size = 104, gap = 16, markClassName = 'tortoise-lit' }) {
+  const play = useLogoIntro();
+  const wordRef = useRef(null);
+  const [shift, setShift] = useState(0);
+
+  // While it draws, the tortoise sits centred over the whole lockup; when
+  // "Towinly" arrives it slides back left into place, so the wordmark reads as
+  // pushing it aside. The slide distance is half of (gap + wordmark width) —
+  // measured, so it stays exact at any mark size or rendered text width.
+  useLayoutEffect(() => {
+    if (!play || !wordRef.current) return;
+    setShift((gap + wordRef.current.getBoundingClientRect().width) / 2);
+  }, [play, gap]);
+
+  const running = useIntroRun(play);
 
   return (
     <div style={{ ...wrapStyle, gap: `${gap}px` }}>

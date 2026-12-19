@@ -766,7 +766,6 @@ button, a, [role="button"], input, textarea, select, label, summary {
    whatever sits behind it. In night mode the art hangs as a framed print — a
    pearl card on the dark wall — so multiply keeps working and the illustration
    keeps its colors. */
-.streaks-tortoise { mix-blend-mode: multiply; }
 [data-theme="dark"] .streaks-art {
   background: #efece5;
   border-radius: var(--radius-xl);

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import NavBar from '../components/NavBar';
 import StreakCard from '../components/StreakCard';
 import CheckInFamilyNote from '../components/CheckInFamilyNote';
+import { DrawingTortoise } from '../components/TortoiseMark';
 import api from '../api/axios';
 import { useToast } from '../context/useToast';
 import { dateLocale, tr } from '../i18n';
@@ -124,16 +125,15 @@ export default function Streaks() {
         display: 'flex', flexDirection: 'column',
         background: 'var(--surface-pearl)',
       }}>
-        {/* Artwork area: the brand's own green line tortoise, decorative (alt
-            ""). The old "master and his turtles" painting (public/journey.jpg,
-            file kept) read as a famous cartoon, a rights risk. White PNG
-            background + multiply blending maps onto the pearl panel with no edge. */}
+        {/* Artwork area: the brand's own green line tortoise, decorative
+            (aria-hidden). The old "master and his turtles" painting
+            (public/journey.jpg, file kept) read as a famous cartoon, a rights
+            risk. The vector mark replaced the PNG (2026-12-19) so it can draw in. */}
         <div className="streaks-art" style={{ flex: 1, position: 'relative', minHeight: 0 }}>
-          <img src="/checkin-tortoise.png" alt="" className="streaks-tortoise" style={{
-            position: 'absolute', inset: 0, width: '100%', height: '100%',
-            padding: '18%', boxSizing: 'border-box',
-            objectFit: 'contain', objectPosition: 'center', zIndex: 0,
-          }} />
+          {/* Draws itself in on every visit, the same intro as the landing page. */}
+          <div style={{ position: 'absolute', inset: 0, padding: '18%', boxSizing: 'border-box', zIndex: 0 }}>
+            <DrawingTortoise />
+          </div>
           {/* Top edge melts into the page so the art has no hard border. */}
           <div className="streaks-fade" style={{
             position: 'absolute', inset: 0, zIndex: 1, pointerEvents: 'none',

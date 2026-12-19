@@ -815,87 +815,114 @@ button, a, [role="button"], input, textarea, select, label, summary {
   /* One row at every width: wrapping stacked the tabs two and three rows deep
      (UI/UX audit 2026-11-17). Below 900px they go compact instead. */
   flex-wrap: nowrap;
-  /* Frozen layout (owner call 2026-12-11): the strip changed shape while in
-     use. Each tab is now its own natural width and never grows, shrinks or
-     wraps, the open tab keeps the same weight, and count badges float on the
-     corner. Nothing that loads later can move a tab. The 6px icon-to-word gap
-     against ~40px between tabs keeps every icon visibly with its own word. */
-  gap: 8px;
-  padding: 12px 0; /* room for the corner badge */
-  align-items: center;
+  gap: 4px;
+  align-items: stretch;
   overflow-x: auto;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
 }
 .dash-tab-scroll::-webkit-scrollbar { display: none; }
 
-/* Laptop widths: one row of fixed tabs, centred. Auto margins centre it
-   without clipping the first tab when a long language makes the row scroll.
-   !important because the tab styles are inline. */
+/* Plain tabs with an underline (owner call 2026-12-18: the boxed tabs and the
+   outlined Ask Help read as two different controls). No box, no fill: the open
+   tab is green with a green bar on the strip's bottom line, Ask Help is blue
+   because it is the elder's one action. Frozen layout still holds (2026-12-11):
+   one weight for every state, each tab its natural width, badges absolute. */
 .dash-tab-scroll > button {
-  flex: 0 0 auto !important;
-  height: 44px !important;
-  gap: 6px !important;
-  padding: 0 16px !important;
-  white-space: nowrap !important;
-  line-height: 1.2;
-}
-.dash-tab-scroll > button:first-child { margin-left: auto; }
-.dash-tab-scroll > button:last-child  { margin-right: auto; }
-
-/* Count badge: pinned to the tab's top-right corner so it takes no room
-   in the row. The canvas ring keeps it clear of the tab's edge. */
-.dash-tab-badge {
-  position: absolute;
-  top: -9px;
-  right: -9px;
+  flex: 0 0 auto;
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 24px;
-  height: 24px;
-  padding: 0 6px;
+  gap: 8px;
+  height: 52px;
+  padding: 0 14px;
+  margin: 0;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.1px;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--ink-slate);
+  background: none;
+  border: 0;
+  border-radius: 0;
+  cursor: pointer;
+  transition: color 0.15s ease-out;
+}
+.dash-tab-scroll > button > svg { flex-shrink: 0; stroke: currentColor; }
+.dash-tab-scroll > button::after {
+  content: '';
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: transparent;
+  transition: background-color 0.15s ease-out;
+}
+.dash-tab-scroll > button:hover { color: var(--ink); }
+.dash-tab-scroll > button[aria-selected="true"] { color: var(--trust-gold); }
+.dash-tab-scroll > button[aria-selected="true"]::after { background: var(--trust-gold); }
+/* The screen's one action keeps the action blue, open or not. */
+.dash-tab-scroll > button.dash-tab-action { color: var(--blue-deep); }
+.dash-tab-scroll > button.dash-tab-action[aria-selected="true"]::after { background: var(--blue-deep); }
+.dash-tab-scroll > button:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -4px;
+  border-radius: 10px;
+}
+/* Centre the row on laptops. Auto margins centre it without clipping the
+   first tab when a long language makes the row scroll. */
+.dash-tab-scroll > button:first-child { margin-left: auto; }
+.dash-tab-scroll > button:last-child  { margin-right: auto; }
+
+/* Count badge: a small red dot on the icon's corner, the way iOS marks a tab.
+   Absolute, so a count that loads late never moves a tab. */
+.dash-tab-badge {
+  position: absolute;
+  top: 6px;
+  left: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
   box-sizing: border-box;
   border: 2px solid var(--canvas);
   border-radius: 9999px;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 700;
   line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
+/* A tab with no icon carries its badge on the word's top-right corner. */
+.dash-tab-scroll > button:not(:has(> svg)) > .dash-tab-badge { left: auto; right: 2px; }
 
-/* Narrow windows: the native tab-bar shape. The tabs share the row evenly;
-   tabs with an icon put it over the label and pin the count badge to it.
-   No tab gets narrower than its longest word, so words never break in half;
-   when a language needs more room than the window has (Tamil at phone width),
-   the row scrolls sideways instead. */
+/* Narrow windows: the native tab-bar shape. The tabs share the row evenly with
+   the icon over the label. No tab gets narrower than its longest word; when a
+   language needs more room than the window has, the row scrolls sideways. */
 @media (max-width: 900px) {
-  .dash-tab-scroll { gap: 6px; }
+  .dash-tab-scroll { gap: 2px; }
   .dash-tab-scroll > button {
-    flex: 1 1 0 !important;
-    position: relative;
-    height: auto !important;
-    min-height: 44px;
-    gap: 4px !important;
-    padding: 6px 4px !important;
-    font-size: 14px !important;
-    white-space: normal !important;
+    flex: 1 1 0;
+    height: auto;
+    min-height: 56px;
+    gap: 4px;
+    padding: 8px 4px 10px;
+    font-size: 14px;
+    white-space: normal;
     overflow-wrap: break-word;
     text-align: center;
   }
+  .dash-tab-scroll > button::after { left: 22%; right: 22%; }
   .dash-tab-scroll > button:first-child,
   .dash-tab-scroll > button:last-child { margin-left: 0; margin-right: 0; }
-  /* Tabs that carry an icon stack it over the label and pin the badge
-     to the icon, where iOS puts it. */
-  .dash-tab-scroll > button:has(> svg) {
-    flex-direction: column;
-    min-height: 56px;
-  }
-  .dash-tab-scroll > button:has(> svg) > .dash-tab-badge {
-    top: 2px;
-    right: auto;
-    left: calc(50% + 4px);
-  }
-  .dash-tab-badge { top: -6px; right: -4px; }
+  .dash-tab-scroll > button:has(> svg) { flex-direction: column; }
+  .dash-tab-scroll > button:has(> svg) > .dash-tab-badge { top: 3px; left: calc(50% + 2px); }
 }
 
 .dash-content {

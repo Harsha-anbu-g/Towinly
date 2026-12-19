@@ -107,17 +107,16 @@ const NEED_STATUS = {
 };
 
 // Tab icons match the design's leading glyphs.
-function TabIcon({ id, active }) {
-  // stroke set via style so the colour tokens resolve (attributes don't take var()).
+function TabIcon({ id }) {
+  // Stroke comes from CSS (currentColor), so the icon always matches its word.
   const svgProps = {
-    width: 16, height: 16,
+    width: 18, height: 18,
     viewBox: '0 0 24 24',
     fill: 'none',
     strokeWidth: '2.1',
     strokeLinecap: 'round',
     strokeLinejoin: 'round',
     'aria-hidden': true,
-    style: { flexShrink: 0, stroke: id === 'post' ? 'var(--blue-deep)' : active ? 'var(--trust-gold)' : 'var(--ink-slate)' },
   };
   if (id === 'connections') return (
     <svg {...svgProps}>
@@ -129,10 +128,10 @@ function TabIcon({ id, active }) {
   );
   if (id === 'friends') return (
     <svg {...svgProps}>
-      <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3z"/>
-      <path d="M8 11c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3z"/>
-      <path d="M8 13c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
-      <path d="M16 13c-.29 0-.62.02-.97.05C16.19 13.89 17 15.02 17 17v2h7v-2c0-2.66-5.33-4-8-4z"/>
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+      <circle cx="9" cy="7" r="4"/>
+      <line x1="19" y1="8" x2="19" y2="14"/>
+      <line x1="22" y1="11" x2="16" y2="11"/>
     </svg>
   );
   if (id === 'needs' || id === 'browse') return (
@@ -149,7 +148,8 @@ function TabIcon({ id, active }) {
   );
   if (id === 'family') return (
     <svg {...svgProps}>
-      <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+      <path d="M3 10.5 12 3l9 7.5"/>
+      <path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/>
     </svg>
   );
   return null;
@@ -723,34 +723,9 @@ export default function ElderDashboard() {
                     else if (e.key === 'End') next = ids[ids.length - 1];
                     if (next) { e.preventDefault(); setTab(next); document.getElementById(`dash-tab-${next}`)?.focus(); }
                   }}
-                  style={{
-                  flex: '0 0 auto',
-                  display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px',
-                  height: '44px', padding: '0 16px',
-                  fontSize: '16px', letterSpacing: '-0.1px',
-                  // One weight for open and closed tabs: a bolder open tab
-                  // grew wider and nudged the whole row on every switch.
-                  fontWeight: 600,
-                  // Von Restorff: the active tab is a soft wash, not the filled
-                  // sky blue. That fill belongs to the screen's one primary
-                  // action, and a filled tab competed with it on every visit.
-                  // "Post Help" is the elder's main job, so it is the one tab
-                  // that stays outlined in blue whether or not it is open.
-                  // Every other open tab wears the app's green (owner call 2026-11-16).
-                  color: id === 'post' ? 'var(--blue-deep)' : active ? 'var(--trust-gold)' : 'var(--ink-slate)',
-                  background: active ? (id === 'post' ? 'var(--blue-wash)' : 'var(--gold-wash)') : 'transparent',
-                  border: id === 'post' ? '1.5px solid var(--blue-deep)' : active ? '1px solid var(--gold-line)' : '1px solid transparent',
-                  borderRadius: '10px',
-                  cursor: 'pointer',
-                  transition: 'background 0.15s, color 0.15s',
-                  whiteSpace: 'nowrap',
-                  fontFamily: 'inherit',
-                  position: 'relative',
-                }}
-                  onMouseEnter={e => { if (!active) e.currentTarget.style.background = 'var(--grey-fill-3)'; }}
-                  onMouseLeave={e => { if (!active) e.currentTarget.style.background = 'transparent'; }}
+                  className={id === 'post' ? 'dash-tab-action' : undefined}
                 >
-                  <TabIcon id={id} active={active} />
+                  <TabIcon id={id} />
                   {label}
                   <TabBadge count={badge} />
                 </button>

@@ -179,17 +179,16 @@ function NeedCard({ need, index, applying, onApply, onWithdraw, onOpenProfile })
   );
 }
 
-function TabIcon({ id, active }) {
-  // stroke set via style so var(--blue-deep) resolves (attributes don't take var()).
+function TabIcon({ id }) {
+  // Stroke comes from CSS (currentColor), so the icon always matches its word.
   const svgProps = {
-    width: 16, height: 16,
+    width: 18, height: 18,
     viewBox: '0 0 24 24',
     fill: 'none',
     strokeWidth: '2.1',
     strokeLinecap: 'round',
     strokeLinejoin: 'round',
     'aria-hidden': true,
-    style: { flexShrink: 0, stroke: active ? 'var(--trust-gold)' : 'var(--ink-slate)' },
   };
   if (id === 'connections') return (
     <svg {...svgProps}>
@@ -213,8 +212,10 @@ function TabIcon({ id, active }) {
   );
   if (id === 'requests') return (
     <svg {...svgProps}>
-      <path d="M22 12h-6l-2 3h-4l-2-3H2"/>
-      <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+      <circle cx="9" cy="7" r="4"/>
+      <line x1="19" y1="8" x2="19" y2="14"/>
+      <line x1="22" y1="11" x2="16" y2="11"/>
     </svg>
   );
   return null;
@@ -702,32 +703,8 @@ export default function HelperDashboard() {
                     else if (e.key === 'End') next = ids[ids.length - 1];
                     if (next) { e.preventDefault(); setTab(next); document.getElementById(`dash-tab-${next}`)?.focus(); }
                   }}
-                  style={{
-                  flex: '0 0 auto',
-                  display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px',
-                  height: '44px', padding: '0 16px',
-                  fontSize: '16px', letterSpacing: '-0.1px',
-                  // One weight for open and closed tabs: a bolder open tab
-                  // grew wider and nudged the whole row on every switch.
-                  fontWeight: 600,
-                  // Von Restorff: the active tab is a soft wash, not the filled
-                  // sky blue. That fill belongs to the screen's one primary
-                  // action, and a filled tab competed with it on every visit.
-                  // The open tab wears the app's green (owner call 2026-11-16).
-                  color: active ? 'var(--trust-gold)' : 'var(--ink-slate)',
-                  background: active ? 'var(--gold-wash)' : 'transparent',
-                  border: active ? '1px solid var(--gold-line)' : '1px solid transparent',
-                  borderRadius: '10px',
-                  cursor: 'pointer',
-                  transition: 'background 0.15s, color 0.15s',
-                  whiteSpace: 'nowrap',
-                  fontFamily: 'inherit',
-                  position: 'relative',
-                }}
-                  onMouseEnter={e => { if (!active) e.currentTarget.style.background = 'var(--grey-fill-3)'; }}
-                  onMouseLeave={e => { if (!active) e.currentTarget.style.background = 'transparent'; }}
                 >
-                  <TabIcon id={id} active={active} />
+                  <TabIcon id={id} />
                   {label}
                   <TabBadge count={badge} />
                 </button>

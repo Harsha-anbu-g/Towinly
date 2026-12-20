@@ -381,8 +381,6 @@ export default {
     "இணைந்தவர்கள்",
   "Connecting generations,":
     "தலைமுறைகளை இணைக்கிறோம்,",
-  "Connecting generations, building *trust*.":
-    "தலைமுறைகளை இணைத்து, *நம்பிக்கையை* வளர்க்கிறோம்.",
   "Connection accepted":
     "இணைப்பு ஏற்கப்பட்டது",
   "Connection ended.":
@@ -2998,10 +2996,14 @@ export default {
     "அடிக்குறிப்பு",
   "Phone and ID checks you can see":
     "நீங்கள் பார்க்கக்கூடிய தொலைபேசி மற்றும் அடையாளச் சரிபார்ப்பு",
-  "For helpers":
-    "உதவியாளர்களுக்கு",
   "Main":
     "முதன்மை வழிசெலுத்தல்",
   "Demo":
     "டெமோ",
+  "young helpers, connected by *trust*.":
+    "இளம் உதவியாளர்கள், *நம்பிக்கை*யால் இணைந்தவர்கள்.",
+  "and":
+    "மற்றும்",
+  "Grandparents":
+    "தாத்தா பாட்டிகள்",
 };

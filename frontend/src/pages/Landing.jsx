@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { Armchair, HandHeart, Users } from 'lucide-react';
 import { SECTIONS, HEADING, TEXT } from '../data/landingContent';
@@ -45,10 +45,6 @@ function TopBar() {
       </Link>
       <nav aria-label={tr('Main')} style={{ display: 'inline-flex', alignItems: 'center', gap: '16px', marginLeft: 'auto', flexWrap: 'wrap' }}>
         <LanguagePicker />
-        <Link to="/register?role=HELPER" className="landing-for-helpers" style={TEXT_LINK}>
-          {tr('For helpers')}
-        </Link>
-        <Link to="/login" style={TEXT_LINK}>{tr('Log in')}</Link>
         <Link to="/register" style={{
           ...TEXT_LINK, padding: '0 22px', borderRadius: '9999px',
           background: 'var(--action-fill)', color: 'var(--action-ink)',
@@ -60,22 +56,72 @@ function TopBar() {
   );
 }
 
+// A straight line with an arrow at each end and the logo's centre hexagon in
+// the middle: two people, joined both ways, with Towinly between them.
+// Stands in for "and" in the headline; screen readers hear "and".
+function TwoWayArrow() {
+  return (
+    <svg viewBox="0 0 80 24" aria-hidden="true" focusable="false" style={{
+      // Tailwind's base makes every svg a block; inline keeps the arrow in the line.
+      display: 'inline-block', flexShrink: 0,
+      width: '2.5em', height: '0.75em', margin: '0 0.3em', verticalAlign: '-0.05em',
+      overflow: 'visible',
+    }}>
+      <g fill="none" stroke="var(--trust-gold)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M2 12 H30 M8 6 L2 12 L8 18 M50 12 H78 M72 6 L78 12 L72 18" />
+        <path d="M31 12 L35.5 4.2 H44.5 L49 12 L44.5 19.8 H35.5 Z" />
+      </g>
+    </svg>
+  );
+}
+
+// Keeps the headline on ONE line at every screen width: measure it at the
+// largest size, then shrink it just enough to fit its box.
+const HEADLINE_MAX_PX = 38;
+function useOneLine(ref) {
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const fit = () => {
+      el.style.fontSize = `${HEADLINE_MAX_PX}px`;
+      const room = el.parentElement.clientWidth;
+      const need = el.scrollWidth;
+      if (need > room && need > 0) el.style.fontSize = `${Math.floor(HEADLINE_MAX_PX * room / need * 10) / 10}px`;
+    };
+    fit();
+    // The serif font arrives after first paint and is wider than the fallback.
+    document.fonts?.ready.then(fit);
+    const ro = new ResizeObserver(fit);
+    ro.observe(el.parentElement);
+    return () => ro.disconnect();
+  }, [ref]);
+}
+
 function Hero({ partRef }) {
+  const headlineRef = useRef(null);
+  useOneLine(headlineRef);
   return (
     <section ref={partRef} className="landing-hero" aria-labelledby="landing-hero-title">
-      <div>
-        <h1 id="landing-hero-title" className="landing-title" style={{
-          fontFamily: SERIF, fontSize: HEADING, fontWeight: 400, color: 'var(--ink)',
-          letterSpacing: '-0.02em', lineHeight: 1.05, margin: '0 0 18px',
-          maxWidth: '14ch', textWrap: 'balance',
+      {/* Across the whole first screen: the brand line, then one line that says
+          who meets whom, with a two-way arrow where the "and" was. */}
+      <div className="landing-hero-head">
+        <p style={{
+          fontFamily: SERIF, fontSize: '22px', fontWeight: 400, color: 'var(--ink-slate)',
+          letterSpacing: '-0.01em', margin: '0 0 10px',
         }}>
           {emphasize(tr('It takes *two* To Win.'), (part) => <span style={{ fontStyle: 'italic' }}>{part}</span>)}
-        </h1>
-        <p className="landing-lead" style={{
-          fontFamily: SF, fontSize: TEXT, fontWeight: 500, color: 'var(--ink-slate)', margin: '0 0 12px',
-        }}>
-          {emphasize(tr('Connecting generations, building *trust*.'), (part) => <span style={{ color: 'var(--trust-gold)', fontWeight: 600 }}>{part}</span>)}
         </p>
+        <h1 ref={headlineRef} id="landing-hero-title" className="landing-hero-title" style={{
+          fontFamily: SERIF, fontWeight: 400, color: 'var(--ink)',
+          letterSpacing: '-0.02em', lineHeight: 1.15, margin: 0,
+        }}>
+          {tr('Grandparents')}
+          <TwoWayArrow />
+          <span className="sr-only"> {tr('and')} </span>
+          {emphasize(tr('young helpers, connected by *trust*.'), (part) => <span style={{ color: 'var(--trust-gold)', fontStyle: 'italic' }}>{part}</span>)}
+        </h1>
+      </div>
+      <div>
         <p style={{
           fontFamily: SF, fontSize: TEXT, color: 'var(--ink-2)', lineHeight: 1.6,
           maxWidth: '52ch', margin: '0 0 28px',

@@ -15,17 +15,25 @@ const open = () => render(<MemoryRouter><Landing /></MemoryRouter>)
 const href = (scope, name) => within(scope).getByRole('link', { name }).getAttribute('href')
 
 describe('Landing', () => {
-  it('puts Log in, For helpers and Join in the top bar', () => {
+  it('keeps the top bar to Join alone (log-in is one tap away on the sign-up switcher)', () => {
     open()
     const bar = screen.getByRole('banner')
-    expect(href(bar, 'Log in')).toBe('/login')
-    expect(href(bar, 'For helpers')).toBe('/register?role=HELPER')
     expect(href(bar, 'Join')).toBe('/register')
+    expect(within(bar).queryByRole('link', { name: 'Log in' })).not.toBeInTheDocument()
+    expect(within(bar).queryByRole('link', { name: 'For helpers' })).not.toBeInTheDocument()
+  })
+
+  it('says what Towinly is in the one big heading on the first screen', () => {
+    open()
+    const h1 = screen.getByRole('heading', { level: 1 })
+    expect(h1).toHaveTextContent(/grandparents and young helpers, connected by trust/i)
+    // The brand line stays on the first screen, just smaller
+    expect(screen.getByText(/it takes/i).closest('p')).toHaveTextContent(/it takes two to\s+win/i)
   })
 
   it('lets each kind of person start sign-up from the first screen', () => {
     open()
-    const hero = screen.getByRole('region', { name: /it takes two to\s+win/i })
+    const hero = screen.getByRole('heading', { level: 1 }).closest('section')
     expect(href(hero, 'Elder')).toBe('/register?role=ELDER')
     expect(href(hero, 'Helper')).toBe('/register?role=HELPER')
     expect(href(hero, 'Family')).toBe('/register?role=FAMILY')
@@ -42,7 +50,7 @@ describe('Landing', () => {
 
   it('opens with the brand intro and keeps the walking tortoise on the side', () => {
     open()
-    const hero = screen.getByRole('region', { name: /it takes two to\s+win/i })
+    const hero = screen.getByRole('heading', { level: 1 }).closest('section')
     expect(within(hero).getByText('Towinly')).toBeInTheDocument()
     // One stop on the journey line for the hero and each story section.
     expect(screen.getAllByRole('button', { name: /go to page/i })).toHaveLength(SECTIONS.length + 1)

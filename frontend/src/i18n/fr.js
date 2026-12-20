@@ -381,8 +381,6 @@ export default {
     "Connectés",
   "Connecting generations,":
     "Relier les générations,",
-  "Connecting generations, building *trust*.":
-    "Relier les générations, bâtir la *confiance*.",
   "Connection accepted":
     "Connexion acceptée",
   "Connection ended.":
@@ -2998,10 +2996,14 @@ export default {
     "Pied de page",
   "Phone and ID checks you can see":
     "Des vérifications de téléphone et d'identité visibles",
-  "For helpers":
-    "Pour les aidants",
   "Main":
     "Navigation principale",
   "Demo":
     "Démo",
+  "young helpers, connected by *trust*.":
+    "jeunes aidants, reliés par la *confiance*.",
+  "and":
+    "et",
+  "Grandparents":
+    "Grands-parents",
 };

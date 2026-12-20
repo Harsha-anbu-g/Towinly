@@ -1131,8 +1131,6 @@ img {
 }
 @media (max-width: 640px) {
   .landing-topbar { padding: 10px 16px; }
-  /* Phones: the hero's own Helper door sits right under the bar. */
-  .landing-for-helpers { display: none !important; }
   .landing-section { padding: 96px 52px 96px 20px; }
   .landing-trail { right: max(4px, env(safe-area-inset-right)); }
 }
@@ -1347,3 +1345,10 @@ img {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
 }
+
+/* The front page's headline spans the whole first screen on ONE line at
+   every width; useOneLine in Landing.jsx shrinks it to fit (38px at most). */
+.landing-hero-head { grid-column: 1 / -1; min-width: 0; }
+.landing-hero-title { font-size: 38px; white-space: nowrap; width: max-content; max-width: none; }
+/* Headline row sits close to the text under it; the columns keep their 56px. */
+.landing-hero { row-gap: 28px; }

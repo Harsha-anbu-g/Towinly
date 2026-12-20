@@ -1091,8 +1091,8 @@ export default {
     "பணம்",
   "Money, care, and life advice":
     "பணம், அக்கறை, வாழ்க்கை ஆலோசனை",
-  "Montreal, Quebec, Canada":
-    "மாண்ட்ரியல், கியூபெக், கனடா",
+  "Canada":
+    "கனடா",
   "Move a friendship forward for you":
     "உங்களுக்காக ஒரு நட்பை முன்னேற்ற",
   "Move the next step forward for {parent}":

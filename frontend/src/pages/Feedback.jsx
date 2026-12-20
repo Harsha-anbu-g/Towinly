@@ -22,7 +22,7 @@ const RATINGS = [
 const CONTACTS = [
   { icon: Mail, label: 'agharsha.anbu@gmail.com', href: 'mailto:agharsha.anbu@gmail.com' },
   { icon: Phone, label: '+1 438-535-5782 (WhatsApp)', href: 'https://wa.me/14385355782' },
-  { icon: MapPin, get label() { return tr('Montreal, Quebec, Canada'); }, href: null },
+  { icon: MapPin, get label() { return tr('Canada'); }, href: null },
   { icon: Briefcase, get label() { return tr('LinkedIn: harsha-anbu-gowri'); }, href: 'https://www.linkedin.com/in/harsha-anbu-gowri/' },
   { icon: Code2, get label() { return tr('GitHub: Harsha-anbu-g'); }, href: 'https://github.com/Harsha-anbu-g' },
   { icon: Camera, get label() { return tr('Instagram: harsha._.ag'); }, href: 'https://www.instagram.com/harsha._.ag' },

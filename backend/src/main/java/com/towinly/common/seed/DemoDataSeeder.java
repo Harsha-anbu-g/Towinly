@@ -132,11 +132,15 @@ public class DemoDataSeeder implements ApplicationRunner {
 
     // Most demo personas (elders and helpers) are pinned to Montreal, Canada so
     // they cluster together and "near me" discovery matches across both roles.
+    // Rose and Tom (each other's in-person pair) live in Toronto, Sofia in
+    // Vancouver, so the demo shows people across Canada.
     // A smaller cluster lives in Tamil Nadu, India — Chennai, Coimbatore and
     // Salem — so discovery has people to find there too.
     private record CityPin(BigDecimal lat, BigDecimal lng, String city) {}
 
     private static final CityPin MONTREAL   = new CityPin(new BigDecimal("45.5019"), new BigDecimal("-73.5674"), "Montreal");
+    private static final CityPin TORONTO    = new CityPin(new BigDecimal("43.6532"), new BigDecimal("-79.3832"), "Toronto");
+    private static final CityPin VANCOUVER  = new CityPin(new BigDecimal("49.2827"), new BigDecimal("-123.1207"), "Vancouver");
     private static final CityPin CHENNAI    = new CityPin(new BigDecimal("13.0827"), new BigDecimal("80.2707"),  "Chennai");
     private static final CityPin COIMBATORE = new CityPin(new BigDecimal("11.0168"), new BigDecimal("76.9558"),  "Coimbatore");
     private static final CityPin SALEM      = new CityPin(new BigDecimal("11.6643"), new BigDecimal("78.1460"),  "Salem");
@@ -219,14 +223,14 @@ public class DemoDataSeeder implements ApplicationRunner {
         User margaret = ensureUser(ELDER_DEMO_EMAIL, "+14165550101", UserRole.ELDER, ELDER_DEMO_PASSWORD);
         User james    = ensureUser(HELPER_DEMO_EMAIL, "+14385355782", UserRole.HELPER, "123456789");
         User priya    = ensureUser("demo.priya@towin.app", "+14165550103", UserRole.HELPER, "DemoPriya!2026");
-        User tom      = ensureUser("demo.tom@towin.app",   "+14165550104", UserRole.HELPER, "DemoTom!2026");
+        User tom      = ensureUser("demo.tom@towin.app",   "+14165550104", UserRole.HELPER, "DemoTom!2026",   TORONTO);
         User david    = ensureUser("demo.david@towin.app", "+14165550105", UserRole.ELDER,  "DemoDavid!2026");
         User grace    = ensureUser("demo.grace@towin.app", "+14165550106", UserRole.ELDER,  "DemoGrace!2026");
         User nina     = ensureUser("demo.nina@towin.app",  "+14165550107", UserRole.HELPER, "DemoNina!2026");
-        User rose     = ensureUser("demo.rose@towin.app",  "+14165550108", UserRole.ELDER,  "DemoRose!2026");
+        User rose     = ensureUser("demo.rose@towin.app",  "+14165550108", UserRole.ELDER,  "DemoRose!2026",  TORONTO);
         User helen    = ensureUser("demo.helen@towin.app", "+14165550109", UserRole.ELDER,  "DemoHelen!2026");
         User arthur   = ensureUser("demo.arthur@towin.app","+14165550110", UserRole.ELDER,  "DemoArthur!2026");
-        User sofia    = ensureUser("demo.sofia@towin.app", "+14165550111", UserRole.HELPER, "DemoSofia!2026");
+        User sofia    = ensureUser("demo.sofia@towin.app", "+14165550111", UserRole.HELPER, "DemoSofia!2026", VANCOUVER);
         User claire   = ensureUser("demo.claire@towin.app","+14165550113", UserRole.HELPER, "DemoClaire!2026");
         User ethan    = ensureUser("demo.ethan@towin.app", "+14165550114", UserRole.HELPER, "DemoEthan!2026");
 

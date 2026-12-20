@@ -11,8 +11,8 @@ export default {
     "*3. தொலைபேசிக்குத் தயார்*: தொலைபேசி எண்களைப் பகிர்ந்து ஒருவரையொருவர் அழையுங்கள்.",
   "*4. Video Ready*: have a video call and meet face to face.":
     "*4. வீடியோவுக்குத் தயார்*: வீடியோ அழைப்பில் நேருக்கு நேர் பாருங்கள்.",
-  "*5. Social Media Exchange*: both share their Instagram, Facebook, or other social profiles.":
-    "*5. சமூக ஊடகப் பரிமாற்றம்*: இருவரும் தங்கள் Instagram, Facebook அல்லது பிற சமூகச் சுயவிவரங்களைப் பகிர்வார்கள்.",
+  "*5. Social Media*: both share their Instagram, Facebook, or other social profiles.":
+    "*5. சமூக ஊடகம்*: இருவரும் தங்கள் Instagram, Facebook அல்லது பிற சமூகச் சுயவிவரங்களைப் பகிர்வார்கள்.",
   "*6. Ready to Meet*: plan to meet in person; emergency contacts are told.":
     "*6. சந்திக்கத் தயார்*: நேரில் சந்திக்கத் திட்டமிடுங்கள்; அவசரத் தொடர்புகளுக்குத் தெரிவிக்கப்படும்.",
   "*7. Fully Trusted*: a full, trusted friendship; leave and receive reviews.":
@@ -79,8 +79,6 @@ export default {
     "1 வாரத்திற்கு முன்",
   "1 year":
     "1 ஆண்டு",
-  "3-20 characters. Letters, numbers, underscores. Visible to others.":
-    "3 முதல் 20 எழுத்துகள். எழுத்துகள், எண்கள், அடிக்கோடுகள் மட்டும். மற்றவர்களுக்குத் தெரியும்.",
   "3-20 characters. Visible to others on your profile.":
     "3 முதல் 20 எழுத்துகள். உங்கள் சுயவிவரத்தில் மற்றவர்களுக்குத் தெரியும்.",
   "A few words (optional)":
@@ -191,14 +189,8 @@ export default {
     "அனைத்து உரிமைகளும் பாதுகாக்கப்பட்டவை.",
   "All {PAIRS} pairs matched. Your streak keeps going.":
     "{PAIRS} ஜோடிகளும் பொருந்தின. உங்கள் தொடர் தொடர்கிறது.",
-  "Already a member? Log in":
-    "ஏற்கெனவே உறுப்பினரா? உள்நுழையுங்கள்",
-  "Already have an account?":
-    "ஏற்கனவே கணக்கு உள்ளதா?",
   "Also known through {names}":
     "{names} மூலமும் அறிமுகம்",
-  "An elder and a younger man walking together hand in hand under a blue sky":
-    "நீல வானத்தின் கீழ் ஒரு மூத்தவரும் ஓர் இளைஞரும் கைகோர்த்து நடக்கிறார்கள்",
   "An elder can invite up to five family members to stay close and step in if they are ever needed.":
     "ஒரு மூத்தவர் ஐந்து குடும்ப உறுப்பினர்கள் வரை அழைக்கலாம்; அவர்கள் அருகில் இருந்து தேவைப்பட்டால் உதவுவார்கள்.",
   "An older person looking for friendship, company, or help with daily tasks.":
@@ -503,14 +495,10 @@ export default {
     "கணக்கை உருவாக்கு",
   "Create your account":
     "உங்கள் கணக்கை உருவாக்குங்கள்",
-  "Create your free account in minutes.":
-    "சில நிமிடங்களில் உங்கள் இலவசக் கணக்கை உருவாக்குங்கள்.",
   "Creating account…":
     "கணக்கை உருவாக்குகிறது…",
   "Current password":
     "தற்போதைய கடவுச்சொல்",
-  "Demo":
-    "டெமோ",
   "Daily check-in":
     "தினசரி நலம் பதிவு",
   "Dashboard":
@@ -647,14 +635,10 @@ export default {
     "குடும்ப உறுப்பினர்",
   "Family sections":
     "குடும்பப் பிரிவுகள்",
-  "Family stays close":
-    "குடும்பம் அருகிலேயே",
   "Family updates":
     "குடும்பச் செய்திகள்",
   "Family updates: the elder, the helper and the family all read the same notes.":
     "குடும்பச் செய்திகள்: மூத்தவர், உதவியாளர், குடும்பம் எல்லோரும் ஒரே குறிப்புகளைப் படிக்கிறார்கள்.",
-  "Fastest way in, no password to remember.":
-    "உள்ளே வர மிக வேகமான வழி, நினைவில் வைக்க கடவுச்சொல் தேவையில்லை.",
   "Female":
     "பெண்",
   "Fill a whole set to earn its point, and it counts for *every* person you help":
@@ -723,8 +707,8 @@ export default {
     "{name}-இடமிருந்து",
   "Full Name":
     "முழுப் பெயர்",
-  "Full profile with ID, phone, and photo, all checked.":
-    "அடையாள அட்டை, தொலைபேசி, புகைப்படம் அனைத்தும் சரிபார்க்கப்பட்ட முழுச் சுயவிவரம்.",
+  "A photo, a checked phone number, and an ID our team reviews.":
+    "ஒரு புகைப்படம், சரிபார்க்கப்பட்ட தொலைபேசி எண், எங்கள் குழு பார்வையிடும் அடையாள அட்டை.",
   "Full-Stack Engineer · Aspiring Entrepreneur · AI-Driven Developer":
     "Full-Stack பொறியாளர் · வளரும் தொழில்முனைவோர் · AI சார்ந்த டெவலப்பர்",
   "Fully Trusted":
@@ -793,8 +777,6 @@ export default {
     "வழிகாட்டி",
   "Harsha":
     "ஹர்ஷா",
-  "Harsha, {yearsOld}":
-    "ஹர்ஷா, {yearsOld}",
   "Harshavardhan Anbuchezhian Gowri":
     "ஹர்ஷவர்தன் அன்புச்செழியன் கௌரி",
   "Have":
@@ -881,8 +863,6 @@ export default {
     "நான் மூத்தவர்",
   "I'm building something real, and your feedback is what shapes it. Love the idea? Want to connect? Let's talk.":
     "நான் உண்மையான ஒன்றை உருவாக்குகிறேன், உங்கள் கருத்துகள்தான் அதை வடிவமைக்கின்றன. யோசனை பிடித்திருக்கிறதா? இணைய விரும்புகிறீர்களா? பேசலாம்.",
-  "I'm here for a family member":
-    "நான் ஒரு குடும்ப உறுப்பினருக்காக இங்கே இருக்கிறேன்",
   "I'm here today":
     "இன்று நான் இருக்கிறேன்",
   "I've verified. Sign in":
@@ -1037,8 +1017,6 @@ export default {
     "வெளியேறு",
   "Log in":
     "உள்நுழை",
-  "Log in to your Towinly account.":
-    "உங்கள் Towinly கணக்கில் உள்நுழையுங்கள்.",
   "Log in with Google":
     "Google மூலம் உள்நுழை",
   "Log out":
@@ -1047,8 +1025,6 @@ export default {
     "Towinly-இலிருந்து வெளியேறவா?",
   "Logging in…":
     "உள்நுழைகிறது…",
-  "Look around with a sample account, no account needed.":
-    "கணக்கு தேவையில்லை, மாதிரிக் கணக்குடன் சுற்றிப் பாருங்கள்.",
   "Look at a new helper and share their view.":
     "புதிய உதவியாளரைப் பார்த்து தங்கள் கருத்தைச் சொல்லலாம்.",
   "Looking For":
@@ -1077,8 +1053,6 @@ export default {
     "இந்த உரையாடலை நிர்வகி",
   "Many older people have no safe, trusted way to meet new friends or get a hand with daily tasks. Towinly gives them one, built around trust that grows one small step at a time, so no one ever has to rush or feel unsafe.":
     "பல மூத்தவர்களுக்குப் புதிய நண்பர்களைச் சந்திக்கவோ அன்றாட வேலைகளில் உதவி பெறவோ பாதுகாப்பான, நம்பகமான வழி இல்லை. Towinly அதைத் தருகிறது; சிறிது சிறிதாக வளரும் நம்பிக்கையின் மேல் கட்டப்பட்டது, அதனால் யாரும் அவசரப்படவோ பாதுகாப்பின்மையை உணரவோ வேண்டியதில்லை.",
-  "Margaret, {yearsOld}":
-    "மார்கரெட், {yearsOld}",
   "Mark as Complete":
     "முடிந்ததாகக் குறி",
   "Marked as complete":
@@ -1163,8 +1137,6 @@ export default {
     "புதிய உறுப்பினர்",
   "New helpers join often. Please check back soon.":
     "புதிய உதவியாளர்கள் அடிக்கடி சேர்கிறார்கள். விரைவில் மீண்டும் பாருங்கள்.",
-  "New here?":
-    "இங்கே புதியவரா?",
   "New members join often. Please check back soon.":
     "புதிய உறுப்பினர்கள் அடிக்கடி சேர்கிறார்கள். விரைவில் மீண்டும் பாருங்கள்.",
   "New password":
@@ -1347,8 +1319,6 @@ export default {
     "உங்கள் குடும்பம் இணைந்திருப்பதற்கு ஒரு புள்ளி, எத்தனை குடும்ப உறுப்பினர்களைச் சேர்த்தாலும்.",
   "One simple thing per screen, nothing extra, nothing confusing.":
     "ஒரு திரைக்கு ஒரு எளிய விஷயம்; கூடுதலாக எதுவும் இல்லை, குழப்பமும் இல்லை.",
-  "One step at a time":
-    "ஒவ்வொரு படியாக",
   "Only after I'm gone":
     "நான் மறைந்த பிறகு மட்டும்",
   "Only shared after both people reach the Phone Ready trust stage.":
@@ -1397,8 +1367,6 @@ export default {
     "கடவுச்சொற்கள்",
   "Passwords do not match":
     "கடவுச்சொற்கள் பொருந்தவில்லை",
-  "Passwords match":
-    "கடவுச்சொற்கள் பொருந்துகின்றன",
   "Patient":
     "பொறுமையானவர்",
   "Pause":
@@ -1511,8 +1479,6 @@ export default {
     "தட்டச்சு செய்வதைவிடப் பேச விருப்பமா? மைக்ரோஃபோனைத் தட்டி உங்கள் கேள்வியைச் சொல்லுங்கள்.",
   "Re-enter new password":
     "புதிய கடவுச்சொல்லை மீண்டும் உள்ளிடவும்",
-  "Re-enter password":
-    "கடவுச்சொல்லை மீண்டும் உள்ளிடவும்",
   "Read aloud":
     "சத்தமாகப் படி",
   "Read the guide again from the start":
@@ -1619,8 +1585,6 @@ export default {
     "SOS: எல்லாத் தொடர்புகளையும் இப்போதே அழை",
   "Safety Concern":
     "பாதுகாப்புக் கவலை",
-  "Sarah, Margaret's daughter":
-    "சாரா, மார்கரெட்டின் மகள்",
   "Save":
     "சேமி",
   "Save Profile":
@@ -1645,8 +1609,6 @@ export default {
     "சேமிக்கப்பட்டது. இப்போது உங்கள் குடும்பம் தேடும் இடத்தில் வையுங்கள்.",
   "Saving…":
     "சேமிக்கிறது…",
-  "Scroll":
-    "உருட்டு",
   "Sealed box":
     "முத்திரைப் பெட்டி",
   "Search conversations":
@@ -1671,8 +1633,6 @@ export default {
     "பயணத்தைப் பாருங்கள்",
   "See this":
     "இதைப் பார்",
-  "See why →":
-    "ஏன் என்று பாருங்கள் →",
   "See your score":
     "உங்கள் மதிப்பெண்ணைப் பாருங்கள்",
   "Seen":
@@ -1807,8 +1767,6 @@ export default {
     "நிலை {n} / {total}",
   "Star ratings from the people they have already helped.":
     "அவர்கள் ஏற்கனவே உதவியவர்கள் வழங்கிய நட்சத்திர மதிப்பீடுகள்.",
-  "Start":
-    "தொடங்கு",
   "Stay Logged In":
     "உள்நுழைந்தே இரு",
   "Stay Signed In":
@@ -1927,10 +1885,6 @@ export default {
     "உதவியாளர் உங்களுக்காக இந்தக் கோரிக்கையை வெளியிட விரும்புகிறது:",
   "The page tells you by name who will see it before you tap.":
     "நீங்கள் தட்டுவதற்கு முன்பே, அதை யார் பார்ப்பார்கள் என்று பக்கம் பெயருடன் சொல்லும்.",
-  "The problem we solve":
-    "நாங்கள் தீர்க்கும் பிரச்சனை",
-  "The real problem is trust":
-    "உண்மையான பிரச்சனை நம்பிக்கைதான்",
   "The step counts as {parent}'s. {firstName} sees that you took it for them.":
     "அந்தப் படி {parent}-உடையதாகக் கணக்கிடப்படும். நீங்கள் அவர்களுக்காக எடுத்ததை {firstName} பார்ப்பார்.",
   "The things only you know.":
@@ -2173,8 +2127,6 @@ export default {
     "சரிபார்ப்பு மின்னஞ்சல் அனுப்பப்பட்டது. உங்கள் இன்பாக்ஸைப் பாருங்கள்.",
   "Verified":
     "சரிபார்க்கப்பட்டது",
-  "Verified and safe community":
-    "சரிபார்க்கப்பட்ட, பாதுகாப்பான சமூகம்",
   "Verify your email":
     "உங்கள் மின்னஞ்சலைச் சரிபார்க்கவும்",
   "Verifying your email…":
@@ -2245,8 +2197,6 @@ export default {
     "{email}-க்குச் சரிபார்ப்பு இணைப்பை அனுப்பியுள்ளோம்.",
   "We'll alert these people if you don't check in for several days.":
     "பல நாட்கள் நீங்கள் வருகை பதிவு செய்யாவிட்டால் இவர்களை எச்சரிப்போம்.",
-  "We'll send a link to confirm it's really you.":
-    "அது உண்மையில் நீங்கள்தான் என்று உறுதிசெய்ய ஓர் இணைப்பை அனுப்புவோம்.",
   "Weak":
     "பலவீனம்",
   "Welcome":
@@ -2327,12 +2277,8 @@ export default {
     "ஒருநாள் அதை யார் திறக்கலாம்?",
   "Who is this for?":
     "இது யாருக்காக?",
-  "Who it's for":
-    "யாருக்காக",
   "Who should see this?":
     "இதை யார் பார்க்க வேண்டும்?",
-  "Why Towinly":
-    "ஏன் Towinly",
   "Why we built it":
     "இதை ஏன் உருவாக்கினோம்",
   "With each new person you climb the same seven steps, points earned as that friendship grows.":
@@ -2793,8 +2739,6 @@ export default {
     "{title}: எல்லோரும் ஒரே குறிப்புகளைப் படிக்கிறார்கள்",
   "{total} days · {months} mo {days} d":
     "{total} நாட்கள் · {months} மா. {days} நா.",
-  "{trustScore} points":
-    "{trustScore} புள்ளிகள்",
   "{v} km":
     "{v} கி.மீ.",
   "{weeks} weeks ago":
@@ -3044,4 +2988,20 @@ export default {
     "இந்தப் பக்கம் ஏறவில்லை.",
   "Reload":
     "மீண்டும் ஏற்று",
+  "{rating} (1 review)":
+    "{rating} (1 மதிப்பாய்வு)",
+  "{rating} ({count} reviews)":
+    "{rating} ({count} மதிப்பாய்வுகள்)",
+  "Member since {year}":
+    "{year} முதல் உறுப்பினர்",
+  "Footer":
+    "அடிக்குறிப்பு",
+  "Phone and ID checks you can see":
+    "நீங்கள் பார்க்கக்கூடிய தொலைபேசி மற்றும் அடையாளச் சரிபார்ப்பு",
+  "For helpers":
+    "உதவியாளர்களுக்கு",
+  "Main":
+    "முதன்மை வழிசெலுத்தல்",
+  "Demo":
+    "டெமோ",
 };

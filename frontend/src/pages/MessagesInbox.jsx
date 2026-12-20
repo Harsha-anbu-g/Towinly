@@ -17,7 +17,7 @@ const TRUST_LABELS = {
   get MESSAGING() { return tr('Messaging'); },
   get PHONE_CALL() { return tr('Phone Ready'); },
   get VIDEO_CALL() { return tr('Video Ready'); },
-  get VERIFIED() { return tr('Verified'); },
+  get VERIFIED() { return tr('Social Media'); },
   get FIRST_MEET() { return tr('Ready to Meet'); },
   get TRUSTED() { return tr('Fully Trusted'); },
 };

@@ -194,7 +194,7 @@ export const STEPS = [
           <>{emphasize(tr('*2. Messaging*: send messages and share photos in a private chat.'), (part) => <strong>{part}</strong>)}</>,
           <>{emphasize(tr('*3. Phone Ready*: share phone numbers and call each other.'), (part) => <strong>{part}</strong>)}</>,
           <>{emphasize(tr('*4. Video Ready*: have a video call and meet face to face.'), (part) => <strong>{part}</strong>)}</>,
-          <>{emphasize(tr('*5. Social Media Exchange*: both share their Instagram, Facebook, or other social profiles.'), (part) => <strong>{part}</strong>)}</>,
+          <>{emphasize(tr('*5. Social Media*: both share their Instagram, Facebook, or other social profiles.'), (part) => <strong>{part}</strong>)}</>,
           <>{emphasize(tr('*6. Ready to Meet*: plan to meet in person; emergency contacts are told.'), (part) => <strong>{part}</strong>)}</>,
           <>{emphasize(tr('*7. Fully Trusted*: a full, trusted friendship; leave and receive reviews.'), (part) => <strong>{part}</strong>)}</>,
         ]} />

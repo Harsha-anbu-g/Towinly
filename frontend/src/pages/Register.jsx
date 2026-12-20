@@ -1,10 +1,9 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
 import api from '../api/axios';
 import SiteFooter from '../components/SiteFooter';
 import SmoothInput from '../components/SmoothInput';
-import DemoAccounts from '../components/DemoAccounts';
 import LegalDraftNotice from '../components/LegalDraftNotice';
 import LegalSections from '../components/LegalSections';
 import { termsSections, privacySections } from '../lib/legalCopy';
@@ -101,19 +100,15 @@ function HeroPanel() {
         'radial-gradient(ellipse at 80% 85%, var(--blue-soft) 0%, transparent 60%),' +
         'linear-gradient(160deg, var(--blue-wash) 0%, var(--blue-soft) 45%, var(--blue) 100%)',
     }}>
-      {/* Hero photo — user-supplied image extended to a tall canvas (sky up,
-          grass down; the people untouched) so it spans the full column like
-          Login's photo and scrolls with the page. Source: walking-sky.jpg */}
+      {/* Hero photo: the same handshake as Login, so both pages share one picture */}
       <img
-        src="/walking-sky-tall.jpg"
-        alt={tr('An elder and a younger man walking together hand in hand under a blue sky')}
+        src="/image3.jpg"
+        alt={tr('A handshake between an elder and a younger person')}
         draggable="false"
         onDragStart={e => e.preventDefault()}
         style={{
           position: 'absolute', inset: 0, width: '100%', height: '100%',
-          // Anchor to the top: on short columns the spare grass at the
-          // bottom of the tall canvas is what gets trimmed
-          objectFit: 'cover', objectPosition: 'center top', zIndex: 0,
+          objectFit: 'cover', objectPosition: 'center 15%', zIndex: 0,
           userSelect: 'none', WebkitUserDrag: 'none',
         }}
       />
@@ -171,14 +166,16 @@ function HeroPanel() {
         <p style={{
           fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif',
           fontSize: '17px', color: 'rgba(255,255,255,0.94)', maxWidth: '420px',
-          lineHeight: 1.55, margin: '0 0 26px',
+          lineHeight: 1.55, margin: 0,
         }}>
           {tr('Join elders and helpers building real, trusted connections every day.')}
         </p>
+      </div>
 
-        {/* Feature bullets — restyled light to read on the wash */}
+      {/* Feature bullets: at the foot of the photo, under the hands, on the darker wash */}
+      <div style={{ position: 'absolute', left: '48px', right: '48px', bottom: '52px', zIndex: 2 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          {[tr('Free to join, no credit card'), tr('Verified and safe community'), tr('Your data stays private')].map((text) => (
+          {[tr('Free to join, no credit card'), tr('Phone and ID checks you can see'), tr('Your data stays private')].map((text) => (
             <div key={text} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <div style={{
                 width: '20px', height: '20px', borderRadius: '50%', flexShrink: 0,
@@ -242,11 +239,16 @@ const pwdStrength = (p) => {
   return s;
 };
 
+// Roles a link may preset with ?role= (the landing page's role buttons).
+const PRESET_ROLES = ['ELDER', 'HELPER', 'FAMILY'];
+
 export default function Register() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const presetRole = searchParams.get('role');
   const [form, setForm] = useState({
-    username: '', email: '', password: '', confirmPassword: '',
-    role: 'ELDER',
+    username: '', email: '', password: '',
+    role: PRESET_ROLES.includes(presetRole) ? presetRole : 'ELDER',
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -256,7 +258,6 @@ export default function Register() {
   const [fieldErrors, setFieldErrors] = useState({});
   const [legalOpen, setLegalOpen] = useState(null);
   const [showPwd, setShowPwd] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
   const eyeBtn = {
     position: 'absolute', right: '2px', top: '50%', transform: 'translateY(-50%)',
     background: 'none', border: 'none', cursor: 'pointer',
@@ -279,7 +280,6 @@ export default function Register() {
     if (!/^[a-z0-9_]{3,20}$/.test(form.username)) errs.username = tr('Username must be 3-20 characters: lowercase letters, numbers, underscores only');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) errs.email = tr('Enter a valid email address');
     if (form.password.length < 8) errs.password = tr('Password must be at least 8 characters');
-    if (form.confirmPassword !== form.password) errs.confirmPassword = tr('Passwords do not match');
     if (Object.keys(errs).length) { setFieldErrors(errs); setLoading(false); return; }
     setFieldErrors({});
     try {
@@ -296,9 +296,9 @@ export default function Register() {
   };
 
   const ROLES = [
-    { value: 'ELDER', label: tr('Elder'), desc: tr('Looking for friends or help') },
-    { value: 'HELPER', label: tr('Helper'), desc: tr('Want to help others') },
-    { value: 'FAMILY', label: tr("I'm here for a family member"), desc: tr("You'll link to your parent inside the app after you sign up."), fullWidth: true },
+    { value: 'ELDER', label: tr('Elder') },
+    { value: 'HELPER', label: tr('Helper') },
+    { value: 'FAMILY', label: tr('Family') },
   ];
 
   return (
@@ -310,15 +310,12 @@ export default function Register() {
         <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', minHeight: 0, padding: '32px 0' }}>
         <div style={{ width: '100%', maxWidth: '420px' }}>
           <LanguagePicker style={{ marginBottom: '16px' }} />
-          {/* Demo accounts — one shared block, same quick way in as the login page.
-              (The old inline duplicate was removed 2026-07-19.) */}
-          <DemoAccounts />
 
           {/* Form card — same shell as Login */}
           <div className="auth-card" style={{
             background: 'var(--canvas)',
             borderRadius: '18px',
-            padding: '40px 36px',
+            padding: '28px 28px',
             border: '1px solid var(--border)',
           }}>
             {/* Log in / Create account switcher */}
@@ -335,79 +332,52 @@ export default function Register() {
               }}>{tr('Create account')}</button>
             </div>
 
-            {/* Headline */}
-            <h2 style={{
-              fontFamily: 'var(--font-display)',
-              fontSize: '28px', fontWeight: 400, color: 'var(--ink)',
-              marginBottom: '6px', letterSpacing: '-0.02em',
-            }}>
-              {tr('Join Towinly.')}
-            </h2>
-            <p style={{
-              fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif',
-              fontSize: '16px', color: 'var(--ink-3)', marginBottom: '20px',
-            }}>
-              {tr('Create your free account in minutes.')}
-            </p>
+            {/* The switcher already names the page; the heading stays for screen readers */}
+            <h2 className="sr-only">{tr('Join Towinly.')}</h2>
 
             {/* Google sign-up — the easiest path, especially for new users */}
             <GoogleButton />
-            <p style={{ textAlign: 'center', fontSize: '14px', color: 'var(--ink-4)', marginTop: '8px', fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif' }}>
-              {tr('Fastest way in, no password to remember.')}
-            </p>
 
             {/* Divider */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', margin: '22px 0' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', margin: '16px 0' }}>
               <div style={{ flex: 1, height: '1px', background: 'var(--border)' }} />
               <span style={{ fontSize: '14px', color: 'var(--ink-4)', fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif' }}>{tr('or sign up with username')}</span>
               <div style={{ flex: 1, height: '1px', background: 'var(--border)' }} />
             </div>
 
-            {/* Role selector */}
-            <div style={{
-              marginBottom: '20px', background: 'var(--sky-ghost)',
-              border: '1.5px solid var(--sky-line-2)', borderRadius: '16px',
-              padding: '18px',
-            }}>
+            {/* Role choice: one row of three, the same three doors as the front page */}
+            <div style={{ marginBottom: '16px' }}>
               <span id="register-role-label" style={{
                 display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600,
-                color: 'var(--ink)', marginBottom: '3px', letterSpacing: '-0.2px',
+                color: 'var(--ink)', marginBottom: '8px',
                 fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif',
               }}>
                 {tr('First, who are you joining as?')}
               </span>
-              <div role="group" aria-labelledby="register-role-label" className="role-grid" style={{ gridTemplateColumns: '1fr 1fr', marginTop: '12px' }}>
-                {ROLES.map(({ value, label, desc, fullWidth }) => {
+              <div role="group" aria-labelledby="register-role-label" style={{ display: 'flex', gap: '8px' }}>
+                {ROLES.map(({ value, label }) => {
                   const active = form.role === value;
                   return (
                     <button key={value} type="button" aria-pressed={active} onClick={() => setForm({ ...form, role: value })}
                       style={{
-                        gridColumn: fullWidth ? '1 / -1' : undefined,
-                        padding: '14px 12px', borderRadius: '11px',
+                        flex: 1, minHeight: '44px', padding: '0 8px', borderRadius: '9999px',
                         border: active ? '2px solid var(--blue)' : '1.5px solid var(--border)',
                         background: active ? 'var(--blue-wash)' : 'var(--canvas)',
-                        cursor: 'pointer', textAlign: 'left',
+                        color: active ? 'var(--blue-deep)' : 'var(--ink)',
+                        fontSize: 'var(--text-sm)', fontWeight: 600, cursor: 'pointer',
+                        fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif',
                         transition: 'background-color 0.15s ease-out, color 0.15s ease-out, border-color 0.15s ease-out',
                       }}>
-                      <div style={{
-                        fontSize: 'var(--text-sm)', fontWeight: 600,
-                        color: active ? 'var(--blue-deep)' : 'var(--ink)',
-                        marginBottom: '4px',
-                        fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif',
-                      }}>
-                        {label}
-                      </div>
-                      <div style={{
-                        fontSize: 'var(--text-xs)', lineHeight: 1.3,
-                        color: active ? 'var(--ink-slate)' : 'var(--ink-4)',
-                        fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif',
-                      }}>
-                        {desc}
-                      </div>
+                      {label}
                     </button>
                   );
                 })}
               </div>
+              {form.role === 'FAMILY' && (
+                <p style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-slate)', margin: '8px 0 0', lineHeight: 1.4, fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif' }}>
+                  {tr("You'll link to your parent inside the app after you sign up.")}
+                </p>
+              )}
             </div>
 
             {/* Error state */}
@@ -422,7 +392,7 @@ export default function Register() {
               </div>
             )}
 
-            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               {/* Username */}
               <div>
                 <label htmlFor="register-username" style={{
@@ -441,9 +411,6 @@ export default function Register() {
                   style={{ borderColor: fieldErrors.username ? 'var(--red-soft)' : undefined }}
                 />
                 {fieldErrors.username && <p style={{ fontSize: 'var(--text-xs)', color: 'var(--red-error)', marginTop: '4px', fontFamily: 'inherit' }}>{fieldErrors.username}</p>}
-                <p style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-4)', marginTop: '4px', fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif' }}>
-                  {tr('3-20 characters. Letters, numbers, underscores. Visible to others.')}
-                </p>
               </div>
 
               {/* Email */}
@@ -464,9 +431,6 @@ export default function Register() {
                   style={{ borderColor: fieldErrors.email ? 'var(--red-soft)' : undefined }}
                 />
                 {fieldErrors.email && <p style={{ fontSize: 'var(--text-xs)', color: 'var(--red-error)', marginTop: '4px', fontFamily: 'inherit' }}>{fieldErrors.email}</p>}
-                <p style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-4)', marginTop: '4px', fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif' }}>
-                  {tr("We'll send a link to confirm it's really you.")}
-                </p>
               </div>
 
               {/* Password */}
@@ -508,35 +472,6 @@ export default function Register() {
                       {['', tr('Weak'), tr('Fair'), tr('Good'), tr('Strong')][pwdStrength(form.password)]}
                     </span>
                   </div>
-                )}
-              </div>
-
-              {/* Confirm Password */}
-              <div>
-                <label htmlFor="register-confirm-password" style={{
-                  display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600,
-                  color: 'var(--ink)', marginBottom: '6px',
-                  fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif',
-                }}>
-                  {tr('Re-enter password')}
-                </label>
-                <div style={{ position: 'relative' }}>
-                  <SmoothInput
-                    id="register-confirm-password"
-                    type={showConfirm ? 'text' : 'password'} autoComplete="new-password" required
-                    className="field"
-                    value={form.confirmPassword}
-                    onChange={e => { setForm({ ...form, confirmPassword: e.target.value }); setFieldErrors(f => ({ ...f, confirmPassword: '' })); }}
-                    style={{ borderColor: fieldErrors.confirmPassword ? 'var(--red-soft)' : undefined, paddingRight: '44px' }}
-                  />
-                  <button type="button" onClick={() => setShowConfirm(v => !v)}
-                    aria-label={showConfirm ? tr('Hide password') : tr('Show password')} style={eyeBtn}>
-                    {showConfirm ? <EyeOff size={18} /> : <Eye size={18} />}
-                  </button>
-                </div>
-                {fieldErrors.confirmPassword && <p style={{ fontSize: 'var(--text-xs)', color: 'var(--red-error)', marginTop: '4px', fontFamily: 'inherit' }}>{fieldErrors.confirmPassword}</p>}
-                {form.confirmPassword && form.password && form.confirmPassword === form.password && (
-                  <p style={{ fontSize: 'var(--text-xs)', color: '#5FA670', marginTop: '4px', fontFamily: 'inherit' }}>{tr('Passwords match')}</p>
                 )}
               </div>
 
@@ -592,30 +527,6 @@ export default function Register() {
             </form>
           </div>
 
-          {/* Log in link — returning users */}
-          <p style={{
-            textAlign: 'center', fontSize: 'var(--text-sm)', color: 'var(--ink-3)',
-            marginTop: '20px',
-            fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif',
-          }}>
-            {tr('Already have an account?')}{' '}
-            <Link to="/login" style={{ color: 'var(--blue-deep)', fontWeight: 600, textDecoration: 'none' }}>
-              {tr('Log in')}
-            </Link>
-          </p>
-
-          <div style={{ textAlign: 'center', marginTop: '14px' }}>
-            <Link to="/how-it-works" style={{
-              display: 'inline-flex', alignItems: 'center', gap: '8px',
-              background: 'transparent', color: 'var(--blue-deep)', textDecoration: 'none',
-              borderRadius: '9999px', padding: '11px 24px',
-              fontSize: 'var(--text-sm)', fontWeight: 500,
-              border: '1px solid var(--border)',
-              fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif',
-            }}>
-              {tr('How It Works')}
-            </Link>
-          </div>
         </div>
         </div>
         <SiteFooter style={{ marginTop: 'auto' }} />

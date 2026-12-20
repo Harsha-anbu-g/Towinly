@@ -17,6 +17,15 @@ public interface ReviewRepository extends JpaRepository<Review, UUID>,
 
     boolean existsByNeedIdAndReviewerId(UUID needId, UUID reviewerId);
 
+    /**
+     * Star summary for a page of people in one read: rows of
+     * [revieweeId (UUID), average rating (Double), review count (Long)].
+     * People with no reviews are simply absent.
+     */
+    @Query("SELECT r.reviewee.id, AVG(r.rating), COUNT(r) FROM Review r "
+            + "WHERE r.reviewee.id IN :ids GROUP BY r.reviewee.id")
+    List<Object[]> findRatingSummaries(@Param("ids") java.util.Collection<UUID> ids);
+
     @Query("SELECT AVG(r.rating) FROM Review r WHERE r.reviewee.id = :userId")
     Double findAverageRatingByRevieweeId(@Param("userId") UUID userId);
 

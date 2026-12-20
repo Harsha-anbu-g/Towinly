@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../api/axios';
 import { useAuth } from '../context/useAuth';
-import { yearsOld } from '../lib/copy';
 import { landingPathForRole } from '../lib/landingPath';
 import { tr } from '../i18n';
 
@@ -14,8 +13,8 @@ const DEMO = {
   FAMILY: { identifier: 'demo.sarah@towin.app', password: 'DemoSarah!2026' },
 };
 
-/* The same demo quick-way-in as the login page — visitors on the create-account
-   page shouldn't have to make an account just to look around. */
+/* The site's one demo quick-way-in, shown on the log-in page. The create-account
+   page links here instead of repeating it. */
 export default function DemoAccounts() {
   const navigate = useNavigate();
   const { login } = useAuth();
@@ -29,8 +28,12 @@ export default function DemoAccounts() {
       const { data } = await api.post('/auth/login', DEMO[role]);
       login(data.token);
       navigate(landingPathForRole(data.role), { replace: true });
-    } catch {
-      setError(tr('Could not start demo session. Please try again.'));
+    } catch (err) {
+      setError(
+        err?.response?.status === 429
+          ? (err.response.data?.message || tr('Too many attempts. Please try again later.'))
+          : tr('Could not start demo session. Please try again.')
+      );
     } finally {
       setGuestLoading('');
     }
@@ -40,8 +43,9 @@ export default function DemoAccounts() {
     <div style={{
       marginBottom: '20px', background: 'var(--blue-wash)',
       border: '1.5px solid var(--blue)', borderRadius: '16px',
-      padding: '18px 18px 16px', position: 'relative', fontFamily: SFText,
+      padding: '18px 16px 14px', position: 'relative', fontFamily: SFText,
     }}>
+      {/* The old highlight: a blue box with a "Demo" tab on its top edge */}
       <span style={{
         position: 'absolute', top: '-11px', left: '50%', transform: 'translateX(-50%)',
         background: 'var(--action-fill)', color: 'var(--action-ink)',
@@ -50,42 +54,35 @@ export default function DemoAccounts() {
       }}>
         {tr('Demo')}
       </span>
-      <p style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink)', textAlign: 'center', margin: '0 0 4px' }}>
+      <p style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink)', textAlign: 'center', margin: '0 0 10px' }}>
         {tr('Just want to see how it works?')}
       </p>
-      <p style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-slate)', textAlign: 'center', margin: '0 0 14px', lineHeight: 1.5 }}>
-        {tr('Look around with a sample account, no account needed.')}
-      </p>
-      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: '8px' }}>
         {[
-          { role: 'ELDER', label: tr('Try as an Elder'), sub: tr('Margaret, {yearsOld}', { yearsOld: yearsOld('1953-05-14') }) },
-          { role: 'HELPER', label: tr('Try as a Helper'), sub: tr('Harsha, {yearsOld}', { yearsOld: yearsOld('2003-03-14') }) },
-          { role: 'FAMILY', label: tr('Try as Family'), sub: tr("Sarah, Margaret's daughter") },
-        ].map(({ role, label, sub }) => (
+          { role: 'ELDER', label: tr('Elder'), name: tr('Try as an Elder') },
+          { role: 'HELPER', label: tr('Helper'), name: tr('Try as a Helper') },
+          { role: 'FAMILY', label: tr('Family'), name: tr('Try as Family') },
+        ].map(({ role, label, name }) => (
           <button
             key={role}
             type="button"
             onClick={() => handleGuest(role)}
             disabled={!!guestLoading}
+            aria-label={name}
             style={{
-              flex: 1, minWidth: '110px',
-              display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+              flex: 1, minHeight: '40px', padding: '0 8px',
               background: 'var(--canvas)', border: '1.5px solid var(--blue-soft)',
-              borderRadius: '11px', padding: '12px 10px',
+              borderRadius: '9999px',
+              fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--blue-deep)',
               cursor: guestLoading ? 'not-allowed' : 'pointer',
               opacity: guestLoading && guestLoading !== role ? 0.5 : 1,
-              textAlign: 'center', transition: 'border-color 0.15s, background 0.15s',
+              transition: 'border-color 0.15s ease-out',
               fontFamily: SFText,
             }}
             onMouseEnter={e => { if (!guestLoading) e.currentTarget.style.borderColor = 'var(--blue)'; }}
             onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--blue-soft)'; }}
           >
-            <span style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--blue-deep)' }}>
-              {guestLoading === role ? tr('Opening…') : label}
-            </span>
-            <span style={{ display: 'block', fontSize: '13px', color: 'var(--ink-3)', marginTop: '2px' }}>
-              {sub}
-            </span>
+            {guestLoading === role ? tr('Opening…') : label}
           </button>
         ))}
       </div>

@@ -48,6 +48,7 @@ public class DiscoveryService {
     private final BlockService blockService;
     private final MutualFriendsService mutualFriendsService;
     private final EmbeddingIndex embeddingIndex;
+    private final com.towinly.review.repository.ReviewRepository reviewRepository;
 
     // SEC-07 completion: the size is part of the key — two differently-sized
     // requests are two different responses and must never share one cache entry.
@@ -88,8 +89,9 @@ public class DiscoveryService {
                 .collect(Collectors.toList());
         Map<UUID, MutualFriendsService.Mutuals> mutuals = mutualFriendsService.forCandidates(requestingUserId,
                 page.stream().map(e -> e.getKey().getUser().getId()).collect(Collectors.toList()), hidden);
+        Map<UUID, Object[]> ratings = ratingSummaries(page.stream().map(e -> e.getKey().getUser().getId()).toList());
         return page.stream()
-                .map(e -> withMutuals(toElderResponse(e.getKey(), e.getValue()), mutuals))
+                .map(e -> withRating(withMutuals(toElderResponse(e.getKey(), e.getValue()), mutuals), ratings))
                 .collect(Collectors.toList());
     }
 
@@ -152,8 +154,9 @@ public class DiscoveryService {
                 .collect(Collectors.toList());
         Map<UUID, MutualFriendsService.Mutuals> mutuals = mutualFriendsService.forCandidates(requestingUserId,
                 page.stream().map(e -> e.getKey().getUser().getId()).collect(Collectors.toList()), hidden);
+        Map<UUID, Object[]> ratings = ratingSummaries(page.stream().map(e -> e.getKey().getUser().getId()).toList());
         return page.stream()
-                .map(e -> withMutuals(toHelperResponse(e.getKey(), e.getValue()), mutuals))
+                .map(e -> withRating(withMutuals(toHelperResponse(e.getKey(), e.getValue()), mutuals), ratings))
                 .collect(Collectors.toList());
     }
 
@@ -221,9 +224,35 @@ public class DiscoveryService {
         return response;
     }
 
+    /** One grouped read of the stars for a whole page, keyed by person. */
+    private Map<UUID, Object[]> ratingSummaries(List<UUID> ids) {
+        if (ids.isEmpty()) return Map.of();
+        List<Object[]> rows = reviewRepository.findRatingSummaries(ids);
+        if (rows == null) return Map.of();
+        return rows.stream().collect(Collectors.toMap(r -> (UUID) r[0], r -> r, (a, b) -> a));
+    }
+
+    private static DiscoveredUserResponse withRating(DiscoveredUserResponse response, Map<UUID, Object[]> ratings) {
+        Object[] row = ratings.get(response.getUserId());
+        if (row == null) return response;
+        double average = ((Number) row[1]).doubleValue();
+        response.setAverageRating(Math.round(average * 10.0) / 10.0);
+        response.setReviewCount(((Number) row[2]).intValue());
+        return response;
+    }
+
+    /** The checks and join year every card shows, read from the person's account. */
+    private static DiscoveredUserResponse.DiscoveredUserResponseBuilder proof(
+            DiscoveredUserResponse.DiscoveredUserResponseBuilder builder, User user) {
+        return builder
+                .idVerified(user.getVerificationStatus() == com.towinly.common.enums.VerificationStatus.VERIFIED)
+                .phoneVerified(user.isPhoneVerified())
+                .memberSinceYear(user.getCreatedAt() != null ? user.getCreatedAt().getYear() : null);
+    }
+
     private DiscoveredUserResponse toElderResponse(ElderProfile p, double distanceKm) {
         int score = p.getUser().getTrustScore() != null ? (int) Math.round(p.getUser().getTrustScore()) : 0;
-        return DiscoveredUserResponse.builder()
+        return proof(DiscoveredUserResponse.builder(), p.getUser())
                 .userId(p.getUser().getId())
                 .name(p.getName())
                 .age(p.getAge())
@@ -240,7 +269,7 @@ public class DiscoveryService {
 
     private DiscoveredUserResponse toHelperResponse(HelperProfile p, double distanceKm) {
         int score = p.getUser().getTrustScore() != null ? (int) Math.round(p.getUser().getTrustScore()) : 0;
-        return DiscoveredUserResponse.builder()
+        return proof(DiscoveredUserResponse.builder(), p.getUser())
                 .userId(p.getUser().getId())
                 .name(p.getName())
                 .age(p.getAge())

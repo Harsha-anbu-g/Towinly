@@ -38,6 +38,7 @@ class DiscoveryServiceTest {
     @Mock com.towinly.block.service.BlockService blockService;
     @Mock MutualFriendsService mutualFriendsService;
     @Mock com.towinly.embedding.EmbeddingIndex embeddingIndex;
+    @Mock com.towinly.review.repository.ReviewRepository reviewRepository;
 
     @InjectMocks DiscoveryService discoveryService;
 
@@ -482,6 +483,51 @@ class DiscoveryServiceTest {
         List<DiscoveredUserResponse> result = discoveryService.discoverHelpers(requesterId, new DiscoveryFilter());
 
         assertThat(result).extracting(DiscoveredUserResponse::getName).containsExactly("Near", "Far");
+    }
+
+    // ── proof on the person card ─────────────────────────────────────────────
+
+    @Test
+    void discoverHelpers_carriesRatingChecksAndJoinYear_fromOneGroupedReviewRead() {
+        HelperProfile reviewed = helperAt("Reviewed", HOME_LAT + 0.01, HOME_LNG);
+        reviewed.getUser().setPhoneVerified(true);
+        reviewed.getUser().setVerificationStatus(com.towinly.common.enums.VerificationStatus.VERIFIED);
+        reviewed.getUser().setCreatedAt(java.time.LocalDateTime.of(2025, 3, 2, 10, 0));
+        HelperProfile fresh = helperAt("Fresh", HOME_LAT + 0.02, HOME_LNG);
+        helpers(reviewed, fresh);
+        List<Object[]> summaries = new java.util.ArrayList<>();
+        summaries.add(new Object[] { reviewed.getUser().getId(), 4.666, 3L });
+        when(reviewRepository.findRatingSummaries(any())).thenReturn(summaries);
+
+        List<DiscoveredUserResponse> result = discoveryService.discoverHelpers(requesterId, new DiscoveryFilter());
+
+        DiscoveredUserResponse first = result.get(0);
+        assertThat(first.getAverageRating()).isEqualTo(4.7);
+        assertThat(first.getReviewCount()).isEqualTo(3);
+        assertThat(first.isIdVerified()).isTrue();
+        assertThat(first.isPhoneVerified()).isTrue();
+        assertThat(first.getMemberSinceYear()).isEqualTo(2025);
+        DiscoveredUserResponse second = result.get(1);
+        assertThat(second.getAverageRating()).isNull();
+        assertThat(second.getReviewCount()).isZero();
+        assertThat(second.isIdVerified()).isFalse();
+        assertThat(second.isPhoneVerified()).isFalse();
+        // One read for the whole page, never one per person.
+        verify(reviewRepository, org.mockito.Mockito.times(1)).findRatingSummaries(any());
+    }
+
+    @Test
+    void discoverElders_carriesTheSameProof() {
+        ElderProfile elder = elderAt("Elder", HOME_LAT + 0.01, HOME_LNG);
+        elders(elder);
+        List<Object[]> summaries = new java.util.ArrayList<>();
+        summaries.add(new Object[] { elder.getUser().getId(), 5.0, 1L });
+        when(reviewRepository.findRatingSummaries(any())).thenReturn(summaries);
+
+        DiscoveredUserResponse only = discoveryService.discoverElders(requesterId, new DiscoveryFilter()).get(0);
+
+        assertThat(only.getAverageRating()).isEqualTo(5.0);
+        assertThat(only.getReviewCount()).isEqualTo(1);
     }
 
     private void helpers(HelperProfile... profiles) {

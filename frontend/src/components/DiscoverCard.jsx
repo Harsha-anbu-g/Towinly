@@ -6,6 +6,36 @@ import { tr } from '../i18n';
 // know, and the one action. Shared by the helper, elder and helper-friend lists
 // so the three never drift apart.
 //
+// The proof every large people site puts on a card: stars and how many
+// reviews, the checks passed, and when they joined. (Trust points stay on the
+// profile; two different ★ numbers on one card read as one.)
+function Proof({ person }) {
+  const count = person.reviewCount || 0;
+  const rating = count > 0 && person.averageRating != null
+    ? (count === 1
+      ? tr('{rating} (1 review)', { rating: person.averageRating })
+      : tr('{rating} ({count} reviews)', { rating: person.averageRating, count }))
+    : null;
+  const check = (label) => (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: 'var(--green-deep)', fontWeight: 600 }}>
+      <svg aria-hidden width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+        <polyline points="20 6 9 17 4 12" />
+      </svg>
+      {label}
+    </span>
+  );
+  return (
+    <p style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 12px', fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', margin: '6px 0 0' }}>
+      {rating
+        ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 600, color: 'var(--ink)' }}><span aria-hidden className="star-lit">★</span>{rating}</span>
+        : <span>{tr('No reviews yet.')}</span>}
+      {person.idVerified && check(tr('ID verified'))}
+      {person.phoneVerified && check(tr('Phone verified'))}
+      {person.memberSinceYear != null && <span>{tr('Member since {year}', { year: person.memberSinceYear })}</span>}
+    </p>
+  );
+}
+
 // status: 'connected' | 'requested' | any other string (an error to show) | null
 export default function DiscoverCard({ person, index = 0, fallbackName, tags = [], status, adding, onAdd, onView }) {
   const pill = (text, color) => (
@@ -21,17 +51,13 @@ export default function DiscoverCard({ person, index = 0, fallbackName, tags = [
             {person.age != null && (
               <span style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-slate)', fontWeight: 500 }}>{tr('Age {age}', { age: person.age })}</span>
             )}
-            {(person.trustScore != null || person.trustTier) && (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', background: 'var(--slate-tint)', padding: '3px 10px', borderRadius: '9999px', fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--ink-slate)' }}>
-                ★ {person.trustScore != null ? tr('{trustScore} points', { trustScore: person.trustScore }) : '-'}{person.trustTier ? ` · ${person.trustTier}` : ''}
-              </span>
-            )}
           </div>
           {(person.city || person.distanceKm > 0) && (
             <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', margin: '4px 0 0' }}>
               {person.city}{person.city && person.distanceKm > 0 ? ' · ' : ''}{person.distanceKm > 0 ? tr('{km} km away', { km: Math.round(person.distanceKm * 10) / 10 }) : ''}
             </p>
           )}
+          <Proof person={person} />
           <MutualFriends person={person} />
           {person.bio && <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate-dark)', margin: '8px 0 0', lineHeight: 1.5 }}>{person.bio}</p>}
           {tags.length > 0 && (

@@ -25,11 +25,11 @@ Brand hues are **locked** (see memory/brand rules). Sky-blue is reserved for act
 | Token | Value | Role |
 |---|---|---|
 | `--blue` | `#4FA3CE` | Primary actions, links, focus, active trail |
-| `--blue-deep` / teal | `#2E7DA6` / `#3D8AB0` | Action text on light, wordmark |
+| `--blue-deep` / teal | `#2A7298` / `#3D8AB0` | Action text on light, wordmark |
 | `--blue-tint` / wash | `#E6F2FA` / `#EAF5FB` | Info fills, trust-chip fills |
 | `--blue-soft` | `#BFD9EA` | Borders on sky-tinted surfaces |
 | Leaf green | `#7BC893` / `#3D8B5A` | Success accents / success text |
-| `--trust-gold` | `#9C7A3C` | The word "trust", trust badges, stars |
+| `--trust-gold` | `#1a5c2e` | The word "trust", trust badges. Tortoise green since 2026-11-15 (owner pick to match the app); the token keeps its old name |
 | `--green-deep` | `#1a5c2e` | Achieved/trusted badge |
 | `--canvas` | `#ffffff` | Cards |
 | `--surface` | `#f6f4ef` | Page canvas (warm parchment) |
@@ -52,7 +52,7 @@ Decorative blue is banned: card titles, labels, eyebrows are ink/slate. Blue = "
 - **Cards:** white, `1px solid var(--border)`, radius 14–20px, padding ~24px (40px for hero cards). No shadow; hover = warm hairline tint + whisper (`.lift`).
 - **Buttons:** one **filled** sky-blue pill primary per screen (44px min height); secondary = outlined hairline pill; tertiary = text button. Never outlined-primary (elder affordance).
 - **Inputs:** full visible box on `--surface` fill, `--border` hairline, radius 11px, calm sky focus glow. Never borderless/bottom-border-only.
-- **Trust artifacts:** sky-wash chips with `--blue-soft` hairline; "+N" and "trust" words in gold; ladder nodes numbered, goal node holds the turtle mark.
+- **Trust artifacts:** sky-wash chips with `--blue-soft` hairline; "+N" and "trust" words in the trust colour (green); ladder nodes numbered, goal node holds the turtle mark.
 - **Chapter marker (landing signature):** tabular `0N` + 26px hairline + small-caps label, slate/ink — a real sequence, not decorative eyebrows.
 
 ## Layout

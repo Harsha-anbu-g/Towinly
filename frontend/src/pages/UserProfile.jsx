@@ -4,6 +4,8 @@ import NavBar from '../components/NavBar';
 import Avatar from '../components/ui/Avatar';
 import TrustBadge from '../components/TrustBadge';
 import api from '../api/axios';
+import { listMyConnections, sendConnectionRequest, findLiveConnectionWith } from '../api/connections';
+import { useAuth } from '../context/useAuth';
 import { FROM_PAGE } from '../components/passOnLocks';
 import { tr } from '../i18n';
 
@@ -101,6 +103,70 @@ function PassOnLink({ id, name }) {
         </span>
       </span>
     </Link>
+  );
+}
+
+/**
+ * The profile's one next step: Message a friend, see that a request is
+ * waiting, or ask to be friends. Nothing on your own profile, and nothing
+ * where family is involved (family members don't make friends here).
+ */
+function ProfileAction({ id, profileRole }) {
+  const { user } = useAuth() || {};
+  const [connection, setConnection] = useState(undefined); // undefined = still loading
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
+  const canAct = !!user && user.userId !== id && user.role !== 'FAMILY' && profileRole !== 'FAMILY';
+
+  useEffect(() => {
+    if (!canAct) return;
+    listMyConnections()
+      .then((list) => setConnection(findLiveConnectionWith(list, id)))
+      .catch(() => setConnection(null));
+  }, [canAct, id]);
+
+  if (!canAct || connection === undefined) return null;
+
+  const ask = async () => {
+    setSending(true);
+    setError('');
+    try {
+      setConnection(await sendConnectionRequest(id));
+    } catch (err) {
+      setError(err?.response?.data?.message || tr('Could not send the request. Please try again.'));
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const box = { marginTop: '20px', display: 'flex', flexDirection: 'column', gap: '8px' };
+  if (connection?.status === 'ACTIVE') {
+    return (
+      <div style={box}>
+        <Link to={`/messages/${connection.id}`} className="btn-confirm" style={{
+          textDecoration: 'none', textAlign: 'center', minHeight: '44px', boxSizing: 'border-box',
+        }}>
+          {tr('Message')}
+        </Link>
+      </div>
+    );
+  }
+  if (connection?.status === 'PENDING') {
+    return (
+      <p style={{ ...box, fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink-slate)', textAlign: 'center' }}>
+        {tr('Requested')}
+      </p>
+    );
+  }
+  return (
+    <div style={box}>
+      <button type="button" className="btn-confirm" onClick={ask} disabled={sending} style={{ minHeight: '44px' }}>
+        {sending ? tr('Sending…') : tr('Add Friend')}
+      </button>
+      {error && (
+        <p role="alert" style={{ fontSize: 'var(--text-sm)', color: 'var(--red-error)', margin: 0 }}>{error}</p>
+      )}
+    </div>
   );
 }
 
@@ -248,6 +314,8 @@ export default function UserProfile() {
                   {profile.phoneVerified && <VerifiedChip label={tr('Phone verified')} />}
                 </div>
               )}
+
+              <ProfileAction id={id} profileRole={profile.role} />
             </section>
 
             {/* What she passes on. Offered on an elder's profile only — helpers and

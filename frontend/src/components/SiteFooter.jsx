@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { tr } from '../i18n';
 const SF = `-apple-system, 'SF Pro Text', system-ui, sans-serif`;
 
@@ -44,6 +45,15 @@ const SOCIAL_LINKS = [
   { get label() { return tr('LinkedIn'); }, href: 'https://www.linkedin.com/company/towinly/', Icon: LinkedInIcon },
 ];
 
+// The pages big sites keep in every footer: how it works, the rules, and a
+// way to reach us. Labels reuse the strings those pages already carry.
+const PAGE_LINKS = [
+  { get label() { return tr('How it works'); }, to: '/how-it-works' },
+  { get label() { return tr('Privacy Policy'); }, to: '/privacy' },
+  { get label() { return tr('Terms of Service'); }, to: '/terms' },
+  { get label() { return tr('Share feedback'); }, to: '/feedback' },
+];
+
 const TEXT_STYLE = {
   fontFamily: SF,
   fontSize: 'var(--text-xs)',
@@ -52,8 +62,8 @@ const TEXT_STYLE = {
 };
 
 /**
- * Regular in-flow footer shown at the bottom-right END of the page (Login,
- * Register, Feedback). It scrolls with the content like a normal footer —
+ * Regular in-flow footer shown at the bottom-right END of the page (Landing,
+ * Login, Register, Feedback). It scrolls with the content like a normal footer —
  * you only see it once you reach the end of the page, not pinned to the
  * screen. Pass `style` (e.g. `{ marginTop: 'auto' }`) to let it sink to the
  * bottom of a flex-column container.
@@ -67,6 +77,19 @@ export default function SiteFooter({ style }) {
       textAlign: 'right',
       ...style,
     }}>
+      <nav aria-label={tr('Footer')} style={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        justifyContent: 'flex-end',
+        gap: '8px 20px',
+        marginBottom: '10px',
+      }}>
+        {PAGE_LINKS.map(({ label, to }) => (
+          <Link key={to} to={to} style={{ ...TEXT_STYLE, textDecoration: 'underline' }}>
+            {label}
+          </Link>
+        ))}
+      </nav>
       <nav aria-label={tr('Towinly on social media')} style={{
         display: 'flex',
         justifyContent: 'flex-end',

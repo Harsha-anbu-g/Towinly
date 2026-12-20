@@ -29,4 +29,14 @@ public class DiscoveredUserResponse {
     private List<MutualFriendResponse> mutualFriends;
     /** How many family members and friends the viewer and this person share. */
     private int mutualCount;
+    /** Average star rating to one decimal, or null when nobody has reviewed them yet. */
+    private Double averageRating;
+    /** How many reviews that average is made of. */
+    private int reviewCount;
+    /** An admin has reviewed and accepted their ID. */
+    private boolean idVerified;
+    /** They confirmed their phone number with a code. */
+    private boolean phoneVerified;
+    /** The year they joined, or null when unknown. */
+    private Integer memberSinceYear;
 }

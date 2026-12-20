@@ -1,8 +1,11 @@
 // The footer carries Towinly's public profiles. A wrong address here sends
 // visitors to someone else's page, so the two links are pinned exactly.
 import { describe, it, expect } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render as rtlRender, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import SiteFooter from './SiteFooter'
+
+const render = (ui) => rtlRender(<MemoryRouter>{ui}</MemoryRouter>)
 
 describe('SiteFooter', () => {
   it('links to the Towinly Instagram account in a new tab', () => {
@@ -28,6 +31,18 @@ describe('SiteFooter', () => {
       expect(icon).toBeInTheDocument()
       expect(icon).toHaveAttribute('aria-hidden', 'true')
     }
+  })
+
+  it('links to the guide, privacy, terms and feedback pages', () => {
+    render(<SiteFooter />)
+    const nav = screen.getByRole('navigation', { name: 'Footer' })
+    const links = [...nav.querySelectorAll('a')].map((a) => [a.textContent, a.getAttribute('href')])
+    expect(links).toEqual([
+      ['How it works', '/how-it-works'],
+      ['Privacy Policy', '/privacy'],
+      ['Terms of Service', '/terms'],
+      ['Share feedback', '/feedback'],
+    ])
   })
 
   it('keeps the copyright line', () => {

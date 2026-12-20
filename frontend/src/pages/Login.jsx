@@ -5,7 +5,7 @@ import { useAuth } from '../context/useAuth';
 import api from '../api/axios';
 import SiteFooter from '../components/SiteFooter';
 import SmoothInput from '../components/SmoothInput';
-import { yearsOld } from '../lib/copy';
+import DemoAccounts from '../components/DemoAccounts';
 import { landingPathForRole } from '../lib/landingPath';
 import { tr } from '../i18n';
 import emphasize from '../i18n/emphasize';
@@ -45,9 +45,9 @@ function HeroPanel() {
           'linear-gradient(to top, rgba(20,55,80,0.62) 0%, rgba(20,55,80,0.30) 45%, rgba(20,55,80,0.05) 100%)',
       }} />
 
-      {/* Tagline — centered on the photo */}
+      {/* Tagline: low on the photo, under the hands, so it never sits on them */}
       <p style={{
-        position: 'absolute', bottom: '15%', left: '50%', transform: 'translateX(-50%)',
+        position: 'absolute', bottom: '6%', left: '50%', transform: 'translateX(-50%)',
         zIndex: 2, whiteSpace: 'nowrap', margin: 0,
         fontSize: '30px', fontWeight: 400, letterSpacing: '-0.02em', color: '#fff',
         fontFamily: 'var(--font-display)',
@@ -142,7 +142,6 @@ export default function Login() {
   const [showPwd, setShowPwd] = useState(false);
   const [sessionExpired, setSessionExpired] = useState(false);
 
-  const [guestLoading, setGuestLoading] = useState('');
 
   // If the user was bounced here by an expired session, say so (H9).
   useEffect(() => {
@@ -151,30 +150,6 @@ export default function Login() {
       sessionStorage.removeItem('sessionExpired');
     }
   }, []);
-
-  const DEMO = {
-    ELDER:  { identifier: 'elder',  password: '12345678' },
-    HELPER: { identifier: 'helper', password: '123456789' },
-    FAMILY: { identifier: 'demo.sarah@towin.app', password: 'DemoSarah!2026' },
-  };
-
-  const handleGuest = async (role) => {
-    setGuestLoading(role);
-    setError('');
-    try {
-      const { data } = await api.post('/auth/login', DEMO[role]);
-      login(data.token);
-      navigate(landingPathForRole(data.role), { replace: true });
-    } catch (err) {
-      setError(
-        err?.response?.status === 429
-          ? (err.response.data?.message || tr('Too many attempts. Please try again later.'))
-          : tr('Could not start demo session. Please try again.')
-      );
-    } finally {
-      setGuestLoading('');
-    }
-  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -209,81 +184,14 @@ export default function Login() {
         <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', minHeight: 0 }}>
         <div style={{ width: '100%', maxWidth: '420px' }}>
           <LanguagePicker style={{ marginBottom: '16px' }} />
-          {/* Demo accounts — shown first so users don't miss it */}
-          <div style={{
-            marginBottom: '20px', background: 'var(--blue-wash)',
-            border: '1.5px solid var(--blue)', borderRadius: '16px',
-            padding: '18px 18px 16px',
-            position: 'relative',
-          }}>
-            <span style={{
-              position: 'absolute', top: '-11px', left: '50%', transform: 'translateX(-50%)',
-              background: 'var(--action-fill)', color: 'var(--action-ink)',
-              fontSize: '13px', fontWeight: 600,
-              padding: '3px 12px', borderRadius: '9999px',
-              fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif',
-            }}>
-              {tr('Demo')}
-            </span>
-            <p style={{
-              fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink)', textAlign: 'center',
-              fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif',
-              margin: '0 0 4px',
-            }}>
-              {tr('Just want to see how it works?')}
-            </p>
-            <p style={{
-              fontSize: 'var(--text-xs)', color: 'var(--ink-slate)', textAlign: 'center',
-              fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif',
-              margin: '0 0 14px', lineHeight: 1.5,
-            }}>
-              {tr('Look around with a sample account, no account needed.')}
-            </p>
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-              {[
-                // Ages track the demo accounts' seeded birthdates (DemoDataSeeder)
-                // so the chips never drift from what the app itself computes.
-                { role: 'ELDER', label: tr('Try as an Elder'), sub: tr('Margaret, {yearsOld}', { yearsOld: yearsOld('1953-05-14') }) },
-                { role: 'HELPER', label: tr('Try as a Helper'), sub: tr('Harsha, {yearsOld}', { yearsOld: yearsOld('2003-03-14') }) },
-                { role: 'FAMILY', label: tr('Try as Family'), sub: tr("Sarah, Margaret's daughter") },
-              ].map(({ role, label, sub }) => (
-                <button
-                  key={role}
-                  type="button"
-                  onClick={() => handleGuest(role)}
-                  disabled={!!guestLoading}
-                  style={{
-                    flex: 1,
-                    display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-                    background: 'var(--canvas)',
-                    border: '1.5px solid var(--blue-soft)',
-                    borderRadius: '11px',
-                    padding: '12px 10px',
-                    cursor: guestLoading ? 'not-allowed' : 'pointer',
-                    opacity: guestLoading && guestLoading !== role ? 0.5 : 1,
-                    textAlign: 'center',
-                    transition: 'border-color 0.15s, background 0.15s',
-                    fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif',
-                  }}
-                  onMouseEnter={e => { if (!guestLoading) e.currentTarget.style.borderColor = 'var(--blue)'; }}
-                  onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--blue-soft)'; }}
-                >
-                  <span style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--blue-deep)' }}>
-                    {guestLoading === role ? tr('Opening…') : label}
-                  </span>
-                  <span style={{ display: 'block', fontSize: '13px', color: 'var(--ink-3)', marginTop: '2px' }}>
-                    {sub}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
+          {/* Demo, one short row, shown first so nobody misses it */}
+          <DemoAccounts />
 
           {/* Form card */}
           <div className="auth-card" style={{
             background: 'var(--canvas)',
             borderRadius: '18px',
-            padding: '40px 36px',
+            padding: '28px 28px',
             border: '1px solid var(--border)',
           }}>
             {/* Log in / Create account switcher */}
@@ -300,20 +208,8 @@ export default function Login() {
               }}>{tr('Create account')}</button>
             </div>
 
-            {/* Headline */}
-            <h2 style={{
-              fontFamily: 'var(--font-display)',
-              fontSize: '28px', fontWeight: 400, color: 'var(--ink)',
-              marginBottom: '6px', letterSpacing: '-0.02em',
-            }}>
-              {tr('Welcome back.')}
-            </h2>
-            <p style={{
-              fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif',
-              fontSize: '16px', color: 'var(--ink-3)', marginBottom: '20px',
-            }}>
-              {tr('Log in to your Towinly account.')}
-            </p>
+            {/* The switcher already names the page; the heading stays for screen readers */}
+            <h2 className="sr-only">{tr('Welcome back.')}</h2>
 
             {/* Session expired notice — explains why they're back here (H9) */}
             {sessionExpired && (
@@ -340,18 +236,15 @@ export default function Login() {
 
             {/* Google log-in — the easiest path, especially for new users */}
             <GoogleButton label={tr('Log in with Google')} />
-            <p style={{ textAlign: 'center', fontSize: '14px', color: 'var(--ink-4)', marginTop: '8px', fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif' }}>
-              {tr('Fastest way in, no password to remember.')}
-            </p>
 
             {/* Divider */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', margin: '22px 0' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', margin: '16px 0' }}>
               <div style={{ flex: 1, height: '1px', background: 'var(--border)' }} />
               <span style={{ fontSize: '14px', color: 'var(--ink-4)', fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif' }}>{tr('or log in with username')}</span>
               <div style={{ flex: 1, height: '1px', background: 'var(--border)' }} />
             </div>
 
-            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div>
                 <label htmlFor="login-identifier" style={{
                   display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600,
@@ -435,39 +328,8 @@ export default function Login() {
               </button>
             </form>
 
-            <p style={{
-              textAlign: 'center', fontSize: '14px', color: 'var(--ink-3)',
-              fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif',
-              marginTop: '20px',
-            }}>
-              {tr('New here?')}{' '}
-              <Link to="/register" style={{ color: 'var(--blue-deep)', fontWeight: 600, textDecoration: 'none' }}>
-                {tr('Create Account')}
-              </Link>
-            </p>
           </div>
 
-          <div style={{ textAlign: 'center', marginTop: '14px' }}>
-            <Link to="/how-it-works" style={{
-              display: 'inline-flex', alignItems: 'center', gap: '8px',
-              background: 'transparent', color: 'var(--blue-deep)', textDecoration: 'none',
-              borderRadius: '9999px', padding: '11px 24px',
-              fontSize: 'var(--text-sm)', fontWeight: 500,
-              border: '1px solid var(--border)',
-              fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif',
-            }}>
-              {tr('How It Works')}
-            </Link>
-          </div>
-          <p style={{
-            textAlign: 'center', fontSize: 'var(--text-xs)', color: 'var(--ink-4)',
-            fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif',
-            marginTop: '12px',
-          }}>
-            <Link to="/feedback" style={{ color: 'var(--ink-3)', textDecoration: 'none' }}>
-              {tr('Share feedback')}
-            </Link>
-          </p>
         </div>
         </div>
         <SiteFooter />

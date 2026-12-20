@@ -26,20 +26,20 @@ describe('Register family role option', () => {
     vi.clearAllMocks()
   })
 
-  it('offers the family option in plain words', () => {
+  it('offers the family option in plain words', async () => {
     render(<MemoryRouter><Register /></MemoryRouter>)
 
-    const option = screen.getByRole('button', { name: /i'm here for a family member/i })
-    expect(option).toBeInTheDocument()
-    // One-line explanation: they link to their parent inside the app after signing up
-    expect(option).toHaveTextContent(/link .*(parent|family).* after you sign up/i)
+    const option = screen.getByRole('button', { name: /^family$/i })
+    // One-line explanation, shown once Family is picked: they link to their parent after signing up
+    await userEvent.setup().click(option)
+    expect(screen.getByText(/link .*(parent|family).* after you sign up/i)).toBeInTheDocument()
   })
 
   it('tells a screen reader which role is chosen', async () => {
     const user = userEvent.setup()
     render(<MemoryRouter><Register /></MemoryRouter>)
 
-    const family = screen.getByRole('button', { name: /i'm here for a family member/i })
+    const family = screen.getByRole('button', { name: /^family$/i })
     await user.click(family)
     expect(family).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('button', { name: /^elder/i })).toHaveAttribute('aria-pressed', 'false')
@@ -50,12 +50,12 @@ describe('Register family role option', () => {
     const user = userEvent.setup()
     const { container } = render(<MemoryRouter><Register /></MemoryRouter>)
 
-    await user.click(screen.getByRole('button', { name: /i'm here for a family member/i }))
+    await user.click(screen.getByRole('button', { name: /^family$/i }))
     await fill(container, 'username', 'sarah_daughter', user)
     await fill(container, 'email', 'sarah@example.com', user)
     const pwds = container.querySelectorAll('input[autocomplete="new-password"]')
+    expect(pwds).toHaveLength(1) // one password box, no re-enter box
     await user.type(pwds[0], 'longenoughpw')
-    await user.type(pwds[1], 'longenoughpw')
     await user.click(container.querySelector('input[type="checkbox"]'))
     // exact case: the tab switcher is "Create account", the submit is "Create Account"
     await user.click(screen.getByRole('button', { name: 'Create Account' }))

@@ -11,8 +11,8 @@ export default {
     "*3. Prêts pour le téléphone* : échanger vos numéros et vous appeler.",
   "*4. Video Ready*: have a video call and meet face to face.":
     "*4. Prêts pour la vidéo* : faire un appel vidéo et vous voir en face.",
-  "*5. Social Media Exchange*: both share their Instagram, Facebook, or other social profiles.":
-    "*5. Échange de réseaux sociaux* : chacun partage son Instagram, son Facebook ou un autre profil social.",
+  "*5. Social Media*: both share their Instagram, Facebook, or other social profiles.":
+    "*5. Réseaux sociaux* : chacun partage son Instagram, son Facebook ou un autre profil social.",
   "*6. Ready to Meet*: plan to meet in person; emergency contacts are told.":
     "*6. Prêts à se rencontrer* : prévoir une rencontre en personne; les contacts d'urgence sont prévenus.",
   "*7. Fully Trusted*: a full, trusted friendship; leave and receive reviews.":
@@ -79,8 +79,6 @@ export default {
     "il y a 1 semaine",
   "1 year":
     "1 an",
-  "3-20 characters. Letters, numbers, underscores. Visible to others.":
-    "De 3 à 20 caractères : lettres, chiffres et traits de soulignement. Visible par les autres.",
   "3-20 characters. Visible to others on your profile.":
     "3 à 20 caractères. Visible par les autres sur votre profil.",
   "A few words (optional)":
@@ -191,14 +189,8 @@ export default {
     "Tous droits réservés.",
   "All {PAIRS} pairs matched. Your streak keeps going.":
     "Les {PAIRS} paires sont trouvées. Votre série continue.",
-  "Already a member? Log in":
-    "Déjà membre? Se connecter",
-  "Already have an account?":
-    "Vous avez déjà un compte?",
   "Also known through {names}":
     "Reliés aussi par {names}",
-  "An elder and a younger man walking together hand in hand under a blue sky":
-    "Une personne aînée et un homme plus jeune marchent main dans la main sous un ciel bleu",
   "An elder can invite up to five family members to stay close and step in if they are ever needed.":
     "Un aîné peut inviter jusqu'à cinq membres de sa famille pour rester proches et intervenir au besoin.",
   "An older person looking for friendship, company, or help with daily tasks.":
@@ -503,14 +495,10 @@ export default {
     "Créer un compte",
   "Create your account":
     "Créez votre compte",
-  "Create your free account in minutes.":
-    "Créez votre compte gratuit en quelques minutes.",
   "Creating account…":
     "Création du compte…",
   "Current password":
     "Mot de passe actuel",
-  "Demo":
-    "Démo",
   "Daily check-in":
     "Présence du jour",
   "Dashboard":
@@ -647,14 +635,10 @@ export default {
     "Membre de la famille",
   "Family sections":
     "Sections de la famille",
-  "Family stays close":
-    "La famille reste proche",
   "Family updates":
     "Nouvelles de la famille",
   "Family updates: the elder, the helper and the family all read the same notes.":
     "Nouvelles de la famille : l'aîné, l'aidant et la famille lisent tous les mêmes notes.",
-  "Fastest way in, no password to remember.":
-    "La façon la plus rapide d'entrer, sans mot de passe à retenir.",
   "Female":
     "Femme",
   "Fill a whole set to earn its point, and it counts for *every* person you help":
@@ -723,8 +707,8 @@ export default {
     "De {name}",
   "Full Name":
     "Nom complet",
-  "Full profile with ID, phone, and photo, all checked.":
-    "Profil complet avec pièce d'identité, téléphone et photo, tous vérifiés.",
+  "A photo, a checked phone number, and an ID our team reviews.":
+    "Une photo, un numéro de téléphone vérifié et une pièce d'identité examinée par notre équipe.",
   "Full-Stack Engineer · Aspiring Entrepreneur · AI-Driven Developer":
     "Ingénieur full-stack · Futur entrepreneur · Développeur axé sur l'IA",
   "Fully Trusted":
@@ -793,8 +777,6 @@ export default {
     "Guide",
   "Harsha":
     "Harsha",
-  "Harsha, {yearsOld}":
-    "Harsha, {yearsOld} ans",
   "Harshavardhan Anbuchezhian Gowri":
     "Harshavardhan Anbuchezhian Gowri",
   "Have":
@@ -881,8 +863,6 @@ export default {
     "Je suis aîné",
   "I'm building something real, and your feedback is what shapes it. Love the idea? Want to connect? Let's talk.":
     "Je construis quelque chose de réel, et vos commentaires lui donnent forme. Vous aimez l'idée? Envie d'échanger? Parlons-en.",
-  "I'm here for a family member":
-    "Je suis ici pour un membre de ma famille",
   "I'm here today":
     "Je suis là aujourd'hui",
   "I've verified. Sign in":
@@ -1037,8 +1017,6 @@ export default {
     "Se déconnecter",
   "Log in":
     "Se connecter",
-  "Log in to your Towinly account.":
-    "Connectez-vous à votre compte Towinly.",
   "Log in with Google":
     "Se connecter avec Google",
   "Log out":
@@ -1047,8 +1025,6 @@ export default {
     "Vous déconnecter de Towinly?",
   "Logging in…":
     "Connexion…",
-  "Look around with a sample account, no account needed.":
-    "Visitez avec un compte de démonstration, sans créer de compte.",
   "Look at a new helper and share their view.":
     "Regarder un nouvel aidant et donner son avis.",
   "Looking For":
@@ -1077,8 +1053,6 @@ export default {
     "Gérer cette conversation",
   "Many older people have no safe, trusted way to meet new friends or get a hand with daily tasks. Towinly gives them one, built around trust that grows one small step at a time, so no one ever has to rush or feel unsafe.":
     "Beaucoup de personnes âgées n'ont aucun moyen sûr de rencontrer de nouveaux amis ou d'obtenir un coup de main au quotidien. Towinly leur en offre un, bâti sur une confiance qui grandit pas à pas, pour que personne n'ait à se presser ni à se sentir en danger.",
-  "Margaret, {yearsOld}":
-    "Margaret, {yearsOld} ans",
   "Mark as Complete":
     "Marquer comme terminé",
   "Marked as complete":
@@ -1163,8 +1137,6 @@ export default {
     "Nouveau membre",
   "New helpers join often. Please check back soon.":
     "De nouveaux aidants s'inscrivent souvent. Revenez bientôt.",
-  "New here?":
-    "Nouveau ici?",
   "New members join often. Please check back soon.":
     "De nouveaux membres s'inscrivent souvent. Revenez bientôt.",
   "New password":
@@ -1347,8 +1319,6 @@ export default {
     "Un point pour avoir votre famille connectée, peu importe le nombre de membres ajoutés.",
   "One simple thing per screen, nothing extra, nothing confusing.":
     "Une seule chose simple par écran, rien de plus, rien de compliqué.",
-  "One step at a time":
-    "Un pas à la fois",
   "Only after I'm gone":
     "Seulement après mon départ",
   "Only shared after both people reach the Phone Ready trust stage.":
@@ -1397,8 +1367,6 @@ export default {
     "Mots de passe",
   "Passwords do not match":
     "Les mots de passe ne correspondent pas",
-  "Passwords match":
-    "Les mots de passe correspondent",
   "Patient":
     "Patient",
   "Pause":
@@ -1511,8 +1479,6 @@ export default {
     "Vous préférez parler plutôt qu'écrire? Touchez le micro et dites votre question.",
   "Re-enter new password":
     "Entrez de nouveau le nouveau mot de passe",
-  "Re-enter password":
-    "Entrez de nouveau le mot de passe",
   "Read aloud":
     "Lire à voix haute",
   "Read the guide again from the start":
@@ -1619,8 +1585,6 @@ export default {
     "SOS : appeler tous les contacts maintenant",
   "Safety Concern":
     "Inquiétude de sécurité",
-  "Sarah, Margaret's daughter":
-    "Sarah, la fille de Margaret",
   "Save":
     "Enregistrer",
   "Save Profile":
@@ -1645,8 +1609,6 @@ export default {
     "Enregistré. Placez-le maintenant là où votre famille chercherait.",
   "Saving…":
     "Enregistrement…",
-  "Scroll":
-    "Défiler",
   "Sealed box":
     "Coffre scellé",
   "Search conversations":
@@ -1671,8 +1633,6 @@ export default {
     "Voir le parcours",
   "See this":
     "Voir ceci",
-  "See why →":
-    "Voir pourquoi →",
   "See your score":
     "Voir votre score",
   "Seen":
@@ -1807,8 +1767,6 @@ export default {
     "Étape {n} sur {total}",
   "Star ratings from the people they have already helped.":
     "Les étoiles données par les personnes déjà aidées.",
-  "Start":
-    "Commencer",
   "Stay Logged In":
     "Rester connecté",
   "Stay Signed In":
@@ -1927,10 +1885,6 @@ export default {
     "L'assistant veut publier cette demande pour vous :",
   "The page tells you by name who will see it before you tap.":
     "La page vous dit par leur nom qui le verra avant que vous touchiez.",
-  "The problem we solve":
-    "Le problème que nous réglons",
-  "The real problem is trust":
-    "Le vrai problème, c'est la confiance",
   "The step counts as {parent}'s. {firstName} sees that you took it for them.":
     "L'étape compte comme celle de {parent}. {firstName} voit que vous l'avez franchie pour lui ou elle.",
   "The things only you know.":
@@ -2173,8 +2127,6 @@ export default {
     "Courriel de vérification envoyé. Regardez votre boîte de réception.",
   "Verified":
     "Vérifié",
-  "Verified and safe community":
-    "Une communauté vérifiée et sûre",
   "Verify your email":
     "Vérifiez votre courriel",
   "Verifying your email…":
@@ -2245,8 +2197,6 @@ export default {
     "Nous avons envoyé un lien de vérification à {email}.",
   "We'll alert these people if you don't check in for several days.":
     "Nous alerterons ces personnes si vous ne donnez pas signe de vie pendant plusieurs jours.",
-  "We'll send a link to confirm it's really you.":
-    "Nous enverrons un lien pour confirmer que c'est bien vous.",
   "Weak":
     "Faible",
   "Welcome":
@@ -2327,12 +2277,8 @@ export default {
     "Qui pourra l'ouvrir un jour?",
   "Who is this for?":
     "Pour qui est-ce?",
-  "Who it's for":
-    "Pour qui",
   "Who should see this?":
     "Qui devrait voir ceci?",
-  "Why Towinly":
-    "Pourquoi Towinly",
   "Why we built it":
     "Pourquoi nous l'avons créé",
   "With each new person you climb the same seven steps, points earned as that friendship grows.":
@@ -2793,8 +2739,6 @@ export default {
     "{title} : tout le monde lit les mêmes notes",
   "{total} days · {months} mo {days} d":
     "{total} jours · {months} mois {days} j",
-  "{trustScore} points":
-    "{trustScore} points",
   "{v} km":
     "{v} km",
   "{weeks} weeks ago":
@@ -3044,4 +2988,20 @@ export default {
     "Cette page ne s'est pas chargée.",
   "Reload":
     "Recharger",
+  "{rating} (1 review)":
+    "{rating} (1 avis)",
+  "{rating} ({count} reviews)":
+    "{rating} ({count} avis)",
+  "Member since {year}":
+    "Membre depuis {year}",
+  "Footer":
+    "Pied de page",
+  "Phone and ID checks you can see":
+    "Des vérifications de téléphone et d'identité visibles",
+  "For helpers":
+    "Pour les aidants",
+  "Main":
+    "Navigation principale",
+  "Demo":
+    "Démo",
 };

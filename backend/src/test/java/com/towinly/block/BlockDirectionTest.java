@@ -30,6 +30,7 @@ class BlockDirectionTest {
     @Mock UserRepository userRepository;
     @Mock ElderProfileRepository elderProfileRepository;
     @Mock HelperProfileRepository helperProfileRepository;
+    @Mock com.towinly.reunion.service.ReunionOrganiserAccess organiserAccess;
     @InjectMocks BlockService blockService;
 
     private final UUID me = UUID.randomUUID();

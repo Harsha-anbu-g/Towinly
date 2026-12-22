@@ -68,7 +68,7 @@ class S3ServicePassThroughTest {
     void deletingAnAppServedPathAsksS3ForNothing() {
         withBucket();
 
-        s3Service.deleteFile("/demo/sarah.jpg");
+        s3Service.deleteFile(java.util.UUID.randomUUID(), "/demo/sarah.jpg");
 
         verifyNoInteractions(s3Client);
     }

@@ -335,7 +335,7 @@ public class AssistantService {
                 // nearby, and the profile-gap tips below already say "verify yourself".
             }
 
-            StreakResponse s = streakService.getStreak(userId);
+            StreakResponse s = streakService.getStreak(userId, profileService.todayFor(userId));
             if (s != null) {
                 sb.append("- Daily streak: ").append(s.getCurrentStreak())
                         .append(" day(s) in a row (best ever: ").append(s.getLongestStreak()).append("). ")

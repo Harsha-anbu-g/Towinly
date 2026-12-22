@@ -1,5 +1,7 @@
 package com.towinly.need.dto;
 
+import com.fasterxml.jackson.annotation.JsonSetter;
+import com.fasterxml.jackson.annotation.Nulls;
 import com.towinly.common.enums.NeedCategory;
 import com.towinly.common.enums.NeedSchedule;
 import com.towinly.common.enums.NeedUrgency;
@@ -25,8 +27,10 @@ public class NeedRequest {
     @Size(max = 2000)
     private String description;
 
+    @JsonSetter(nulls = Nulls.SKIP)
     private NeedSchedule schedule = NeedSchedule.ONE_TIME;
 
+    @JsonSetter(nulls = Nulls.SKIP)
     private NeedUrgency urgency = NeedUrgency.NORMAL;
 
     // The same range guard UpdateLocationRequest has carried all along. A need

@@ -47,8 +47,8 @@ public class EmbeddingBackfill implements ApplicationRunner {
             if (wroteProfiles + wroteNeeds > 0) {
                 log.info("Embedding backfill: {} profiles and {} requests embedded", wroteProfiles, wroteNeeds);
             }
-        } catch (Exception e) {
-            log.warn("Embedding backfill failed, discovery keeps its distance order: {}", e.getMessage());
+        } catch (Exception | StackOverflowError e) {
+            log.warn("Embedding backfill failed, discovery keeps its distance order: {}", e.toString());
         }
     }
 }

@@ -250,7 +250,8 @@ class MessageServiceTest {
 
     @Test
     void unreadConversationCount_usesOneChannelScopedCountWithoutLoadingConnections() {
-        when(messageRepository.countUnreadConversations(userA.getId(), MessageChannel.MAIN)).thenReturn(2);
+        when(messageRepository.findUnreadConversations(eq(userA.getId()), eq(MessageChannel.MAIN), any()))
+                .thenReturn(List.of(connection, connection));
         assertThat(messageService.unreadConversationCount(userA.getId())).isEqualTo(2);
         verify(connectionRepository, never()).findAllByUser(any());
         verify(blockService, never()).hiddenFor(any());

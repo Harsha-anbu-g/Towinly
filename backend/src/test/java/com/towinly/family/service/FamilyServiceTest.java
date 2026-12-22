@@ -53,7 +53,8 @@ class FamilyServiceTest {
         familyService = new FamilyService(
                 familyLinkRepository, familyAlertRepository, userRepository, trustScoreService,
                 familyDelegationService, elderProfileRepository, helperProfileRepository,
-                keyholderService, blockService, new FamilyLookupRateLimiter());
+                keyholderService, blockService, new FamilyLookupRateLimiter(),
+                org.mockito.Mockito.mock(com.towinly.reunion.service.ReunionOrganiserAccess.class));
         elder = buildUser("margaret_elder", UserRole.ELDER);
         daughter = buildUser("sarah_daughter", UserRole.FAMILY);
     }
@@ -211,7 +212,7 @@ class FamilyServiceTest {
     @Test
     void dailyCap_isCheckedBeforeTheTargetIsResolved_soACappedCallerCannotEnumerate() {
         when(userRepository.findById(elder.getId())).thenReturn(Optional.of(elder));
-        when(familyLinkRepository.countByInitiatedByIdAndCreatedAtAfter(
+        when(familyLinkRepository.countByInitiatedByIdAndLastRequestedAtAfter(
                 eq(elder.getId()), any(LocalDateTime.class))).thenReturn(10L);
 
         assertThatThrownBy(() -> familyService.createRequest(elder.getId(), request("anybody", "family")))
@@ -330,7 +331,7 @@ class FamilyServiceTest {
         // The daily cap is the caller's own, evaluated before the target is resolved,
         // so no findByUsername stub is needed (the resolve is never reached).
         when(userRepository.findById(elder.getId())).thenReturn(Optional.of(elder));
-        when(familyLinkRepository.countByInitiatedByIdAndCreatedAtAfter(eq(elder.getId()), any(LocalDateTime.class)))
+        when(familyLinkRepository.countByInitiatedByIdAndLastRequestedAtAfter(eq(elder.getId()), any(LocalDateTime.class)))
                 .thenReturn(10L);
 
         assertThatThrownBy(() -> familyService.createRequest(elder.getId(), request("sarah_daughter", "family")))

@@ -36,6 +36,7 @@ class FamilyServiceAlertsTest {
     @Mock UserRepository userRepository;
     @Mock com.towinly.common.service.TrustScoreService trustScoreService;
 
+    @Mock com.towinly.reunion.service.ReunionOrganiserAccess organiserAccess;
     @InjectMocks FamilyService familyService;
 
     UUID callerId = UUID.randomUUID();

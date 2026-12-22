@@ -1,6 +1,7 @@
 package com.towinly.profile.service;
 
 import com.towinly.common.entity.User;
+import com.towinly.common.persistence.AfterCommit;
 import com.towinly.common.repository.UserRepository;
 import com.towinly.common.service.S3Service;
 import com.towinly.common.service.TrustScoreService;
@@ -8,12 +9,14 @@ import com.towinly.profile.dto.*;
 import com.towinly.profile.entity.*;
 import com.towinly.profile.repository.*;
 import com.towinly.common.service.CoarseLocation;
+import com.towinly.common.service.PhoneNumbers;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.towinly.common.enums.ConnectionStatus;
 import com.towinly.common.enums.ConnectionType;
 import com.towinly.common.enums.TrustLevel;
+import com.towinly.common.enums.UserRole;
 import com.towinly.block.service.BlockService;
 import java.math.BigDecimal;
 import java.util.UUID;
@@ -43,16 +46,16 @@ public class ProfileService {
 
     @Transactional
     public ProfileResponse createOrUpdateElderProfile(UUID userId, ElderProfileRequest request) {
+        oneSaveAtATime(userId);
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
         ElderProfile profile = elderProfileRepository.findByUserId(userId)
-                .orElse(ElderProfile.builder().user(user).build());
+                .orElseGet(() -> ElderProfile.builder().user(user).photoUrl(takeAccountPhoto(user)).build());
 
         profile.setName(request.getName());
         profile.setAge(request.getAge());
         profile.setBio(request.getBio());
-        profile.setPhotoUrl(request.getPhotoUrl());
         profile.setInterests(request.getInterests());
         profile.setLanguages(request.getLanguages());
         if (request.getLookingFor() != null) {
@@ -66,6 +69,12 @@ public class ProfileService {
             user.setDateOfBirth(request.getDateOfBirth());
             userRepository.save(user);
         }
+        if (user.getRole() == UserRole.FAMILY) {
+            helperProfileRepository.findByUserId(userId).ifPresent(other -> {
+                profile.setPhotoUrl(onePhoto(userId, profile.getPhotoUrl(), other.getPhotoUrl()));
+                helperProfileRepository.delete(other);
+            });
+        }
 
         elderProfileRepository.save(profile);
         embeddingIndex.refreshProfile(userId, EmbeddingText.forElder(profile));
@@ -75,26 +84,36 @@ public class ProfileService {
 
     @Transactional
     public ProfileResponse createOrUpdateHelperProfile(UUID userId, HelperProfileRequest request) {
+        oneSaveAtATime(userId);
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
         HelperProfile profile = helperProfileRepository.findByUserId(userId)
-                .orElse(HelperProfile.builder().user(user).build());
+                .orElseGet(() -> HelperProfile.builder().user(user).photoUrl(takeAccountPhoto(user)).build());
 
         profile.setName(request.getName());
         profile.setAge(request.getAge());
         profile.setBio(request.getBio());
-        profile.setPhotoUrl(request.getPhotoUrl());
         profile.setSkillsOffered(request.getSkillsOffered());
         profile.setLanguages(request.getLanguages());
-        profile.setAvailabilityDays(request.getAvailabilityDays());
-        profile.setAvailabilityTimes(request.getAvailabilityTimes());
+        if (request.getAvailabilityDays() != null) profile.setAvailabilityDays(request.getAvailabilityDays());
+        if (request.getAvailabilityTimes() != null) profile.setAvailabilityTimes(request.getAvailabilityTimes());
         profile.setHobbies(request.getHobbies());
         profile.setOccupation(request.getOccupation());
         profile.setGender(request.getGender());
         profile.setFacebookUrl(request.getFacebookUrl());
         profile.setInstagramUrl(request.getInstagramUrl());
-        profile.setDateOfBirth(request.getDateOfBirth());
+        if (request.getDateOfBirth() != null) {
+            profile.setDateOfBirth(request.getDateOfBirth());
+            user.setDateOfBirth(request.getDateOfBirth());
+            userRepository.save(user);
+        }
+        if (user.getRole() == UserRole.FAMILY) {
+            elderProfileRepository.findByUserId(userId).ifPresent(other -> {
+                profile.setPhotoUrl(onePhoto(userId, profile.getPhotoUrl(), other.getPhotoUrl()));
+                elderProfileRepository.delete(other);
+            });
+        }
 
         helperProfileRepository.save(profile);
         embeddingIndex.refreshProfile(userId, EmbeddingText.forHelper(profile));
@@ -103,56 +122,109 @@ public class ProfileService {
     }
 
     @Transactional
+    @org.springframework.cache.annotation.CacheEvict(cacheNames = {"discovery-elders", "discovery-helpers"}, allEntries = true)
     public void updateLocation(UUID userId, Double lat, Double lng, String cityHint) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
         // SEC-01: snap to the 0.02 degree cell before storing. The phone already
         // coarsens, but the website sends the raw browser fix and any other API
         // client could too, so the grid is enforced here where every caller meets
         // it. /discover answers a distance from a caller-chosen origin, so a
         // precise stored point is trilaterable to a doorstep; a grid vertex is
         // only ever recoverable as its own ~2.2 km cell.
-        user.setLocationLat(CoarseLocation.snap(lat));
-        user.setLocationLng(CoarseLocation.snapLng(lng));
-        if (lat != null && lng != null) {
-            // Prefer a reverse-geocoded name; fall back to the city the frontend
-            // resolved via forward geocode (cityHint) so the field is never blank.
-            String city = geocodingService.reverseGeocode(lat, lng);
-            if (city != null) user.setCity(city);
-            else if (cityHint != null && !cityHint.isBlank()) user.setCity(cityHint);
+        BigDecimal snappedLat = CoarseLocation.snap(lat);
+        BigDecimal snappedLng = CoarseLocation.snapLng(lng);
+        boolean hasPoint = snappedLat != null && snappedLng != null;
+        // Only the snapped point leaves for the geocoder: it is an outside service.
+        String city = hasPoint
+                ? geocodingService.reverseGeocode(snappedLat.doubleValue(), snappedLng.doubleValue())
+                : null;
+        if (city == null && cityHint != null && !cityHint.isBlank()) city = cityHint.trim();
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        if (hasPoint) {
+            user.setLocationLat(snappedLat);
+            user.setLocationLng(snappedLng);
         }
+        if (city != null) user.setCity(city);
         userRepository.save(user);
     }
 
     @Transactional
     public void updatePhotoUrl(UUID userId, String photoUrl) {
+        oneSaveAtATime(userId);
         ElderProfile elder = elderProfileRepository.findByUserId(userId).orElse(null);
+        HelperProfile helper = helperProfileRepository.findByUserId(userId).orElse(null);
         if (elder != null) {
+            deleteOldPhoto(userId, elder.getPhotoUrl());
             elder.setPhotoUrl(photoUrl);
             elderProfileRepository.save(elder);
-            return;
         }
-        HelperProfile helper = helperProfileRepository.findByUserId(userId).orElse(null);
         if (helper != null) {
+            deleteOldPhoto(userId, helper.getPhotoUrl());
             helper.setPhotoUrl(photoUrl);
             helperProfileRepository.save(helper);
         }
+        if (elder != null || helper != null) return;
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        deleteOldPhoto(userId, user.getPhotoUrl());
+        user.setPhotoUrl(photoUrl);
+        userRepository.save(user);
+    }
+
+    /** A save writes every field back, so a photo that arrived meanwhile would be put back to the old one. */
+    private void oneSaveAtATime(UUID userId) {
+        connectionRepository.lockUntilCommit(com.towinly.common.persistence.AdvisoryLocking.key("profile", userId));
+    }
+
+    private void deleteOldPhoto(UUID userId, String oldUrl) {
+        if (oldUrl != null) AfterCommit.run(() -> s3Service.deleteFile(userId, oldUrl));
+    }
+
+    /**
+     * A family member has one profile, but the website and the phone app have saved it
+     * in different places. The place saved last is kept, and the photo comes along.
+     */
+    private String onePhoto(UUID userId, String kept, String other) {
+        if (kept == null) return other;
+        if (!kept.equals(other)) deleteOldPhoto(userId, other);
+        return kept;
+    }
+
+    private static String takeAccountPhoto(User user) {
+        String photoUrl = user.getPhotoUrl();
+        user.setPhotoUrl(null);
+        return photoUrl;
     }
 
     @Transactional
     public ProfileResponse updatePhone(UUID userId, String phone) {
-        User user = userRepository.findById(userId)
+        User user = userRepository.findByIdForUpdate(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
         if (phone.equals(user.getPhone())) {
             return buildProfileResponse(user, null, null);
         }
+        String number = PhoneNumbers.toSave(phone, user)
+                .orElseThrow(() -> new IllegalArgumentException("Please check the phone number."));
+        if (number.equals(user.getPhone())) {
+            return buildProfileResponse(user, null, null);
+        }
         phoneChangeRateLimiter.check(userId);
-        user.setPhone(phone);
+        if (userRepository.someoneElseHasPhone(PhoneNumbers.storedForms(number), userId)) {
+            throw new IllegalArgumentException("This phone number is already registered.");
+        }
+        user.setPhone(number);
         user.setPhoneVerified(false);
         user.setPhoneOtp(null);
+        user.setPhoneOtpFor(null);
         user.setPhoneOtpExpiresAt(null);
         userRepository.save(user);
         return buildProfileResponse(user, null, null);
+    }
+
+    /** The calendar day it is where this member lives. */
+    public java.time.LocalDate todayFor(UUID userId) {
+        return com.towinly.common.service.MemberDay.today(userRepository.findById(userId).orElse(null));
     }
 
     /** The owner reading their own profile (GET /profile/me). */
@@ -252,6 +324,7 @@ public class ProfileService {
                 .email(isSelf ? user.getEmail() : null)
                 // Default name from the linked Google account; overridden below once a profile exists
                 .name(user.getFullName())
+                .photoUrl(s3Service.presignedUrl(user.getPhotoUrl()))
                 .authProvider(isSelf ? user.getAuthProvider() : null)
                 .hasPassword(isSelf && user.getPasswordHash() != null)
                 .role(user.getRole().name())

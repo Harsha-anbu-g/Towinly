@@ -6,6 +6,6 @@ import lombok.Data;
 
 @Data
 public class ForgotPasswordRequest {
-    @NotBlank @Email
+    @NotBlank @Email(message = "Enter a valid email address")
     private String email;
 }

@@ -40,7 +40,7 @@ class AuthServiceVerifyEmailTest {
     void verifyEmail_createsUserAndDeletesPending() {
         PendingRegistration p = pending("abc", LocalDateTime.now().plusHours(1));
         when(pendingRepository.findByToken("abc")).thenReturn(Optional.of(p));
-        when(userRepository.existsByEmail("alice@example.com")).thenReturn(false);
+        when(userRepository.existsByEmailIgnoreCase("alice@example.com")).thenReturn(false);
         when(userRepository.existsByUsername("alice")).thenReturn(false);
         when(userRepository.save(any(User.class))).thenAnswer(i -> {
             User u = i.getArgument(0);
@@ -66,7 +66,7 @@ class AuthServiceVerifyEmailTest {
         // walk the same person into the same wall.
         PendingRegistration p = pending("tok", LocalDateTime.now().plusHours(1));
         when(pendingRepository.findByToken("tok")).thenReturn(Optional.of(p));
-        when(userRepository.existsByEmail("alice@example.com")).thenReturn(false);
+        when(userRepository.existsByEmailIgnoreCase("alice@example.com")).thenReturn(false);
         when(userRepository.existsByUsername("alice")).thenReturn(true);
 
         assertThatThrownBy(() -> authService.verifyEmail("tok"))

@@ -1,5 +1,6 @@
 package com.towinly.embedding;
 
+import com.towinly.assistant.guard.PiiGuard;
 import com.towinly.need.entity.Need;
 import com.towinly.profile.entity.ElderProfile;
 import com.towinly.profile.entity.HelperProfile;
@@ -11,9 +12,12 @@ import java.util.Locale;
 /**
  * The words that get embedded for a person or a request: one short paragraph,
  * same shape every time, so two profiles that say the same thing land near each
- * other. Location is left out on purpose; distance is ranked separately.
+ * other. Location is left out on purpose; distance is ranked separately. Phone
+ * numbers and email addresses are taken out, because the text goes to OpenAI.
  */
 public final class EmbeddingText {
+
+    private static final int MAX_CHARS = 4000;
 
     private EmbeddingText() {}
 
@@ -24,7 +28,7 @@ public final class EmbeddingText {
         add(parts, "Interests", join(p.getInterests()));
         add(parts, "Languages", join(p.getLanguages()));
         add(parts, "Occupation", p.getOccupation());
-        return String.join(" ", parts);
+        return ready(parts);
     }
 
     public static String forHelper(HelperProfile p) {
@@ -35,7 +39,7 @@ public final class EmbeddingText {
         add(parts, "Hobbies", join(p.getHobbies()));
         add(parts, "Languages", join(p.getLanguages()));
         add(parts, "Occupation", p.getOccupation());
-        return String.join(" ", parts);
+        return ready(parts);
     }
 
     public static String forNeed(Need n) {
@@ -43,7 +47,12 @@ public final class EmbeddingText {
         parts.add("Help request: " + clean(n.getTitle()) + ".");
         if (!clean(n.getDescription()).isEmpty()) parts.add(sentence(n.getDescription()));
         if (n.getCategory() != null) parts.add("Category: " + n.getCategory().name().toLowerCase(Locale.ROOT) + ".");
-        return String.join(" ", parts);
+        return ready(parts);
+    }
+
+    private static String ready(List<String> parts) {
+        String text = String.join(" ", parts);
+        return PiiGuard.redact(text.length() > MAX_CHARS ? text.substring(0, MAX_CHARS) : text);
     }
 
     private static void add(List<String> parts, String label, String value) {

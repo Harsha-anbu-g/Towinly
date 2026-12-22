@@ -9,12 +9,15 @@ import com.towinly.common.entity.PendingRegistration;
 import com.towinly.common.entity.User;
 import com.towinly.common.enums.UserRole;
 import com.towinly.common.enums.VerificationStatus;
+import com.towinly.common.persistence.AfterCommit;
 import com.towinly.common.repository.PendingRegistrationRepository;
 import com.towinly.common.repository.UserRepository;
+import com.towinly.common.seed.DemoDataSeeder;
 import com.towinly.common.service.EmailService;
 import com.towinly.common.service.PostHogService;
 import com.towinly.common.service.S3Service;
 import com.towinly.common.service.TrustScoreService;
+import com.towinly.common.service.UserIdentifierResolver;
 import com.towinly.emergency.service.SosService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -25,7 +28,9 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
@@ -89,11 +94,12 @@ public class AuthService {
         if (userRepository.existsByUsername(request.getUsername())) {
             throw new IllegalArgumentException("Username already taken");
         }
+        String email = plainEmail(request.getEmail());
         // The password is judged BEFORE the address is looked at, on purpose: if the
         // duplicate-email return came first, a deliberately weak password would draw
         // no complaint for a member and "too weak" for a stranger, which is the same
         // oracle by another door.
-        passwordPolicy.validate(request.getPassword(), request.getUsername(), request.getEmail());
+        passwordPolicy.validate(request.getPassword(), request.getUsername(), email);
 
         // Hashed on every path, including the duplicate one below. Bcrypt is by far the
         // slowest thing register does, so skipping it for a known address would let a
@@ -106,22 +112,22 @@ public class AuthService {
         // written and no mail is sent, so no second account exists and the owner of
         // the address is not troubled by a stranger's attempt. login and
         // forgotPassword above already work this way; this path was the outlier.
-        if (userRepository.existsByEmail(request.getEmail())) {
+        if (userRepository.existsByEmailIgnoreCase(email)) {
             // The caller is told nothing, but the address's real owner is: a person
             // who simply forgot they had an account would otherwise wait forever for
             // a verification mail that is never coming, with no way to find out why.
             // The note goes only to the address that already exists, so it tells a
             // stranger nothing, and it carries the way back in.
-            emailService.sendAlreadyRegisteredEmail(request.getEmail(), verifyBaseUrl + "/login");
+            emailService.sendAlreadyRegisteredEmail(email, verifyBaseUrl + "/login");
             return;
         }
         // Replace any earlier unverified attempt for this email so re-registering just refreshes the link.
-        pendingRepository.deleteByEmail(request.getEmail());
+        pendingRepository.deleteByEmail(email);
 
         String verificationToken = newVerificationToken();
         PendingRegistration pending = PendingRegistration.builder()
                 .username(request.getUsername())
-                .email(request.getEmail())
+                .email(email)
                 .passwordHash(passwordHash)
                 .role(request.getRole().name())
                 .dateOfBirth(request.getDateOfBirth())
@@ -130,9 +136,9 @@ public class AuthService {
                 .build();
         pendingRepository.save(pending);
 
-        emailService.sendVerificationEmail(request.getEmail(),
+        emailService.sendVerificationEmail(email,
                 verifyBaseUrl + "/verify-email?token=" + verificationToken);
-        postHogService.capture("pending:" + request.getEmail(), "user_signup_started",
+        postHogService.capture("pending:" + UUID.randomUUID(), "user_signup_started",
                 Map.of("role", request.getRole().name()));
     }
 
@@ -161,14 +167,18 @@ public class AuthService {
 
         if (credentialsOk) {
             loginRateLimiter.reset(key);
-            String token = jwtUtil.generateToken(user.getId().toString(), user.getEmail(),
-                    user.getRole().name(), user.getTokenVersion());
-            return new AuthResponse(token, user.getRole().name(), user.getId().toString());
+            return newSession(user);
         }
 
         loginRateLimiter.checkNotLocked(key);
         loginRateLimiter.recordFailure(key);
         throw new IllegalArgumentException("Invalid credentials");
+    }
+
+    private AuthResponse newSession(User user) {
+        String token = jwtUtil.generateToken(user.getId().toString(), user.getEmail(),
+                user.getRole().name(), user.getTokenVersion());
+        return new AuthResponse(token, user.getRole().name(), user.getId().toString());
     }
 
     /** The login limiter key for an identifier that matches no account. */
@@ -186,7 +196,7 @@ public class AuthService {
             throw new IllegalArgumentException("This verification link has expired. Please sign up again.");
         }
         // Re-check uniqueness at creation time — someone may have taken it since signup.
-        if (userRepository.existsByEmail(pending.getEmail())) {
+        if (userRepository.existsByEmailIgnoreCase(pending.getEmail())) {
             pendingRepository.delete(pending);
             throw new IllegalArgumentException("Email already registered");
         }
@@ -217,13 +227,17 @@ public class AuthService {
     /** Re-send the pending verification link. Anti-enumeration: no-op if no pending signup exists. */
     @Transactional
     public void resendVerification(String email) {
-        pendingRepository.findFirstByEmailOrderByCreatedAtDesc(email).ifPresent(pending -> {
+        pendingRepository.findFirstByEmailIgnoreCaseOrderByCreatedAtDesc(plainEmail(email)).ifPresent(pending -> {
             pending.setToken(newVerificationToken());
             pending.setExpiresAt(LocalDateTime.now().plusHours(24));
             pendingRepository.save(pending);
-            emailService.sendVerificationEmail(email,
+            emailService.sendVerificationEmail(pending.getEmail(),
                     verifyBaseUrl + "/verify-email?token=" + pending.getToken());
         });
+    }
+
+    private static String plainEmail(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
     }
 
     private String newVerificationToken() {
@@ -234,12 +248,12 @@ public class AuthService {
     /** Email a password-reset link. Anti-enumeration: always returns normally. */
     @Transactional
     public void forgotPassword(String email) {
-        userRepository.findByEmail(email).ifPresent(user -> {
+        UserIdentifierResolver.byEmail(userRepository, email).ifPresent(user -> {
             String token = newVerificationToken();
             user.setPasswordResetToken(token);
             user.setPasswordResetExpiresAt(LocalDateTime.now().plusHours(1));
             userRepository.save(user);
-            emailService.sendPasswordResetEmail(email, verifyBaseUrl + "/reset-password?token=" + token);
+            emailService.sendPasswordResetEmail(user.getEmail(), verifyBaseUrl + "/reset-password?token=" + token);
         });
     }
 
@@ -265,8 +279,9 @@ public class AuthService {
         loginRateLimiter.reset("u:" + user.getId());
     }
 
+    /** Ends every log-in this person has, and returns a new one for the device they are using. */
     @Transactional
-    public void changePassword(UUID userId, ChangePasswordRequest request) {
+    public AuthResponse changePassword(UUID userId, ChangePasswordRequest request) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
@@ -289,6 +304,7 @@ public class AuthService {
         // event, and treating the "safe" one as exempt would be the hole worth walking through.
         user.setCredentialChangedAt(LocalDateTime.now());
         userRepository.save(user);
+        return newSession(user);
     }
 
     /**
@@ -319,11 +335,12 @@ public class AuthService {
 
     @Transactional
     public VerifyIdResponse verifyId(UUID userId, MultipartFile file) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
-
         String url = s3Service.uploadDocument(userId, file);
+        User user = userRepository.findByIdForUpdate(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        String previous = user.getIdDocumentUrl();
         user.setIdDocumentUrl(url);
+        if (previous != null) AfterCommit.run(() -> s3Service.deleteFile(userId, previous));
         user.setVerificationStatus(VerificationStatus.PENDING);
         userRepository.save(user);
 
@@ -335,31 +352,45 @@ public class AuthService {
 
     @Transactional
     public void requestPhoneOtp(UUID userId) {
+        User user = userRepository.findByIdForUpdate(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        if (user.getPhone() == null || user.getPhone().isBlank()) {
+            throw new IllegalArgumentException("Please add your phone number first.");
+        }
+        if (user.getEmail() != null && DemoDataSeeder.DEMO_EMAILS.contains(user.getEmail())) {
+            throw new IllegalStateException("The demo accounts can't get text messages.");
+        }
         // Each send fires a paid SMS — rate-limit per user to prevent spam/abuse.
         otpRateLimiter.check(userId);
 
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
-
         String otp = String.format("%06d", SECURE_RANDOM.nextInt(1_000_000));
+        String number = user.getPhone();
         user.setPhoneOtp(otp);
+        user.setPhoneOtpFor(number);
         user.setPhoneOtpExpiresAt(LocalDateTime.now().plusMinutes(10));
         userRepository.save(user);
 
-        sosService.sendSmsPublic(user.getPhone(), "Your Towinly verification code is: " + otp);
+        AfterCommit.run(() -> sosService.sendSmsPublic(number, "Your Towinly verification code is: " + otp));
     }
 
-    @Transactional
+    // A wrong code throws, and the count of wrong codes has to survive that.
+    @Transactional(noRollbackFor = IllegalArgumentException.class)
     public void confirmPhoneOtp(UUID userId, String otp) {
-        User user = userRepository.findById(userId)
+        User user = userRepository.findByIdForUpdate(userId)
                 .orElseThrow(() -> new IllegalArgumentException("Invalid request."));
 
         if (user.getPhoneOtpLockedAt() != null &&
                 user.getPhoneOtpLockedAt().plusMinutes(LOCKOUT_MINUTES).isAfter(LocalDateTime.now())) {
             throw new IllegalArgumentException("Too many attempts. Try again in 15 minutes.");
         }
+        if (user.getPhoneOtpLockedAt() != null) {
+            user.setPhoneOtpLockedAt(null);
+            user.setPhoneOtpAttempts(0);
+        }
 
-        if (user.getPhoneOtpExpiresAt() == null ||
+        boolean sentToAnotherNumber = user.getPhoneOtp() != null
+                && !Objects.equals(user.getPhoneOtpFor(), user.getPhone());
+        if (sentToAnotherNumber || user.getPhoneOtpExpiresAt() == null ||
                 user.getPhoneOtpExpiresAt().isBefore(LocalDateTime.now())) {
             throw new IllegalArgumentException("Verification code has expired. Request a new one.");
         }
@@ -377,6 +408,7 @@ public class AuthService {
 
         user.setPhoneVerified(true);
         user.setPhoneOtp(null);
+        user.setPhoneOtpFor(null);
         user.setPhoneOtpExpiresAt(null);
         user.setPhoneOtpAttempts(0);
         user.setPhoneOtpLockedAt(null);

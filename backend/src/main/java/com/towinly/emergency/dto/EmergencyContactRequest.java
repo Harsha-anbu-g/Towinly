@@ -1,15 +1,17 @@
 package com.towinly.emergency.dto;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.Min;
 import lombok.Data;
 
 @Data
 public class EmergencyContactRequest {
-    @NotBlank
+    @NotBlank @Size(max = 100, message = "That name is too long.")
     private String name;
     @NotBlank
     private String phone;
+    @Size(max = 100, message = "That relationship is too long.")
     private String relationship;
     @Min(1)
     private int inactivityDays = 5;

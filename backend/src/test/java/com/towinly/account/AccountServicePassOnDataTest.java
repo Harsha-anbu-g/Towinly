@@ -106,6 +106,9 @@ class AccountServicePassOnDataTest {
     @Mock S3Service s3Service;
 
     @Mock PushTokenRepository pushTokenRepository;
+    @Mock com.towinly.reunion.service.ReunionOrganiserAccess organiserAccess;
+    @Mock com.towinly.common.service.TrustScoreService trustScoreService;
+    @Mock jakarta.persistence.EntityManager entityManager;
     @InjectMocks AccountService accountService;
 
     UUID margaretId = UUID.randomUUID();

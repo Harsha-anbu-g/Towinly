@@ -50,7 +50,7 @@ class AuthServiceFamilyRegistrationTest {
     void register_acceptsFamilyRole() {
         // No existsByUsername stub: signup deliberately stopped asking that question
         // (SEC-08), so stubbing it here would be stubbing a call that never happens.
-        when(userRepository.existsByEmail("sarah@example.com")).thenReturn(false);
+        when(userRepository.existsByEmailIgnoreCase("sarah@example.com")).thenReturn(false);
         when(passwordEncoder.encode("longenoughpw")).thenReturn("hashed");
 
         authService.register(request(UserRole.FAMILY));
@@ -77,7 +77,7 @@ class AuthServiceFamilyRegistrationTest {
                 .token("tok").expiresAt(LocalDateTime.now().plusHours(1))
                 .build();
         when(pendingRepository.findByToken("tok")).thenReturn(Optional.of(pending));
-        when(userRepository.existsByEmail("sarah@example.com")).thenReturn(false);
+        when(userRepository.existsByEmailIgnoreCase("sarah@example.com")).thenReturn(false);
         when(userRepository.existsByUsername("sarah_daughter")).thenReturn(false);
         when(userRepository.save(any(User.class))).thenAnswer(i -> {
             User u = i.getArgument(0);

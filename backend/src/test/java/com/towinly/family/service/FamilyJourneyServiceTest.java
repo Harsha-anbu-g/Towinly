@@ -234,7 +234,7 @@ class FamilyJourneyServiceTest {
                 .thenReturn(List.of());
         when(needRepository.findByElderIdAndStatusOrderByCreatedAtDesc(elder.getId(), NeedStatus.OPEN)).thenReturn(List.of());
         when(streakRepository.findByUserId(elder.getId())).thenReturn(Optional.of(
-                UserStreak.builder().userId(elder.getId()).lastCheckinDate(LocalDate.now()).build()));
+                UserStreak.builder().userId(elder.getId()).lastCheckinDate(LocalDate.now(java.time.ZoneOffset.UTC)).build()));
 
         assertThat(service.getJourney(familyUser.getId())
                 .getElders().get(0).isCheckedInToday()).isTrue();
@@ -248,7 +248,7 @@ class FamilyJourneyServiceTest {
         when(needRepository.findByElderIdAndStatusOrderByCreatedAtDesc(elder.getId(), NeedStatus.OPEN)).thenReturn(List.of());
         when(streakRepository.findByUserId(elder.getId())).thenReturn(Optional.of(
                 UserStreak.builder().userId(elder.getId())
-                        .lastCheckinDate(LocalDate.now().minusDays(1)).build()));
+                        .lastCheckinDate(LocalDate.now(java.time.ZoneOffset.UTC).minusDays(1)).build()));
 
         assertThat(service.getJourney(familyUser.getId())
                 .getElders().get(0).isCheckedInToday()).isFalse();
@@ -334,5 +334,20 @@ class FamilyJourneyServiceTest {
 
         assertThat(service.getJourney(familyUser.getId()).getElders()).isEmpty();
         verify(connectionRepository, never()).findByUserAndStatus(any(), any());
+    }
+
+    @Test
+    void aCheckInCountsForTheElderDayWhereTheyLive() {
+        linkActive(elder);
+        elder.setLocationLng(new java.math.BigDecimal("-79.38"));
+        LocalDate theirs = java.time.OffsetDateTime.now(java.time.ZoneOffset.ofHours(-5)).toLocalDate();
+        when(connectionRepository.findByUserAndStatus(elder.getId(), ConnectionStatus.ACTIVE)).thenReturn(List.of());
+        when(needRepository.findByElderIdAndStatusOrderByCreatedAtDesc(elder.getId(), NeedStatus.OPEN)).thenReturn(List.of());
+
+        for (int daysAgo : new int[]{0, 1}) {
+            when(streakRepository.findByUserId(elder.getId())).thenReturn(Optional.of(
+                    UserStreak.builder().userId(elder.getId()).lastCheckinDate(theirs.minusDays(daysAgo)).build()));
+            assertThat(service.getJourney(familyUser.getId()).getElders().get(0).isCheckedInToday()).isEqualTo(daysAgo == 0);
+        }
     }
 }

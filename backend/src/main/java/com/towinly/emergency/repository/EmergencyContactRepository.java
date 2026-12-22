@@ -14,6 +14,11 @@ public interface EmergencyContactRepository extends JpaRepository<EmergencyConta
     long countByElderId(UUID elderId);
 
     @Modifying
+    @org.springframework.transaction.annotation.Transactional
+    @Query("UPDATE EmergencyContact e SET e.inactivityAlertedAt = :now WHERE e.id = :id")
+    int markInactivityAlerted(@Param("id") UUID id, @Param("now") java.time.LocalDateTime now);
+
+    @Modifying
     @Query("DELETE FROM EmergencyContact e WHERE e.elder.id = :elderId")
     void deleteByElderId(@Param("elderId") UUID elderId);
 }

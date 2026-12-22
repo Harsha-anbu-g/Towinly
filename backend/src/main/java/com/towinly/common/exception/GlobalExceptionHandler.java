@@ -17,6 +17,7 @@ import java.util.stream.Collectors;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    private static final String UNREADABLE = "We couldn't read that request. Please check the values and try again.";
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     private static final Map<String, String> SAFE_MESSAGES;
@@ -34,6 +35,7 @@ public class GlobalExceptionHandler {
         SAFE_MESSAGES.put("Verification code has expired.",               "Verification code has expired. Request a new one.");
         SAFE_MESSAGES.put("Invalid credentials",                          "Invalid credentials.");
         SAFE_MESSAGES.put("Email already registered",                     "Email already registered.");
+        SAFE_MESSAGES.put("Please check the phone number.",               "Please check the phone number. Add the country code, like +1 514 555 0123.");
         SAFE_MESSAGES.put("Phone already registered",                     "Phone already registered.");
         SAFE_MESSAGES.put("Guest role must be",                           "Invalid request.");
         // OAuth-specific messages
@@ -41,7 +43,7 @@ public class GlobalExceptionHandler {
         SAFE_MESSAGES.put("Invalid onboarding session.",                  "Your session expired. Please sign in with Google again.");
         SAFE_MESSAGES.put("Username already taken.",                      "Username already taken. Please choose another.");
         SAFE_MESSAGES.put("This phone number is already registered.",     "This phone number is already registered.");
-        SAFE_MESSAGES.put("Role must be ELDER or HELPER",                 "Please select a valid role (Elder or Helper).");
+        SAFE_MESSAGES.put("Role must be ELDER, HELPER",                   "Please choose Elder, Helper or Family.");
         SAFE_MESSAGES.put("Username must be",                             "Username must be 3-20 characters: lowercase letters, numbers, underscores only.");
         SAFE_MESSAGES.put("Username already",                             "Username already taken. Please choose another.");
         // Change-password flow
@@ -55,14 +57,46 @@ public class GlobalExceptionHandler {
         SAFE_MESSAGES.put("A connection already exists",                  "You already have a pending or active connection with this person.");
         SAFE_MESSAGES.put("Cannot send a connection request to yourself", "You can't send a friend request to yourself.");
         SAFE_MESSAGES.put("Daily connection request limit reached",       "You've sent too many friend requests today. Try again tomorrow.");
-        SAFE_MESSAGES.put("HELPER connection limit reached",              "This helper has reached their connection limit.");
-        SAFE_MESSAGES.put("ELDER connection limit reached",               "You've reached your connection limit. End an existing connection first.");
-        SAFE_MESSAGES.put("BOTH connection limit reached",                "You've reached your connection limit. End an existing connection first.");
+        SAFE_MESSAGES.put("You asked this person recently. You can ask again in a few days.", "You asked this person recently. You can ask again in a few days.");
+        SAFE_MESSAGES.put("You have reached your limit of friendships. End one first.", "You have reached your limit of friendships. End one first.");
+        SAFE_MESSAGES.put("This person has reached their limit of friendships.", "This person has reached their limit of friendships.");
+        SAFE_MESSAGES.put("Only active connections can be shared with family", "You can only change this while the friendship is active.");
+        SAFE_MESSAGES.put("Location required for discovery", "Please set your location first.");
         SAFE_MESSAGES.put("You are not part of this connection",          "You are not part of this connection.");
         SAFE_MESSAGES.put("Initiator cannot respond",                     "You can't respond to your own request.");
         SAFE_MESSAGES.put("Connection is not pending",                    "This request is no longer pending.");
         SAFE_MESSAGES.put("Only active connections can be ended",         "Only active connections can be ended.");
         SAFE_MESSAGES.put("Friends don't have trust steps",               "Friends don't have trust steps. You can just chat.");
+        // Help requests
+        SAFE_MESSAGES.put("Only the elder who posted this need", "Only the person who asked for help can do this.");
+        SAFE_MESSAGES.put("Only the posting elder", "Only the person who asked for help can do this.");
+        SAFE_MESSAGES.put("You can't pick yourself to help", "You can't pick yourself to help. Choosing who comes to help is theirs to decide.");
+        SAFE_MESSAGES.put("You look after this request for them", "You look after this request for them, so you can't also answer it yourself.");
+        SAFE_MESSAGES.put("Need is not open", "This request is no longer open.");
+        SAFE_MESSAGES.put("Cannot withdraw from a need that is no longer open", "This request is no longer open.");
+        SAFE_MESSAGES.put("You have already applied to this need", "You have already offered to help with this request.");
+        SAFE_MESSAGES.put("Cannot cancel a completed need", "This request is already finished.");
+        SAFE_MESSAGES.put("Can only withdraw a pending application", "This offer has already been answered.");
+        SAFE_MESSAGES.put("Need must be assigned before it can be completed", "Choose a helper before you mark this as done.");
+        // Reunions
+        SAFE_MESSAGES.put("At least one guest needs to be coming before the plan.", "At least one guest needs to be coming before the plan.");
+        SAFE_MESSAGES.put("The plan needs a day and a place first.", "The plan needs a day and a place first.");
+        SAFE_MESSAGES.put("This reunion cannot move on from here.", "This reunion cannot move on from here.");
+        SAFE_MESSAGES.put("Only a guest who said they are coming can be checked in.", "Only a guest who said they are coming can be checked in.");
+        SAFE_MESSAGES.put("This guest was not checked in on the day.", "This guest was not checked in on the day.");
+        SAFE_MESSAGES.put("Every guest who came needs to be home first.", "Every guest who came needs to be home first.");
+        SAFE_MESSAGES.put("A reunion can be closed once everyone is on the way home.", "A reunion can be closed once everyone is on the way home.");
+        SAFE_MESSAGES.put("This reunion is already over.", "This reunion is already over.");
+        SAFE_MESSAGES.put("An organiser can only step down before the day.", "An organiser can only step down before the day.");
+        SAFE_MESSAGES.put("This reunion has already moved on. Please open it again.", "This reunion has already moved on. Please open it again.");
+        SAFE_MESSAGES.put("A reunion note cannot ask for money or name a bank, card or payment app. Leave money out and try again.", "A reunion note cannot ask for money or name a bank, card or payment app. Leave money out and try again.");
+        // Safety and the team page
+        SAFE_MESSAGES.put("You cannot report yourself", "You can't report yourself.");
+        SAFE_MESSAGES.put("You cannot block yourself", "You can't block yourself.");
+        SAFE_MESSAGES.put("We couldn't find that writing", "We couldn't find that. It may have been removed.");
+        SAFE_MESSAGES.put("Cannot suspend an admin account", "You can't suspend an admin account.");
+        SAFE_MESSAGES.put("Cannot delete your own admin account", "You can't delete your own admin account.");
+        SAFE_MESSAGES.put("Cannot delete another admin account", "You can't delete another admin account.");
         // Emergency contacts
         SAFE_MESSAGES.put("That number is already one of your emergency contacts",
                 "That number is already one of your emergency contacts.");
@@ -135,8 +169,20 @@ public class GlobalExceptionHandler {
         // What I pass on — opening one thing in the Sealed box.
         SAFE_MESSAGES.put("That password was not right",
                 "That password was not right. Please try again.");
+        // Phone and pictures
+        SAFE_MESSAGES.put("Please add your phone number first", "Please add your phone number first.");
+        SAFE_MESSAGES.put("That picture could not be read",
+                "That picture could not be read. Please try a JPG or PNG photo.");
+        SAFE_MESSAGES.put("File type not allowed", "That kind of file is not allowed. Please try a JPG or PNG photo.");
+        SAFE_MESSAGES.put("File must have an extension",
+                "That kind of file is not allowed. Please try a JPG or PNG photo.");
         // Trust flow
+        SAFE_MESSAGES.put("Already at maximum trust level", "You are fully trusted friends. There are no more steps.");
         SAFE_MESSAGES.put("Only the elder can start the next step",       "Only the elder can start the next step. You can accept it once they do.");
+        SAFE_MESSAGES.put("You have already confirmed the current trust level", "You have already confirmed this step. Now it is their turn.");
+        SAFE_MESSAGES.put("Connection is not paused", "This friendship is not paused.");
+        SAFE_MESSAGES.put("Connection is not active", "This friendship is paused or has ended.");
+        SAFE_MESSAGES.put("Only the person who started this connection", "Only the person who started this friendship can begin the next step. You can accept it once they do.");
         // Review flow
         SAFE_MESSAGES.put("You cannot review yourself",                   "You can't review yourself.");
         SAFE_MESSAGES.put("You have already reviewed this service",       "You've already reviewed this.");
@@ -227,10 +273,17 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleValidation(MethodArgumentNotValidException ex) {
         String message = ex.getBindingResult().getFieldErrors().stream()
-                .map(FieldError::getDefaultMessage)
-                .collect(Collectors.joining(", "));
+                .map(e -> e.isBindingFailure() ? UNREADABLE : e.getDefaultMessage())
+                .distinct()
+                .collect(Collectors.collectingAndThen(Collectors.toList(), GlobalExceptionHandler::asSentences));
         return ResponseEntity.badRequest()
                 .body(new ErrorResponse(message, 400, LocalDateTime.now()));
+    }
+
+    /** One problem reads as it was written. Several become one sentence each. */
+    private static String asSentences(java.util.List<String> problems) {
+        if (problems.size() == 1) return problems.get(0);
+        return problems.stream().map(p -> p.endsWith(".") ? p : p + ".").collect(Collectors.joining(" "));
     }
 
     @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
@@ -245,6 +298,50 @@ public class GlobalExceptionHandler {
                         400, LocalDateTime.now()));
     }
 
+    @ExceptionHandler({
+            org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class,
+            org.springframework.web.bind.MissingServletRequestParameterException.class,
+            org.springframework.web.multipart.support.MissingServletRequestPartException.class,
+            org.springframework.web.multipart.MultipartException.class,
+            org.springframework.data.mapping.PropertyReferenceException.class})
+    public ResponseEntity<ErrorResponse> handleUnreadableValue(Exception ex) {
+        return refuse(ex, 400, UNREADABLE);
+    }
+
+    @ExceptionHandler(org.springframework.dao.InvalidDataAccessApiUsageException.class)
+    public ResponseEntity<ErrorResponse> handleImpossiblePage(org.springframework.dao.InvalidDataAccessApiUsageException ex,
+            jakarta.servlet.http.HttpServletRequest request) {
+        // Only a sort the caller typed can make one of our own queries unreadable.
+        boolean badPageOrSort = String.valueOf(ex.getMessage()).contains("offset exceeds")
+                || request.getParameter("sort") != null;
+        return badPageOrSort ? refuse(ex, 400, UNREADABLE) : handleRuntime(ex);
+    }
+
+    @ExceptionHandler(org.springframework.web.servlet.resource.NoResourceFoundException.class)
+    public ResponseEntity<ErrorResponse> handleNoSuchPage(Exception ex) {
+        return refuse(ex, 404, "We couldn't find that. It may have been removed.");
+    }
+
+    @ExceptionHandler(org.springframework.web.HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ErrorResponse> handleWrongMethod(Exception ex) {
+        return refuse(ex, 405, "That action isn't available here.");
+    }
+
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErrorResponse> handleTooBig(Exception ex) {
+        return refuse(ex, 413, "That file is too big. Please choose a smaller one.");
+    }
+
+    @ExceptionHandler(org.springframework.web.HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<ErrorResponse> handleWrongFormat(Exception ex) {
+        return refuse(ex, 415, UNREADABLE);
+    }
+
+    private static ResponseEntity<ErrorResponse> refuse(Exception ex, int status, String message) {
+        log.warn("{}: {}", ex.getClass().getSimpleName(), ex.getMessage());
+        return ResponseEntity.status(status).body(new ErrorResponse(message, status, LocalDateTime.now()));
+    }
+
     @ExceptionHandler(IllegalStateException.class)
     public ResponseEntity<ErrorResponse> handleIllegalState(IllegalStateException ex) {
         // Business-rule / authorization-state guards (e.g. "Not a participant",
@@ -257,6 +354,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
     public ResponseEntity<ErrorResponse> handleDataIntegrity(org.springframework.dao.DataIntegrityViolationException ex) {
+        log.warn("DataIntegrityViolationException: {}", ex.getMostSpecificCause().getMessage());
         String msg = duplicateMessage(ex.getMessage());
         return ResponseEntity.badRequest()
                 .body(new ErrorResponse(msg, 400, LocalDateTime.now()));
@@ -280,7 +378,10 @@ public class GlobalExceptionHandler {
             for (java.util.Map.Entry<String, String> e : DUPLICATE_MESSAGES.entrySet()) {
                 if (detail.contains(e.getKey())) return e.getValue();
             }
-            if (detail.contains("phone")) return "That phone number is already in use by another account.";
+            if (detail.contains("users_phone_key")) return "That phone number is already in use by another account.";
+            if (detail.contains("not-null constraint")) return "Something is missing. Please fill in every box and try again.";
+            if (detail.contains("value too long")) return "That text is too long. Please make it shorter.";
+            if (!detail.contains("duplicate key")) return "We couldn't save that. Please check it and try again.";
         }
         return "A duplicate value already exists.";
     }

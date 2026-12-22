@@ -36,6 +36,13 @@ public class OneTimeCodeStore {
         return Optional.of(entry.payload());
     }
 
+    /** Reads a code without using it up, so a mistake in the form can be corrected and sent again. */
+    public Optional<String> peek(String code) {
+        Entry entry = code == null ? null : store.get(code);
+        if (entry == null || entry.expiresAt().isBefore(Instant.now())) return Optional.empty();
+        return Optional.of(entry.payload());
+    }
+
     private String generateCode() {
         byte[] bytes = new byte[16];
         RANDOM.nextBytes(bytes);

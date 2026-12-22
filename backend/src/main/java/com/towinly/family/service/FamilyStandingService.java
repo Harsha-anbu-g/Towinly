@@ -214,7 +214,7 @@ public class FamilyStandingService {
         // A terminal row (declined/ended) falls through and is reopened as the
         // FAMILY chat, so the Message button never dead-ends on a dead connection.
         List<Connection> pairRows = connectionRepository.findAllBetweenUsers(familyUserId, helper.getId());
-        Connection liveOwn = liveNonFamilyRow(pairRows);
+        Connection liveOwn = openFriendship(pairRows);
         if (liveOwn != null) {
             return liveOwn.getId();
         }
@@ -262,7 +262,7 @@ public class FamilyStandingService {
         // A live non-FAMILY connection between the two (unusual for elder↔family, but
         // safe to honour) is handed back rather than duplicated.
         List<Connection> pairRows = connectionRepository.findAllBetweenUsers(callerId, otherUserId);
-        Connection liveOwn = liveNonFamilyRow(pairRows);
+        Connection liveOwn = openFriendship(pairRows);
         if (liveOwn != null) {
             return liveOwn.getId();
         }
@@ -279,11 +279,16 @@ public class FamilyStandingService {
         return connectionRepository.save(chat).getId();
     }
 
-    /** The pair's own live, non-FAMILY friendship, if they have one. */
-    private Connection liveNonFamilyRow(List<Connection> pairRows) {
+    /**
+     * The pair's own live friendship, when they can already write in it. One that is still
+     * waiting for its first trust step becomes the family chat instead.
+     */
+    private Connection openFriendship(List<Connection> pairRows) {
         return pairRows.stream()
                 .filter(c -> c.getType() != ConnectionType.FAMILY
                         && c.getStatus() == ConnectionStatus.ACTIVE)
+                .filter(c -> !ConnectionType.earnsTrust(c.getType())
+                        || c.getCurrentTrustLevel().getValue() >= TrustLevel.MESSAGING.getValue())
                 .findFirst()
                 .orElse(null);
     }
@@ -392,14 +397,24 @@ public class FamilyStandingService {
                 || bridgeExists(familyConnection.getUserB(), familyConnection.getUserA());
     }
 
+    /** Whether shared trust still joins these two, even while the family member has paused the chat. */
+    @Transactional(readOnly = true)
+    public boolean standsBetween(User a, User b) {
+        return standings(a, b).findAny().isPresent() || standings(b, a).findAny().isPresent();
+    }
+
     private boolean bridgeExists(User familySide, User helperSide) {
+        return standings(familySide, helperSide).anyMatch(c -> !isPaused(familySide.getId(), c.getId()));
+    }
+
+    /** The elders' friendships with this helper that the family member stands behind. */
+    private java.util.stream.Stream<Connection> standings(User familySide, User helperSide) {
         return familyLinkRepository.findByFamilyUserIdAndStatus(familySide.getId(), FamilyLinkStatus.ACTIVE)
                 .stream()
-                .anyMatch(link -> connectionRepository
+                .flatMap(link -> connectionRepository
                         .findByUserAndStatus(link.getElder().getId(), ConnectionStatus.ACTIVE).stream()
                         .filter(c -> c.getOtherUser(link.getElder().getId()).getId().equals(helperSide.getId()))
-                        .anyMatch(c -> toStanding(familySide.getId(), link.getElder(), c) != null
-                                && !isPaused(familySide.getId(), c.getId())));
+                        .filter(c -> toStanding(familySide.getId(), link.getElder(), c) != null));
     }
 
     private boolean isPaused(UUID familyUserId, UUID elderConnectionId) {

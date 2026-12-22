@@ -50,4 +50,22 @@ class EmbeddingBackfillTest {
         verify(index).refreshMany(eq(EmbeddingStore.Kind.NEEDS), requests.capture(), anyInt());
         assertThat(requests.getValue()).containsEntry(n, "Help request: Groceries. Category: errands.");
     }
+
+    @Test
+    void textThatCannotBeRead_neverStopsTheServerFromStarting() {
+        ElderProfileRepository elders = mock(ElderProfileRepository.class);
+        when(elders.findAll()).thenThrow(new StackOverflowError());
+
+        new EmbeddingBackfill(elders, mock(HelperProfileRepository.class), mock(NeedRepository.class), mock(EmbeddingIndex.class)).run(null);
+
+        verify(elders).findAll();
+    }
+
+    @Test
+    void aProfileFullOfDigits_isCutShortAndHidden() {
+        ElderProfile p = ElderProfile.builder().user(User.builder().id(UUID.randomUUID()).build())
+                .interests(new String[]{"1".repeat(100_000)}).build();
+
+        assertThat(EmbeddingText.forElder(p)).isEqualTo("Elder. Interests: [number]");
+    }
 }

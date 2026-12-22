@@ -43,6 +43,7 @@ class SosServiceTest {
     @Mock com.towinly.notification.service.ExpoPushService expoPushService;
     @Mock com.towinly.block.service.BlockService blockService;
 
+    @org.mockito.Spy com.towinly.emergency.security.NoticeTextLimiter noticeTextLimiter = new com.towinly.emergency.security.NoticeTextLimiter();
     @InjectMocks SosService sosService;
 
     UUID elderId = UUID.randomUUID();
@@ -261,6 +262,54 @@ class SosServiceTest {
     }
 
     @Test
+    void aDemoAccountNeverTextsARealPhone() {
+        twilioConfigured();
+        contacts(contact("+15551110001"));
+        when(userRepository.findIdsByEmailIn(any())).thenReturn(List.of(elderId));
+
+        try (MockedStatic<Twilio> twilio = mockStatic(Twilio.class);
+             MockedStatic<Message> message = mockStatic(Message.class)) {
+            sosService.triggerSos(elderId);
+            sosService.notifyFirstMeet(elderId, UUID.randomUUID());
+            sosService.notifyReunionPlanned(elderId, "Sunday", "the hall");
+            sosService.textQuietDays(com.towinly.common.entity.User.builder().id(elderId).build(), contact("+15551110001"), 5);
+
+            message.verifyNoInteractions();
+        }
+    }
+
+    @Test
+    void newsTextsStopAfterThreeADayButSosStillGoesOut() {
+        twilioConfigured();
+        contacts(contact("+15551110001"));
+
+        try (MockedStatic<Twilio> twilio = mockStatic(Twilio.class);
+             MockedStatic<Message> message = mockStatic(Message.class)) {
+            MessageCreator creator = stubCreator(message);
+            for (int i = 0; i < 10; i++) sosService.notifyReunionPlanned(elderId, "Sunday", "the hall");
+            verify(creator, times(3)).create();
+
+            assertThat(sosService.triggerSos(elderId).contactsTexted()).isEqualTo(1);
+        }
+    }
+
+    @Test
+    void theReunionTextCarriesNothingSomebodyTyped() {
+        twilioConfigured();
+        contacts(contact("+15551110001"));
+
+        try (MockedStatic<Twilio> twilio = mockStatic(Twilio.class);
+             MockedStatic<Message> message = mockStatic(Message.class)) {
+            stubCreator(message);
+            sosService.notifyReunionPlanned(elderId, "win a prize", "https://bad.example");
+
+            ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
+            message.verify(() -> Message.creator(any(PhoneNumber.class), any(PhoneNumber.class), body.capture()));
+            assertThat(body.getValue()).doesNotContain("prize").doesNotContain("bad.example");
+        }
+    }
+
+    @Test
     void notifyFirstMeet_withNoContacts_sendsNothing() {
         twilioConfigured();
         contacts();
@@ -280,13 +329,12 @@ class SosServiceTest {
     void sendInactivityAlert_asksContactToCheckOnElder() {
         twilioConfigured();
         User elder = User.builder().id(elderId).build();
-        contacts(contact("+15551110001"));
 
         try (MockedStatic<Twilio> twilio = mockStatic(Twilio.class);
              MockedStatic<Message> message = mockStatic(Message.class)) {
             stubCreator(message);
 
-            sosService.sendInactivityAlert(elder);
+            assertThat(sosService.textQuietDays(elder, contact("+15551110001"), 5)).isTrue();
 
             ArgumentCaptor<PhoneNumber> to = ArgumentCaptor.forClass(PhoneNumber.class);
             ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);

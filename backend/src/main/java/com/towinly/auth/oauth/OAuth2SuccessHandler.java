@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.towinly.auth.security.JwtUtil;
 import com.towinly.common.entity.User;
 import com.towinly.common.repository.UserRepository;
+import com.towinly.common.service.UserIdentifierResolver;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -41,7 +42,7 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
 
         cookieRepo.removeAuthorizationRequestCookies(request, response);
 
-        Optional<User> existing = userRepository.findByEmail(email);
+        Optional<User> existing = UserIdentifierResolver.byEmail(userRepository, email);
         String code;
         if (existing.isPresent()) {
             User user = existing.get();

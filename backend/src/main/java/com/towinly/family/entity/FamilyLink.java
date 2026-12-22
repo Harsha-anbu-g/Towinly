@@ -43,6 +43,9 @@ public class FamilyLink {
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    @Column(name = "last_requested_at")
+    private LocalDateTime lastRequestedAt;
+
     @Column(name = "responded_at")
     private LocalDateTime respondedAt;
 

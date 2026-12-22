@@ -29,6 +29,7 @@ class OAuthServiceTest {
 
     @Mock UserRepository userRepository;
     @Mock PasswordEncoder passwordEncoder;
+    @Mock com.towinly.common.service.EmailService emailService;
 
     private final OneTimeCodeStore codeStore = new OneTimeCodeStore();
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -41,7 +42,8 @@ class OAuthServiceTest {
         ReflectionTestUtils.setField(jwtUtil, "secret", "test-only-secret-never-used-in-production-safe-to-be-public");
         ReflectionTestUtils.setField(jwtUtil, "expirationMs", 3600000L);
         ReflectionTestUtils.invokeMethod(jwtUtil, "init");
-        oauthService = new OAuthService(codeStore, userRepository, jwtUtil, objectMapper, passwordEncoder);
+        oauthService = new OAuthService(codeStore, userRepository, jwtUtil, objectMapper, passwordEncoder,
+                emailService);
     }
 
     @Test
@@ -55,7 +57,6 @@ class OAuthServiceTest {
                 .build();
         existing.setId(UUID.randomUUID());
 
-        when(userRepository.existsByEmail("elder@email.com")).thenReturn(true);
         when(userRepository.findByEmail("elder@email.com")).thenReturn(Optional.of(existing));
 
         AuthResponse response = oauthService.complete(completeRequest("elder@email.com", "Elder One", "elder1"));
@@ -68,9 +69,7 @@ class OAuthServiceTest {
 
     @Test
     void googleSignUpMintsTokenVersionZeroForBrandNewUser() throws Exception {
-        when(userRepository.existsByEmail("new@email.com")).thenReturn(false);
         when(userRepository.existsByUsername("newbie")).thenReturn(false);
-        when(userRepository.existsByPhone("+14165550123")).thenReturn(false);
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
             User toSave = invocation.getArgument(0);
             toSave.setId(UUID.randomUUID());
@@ -80,6 +79,39 @@ class OAuthServiceTest {
         AuthResponse response = oauthService.complete(completeRequest("new@email.com", "New Bie", "newbie"));
 
         assertThat(jwtUtil.extractTokenVersion(response.getToken())).isZero();
+    }
+
+    @Test
+    void aTakenUsernameCanBeCorrectedAndSentAgain() throws Exception {
+        when(userRepository.existsByUsername("taken")).thenReturn(true);
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
+            User toSave = invocation.getArgument(0);
+            toSave.setId(UUID.randomUUID());
+            return toSave;
+        });
+        OAuthCompleteRequest request = completeRequest("new@email.com", "New Bie", "taken");
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> oauthService.complete(request))
+                .hasMessageStartingWith("Username already taken");
+        ReflectionTestUtils.setField(request, "username", "free_name");
+        assertThat(oauthService.complete(request).getToken()).isNotBlank();
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> oauthService.complete(request))
+                .hasMessageStartingWith("Session expired");
+    }
+
+    @Test
+    void theFirstGoogleSetupDropsAPasswordSomebodyElseMayHaveChosen() throws Exception {
+        User existing = User.builder().email("elder@email.com").username("elder1").role(UserRole.ELDER)
+                .passwordHash("chosen-by-a-stranger").tokenVersion(2).build();
+        existing.setId(UUID.randomUUID());
+        when(userRepository.findByEmail("elder@email.com")).thenReturn(Optional.of(existing));
+
+        AuthResponse response = oauthService.complete(completeRequest("elder@email.com", "Elder One", "elder1"));
+
+        assertThat(existing.getPasswordHash()).isNull();
+        assertThat(existing.getCredentialChangedAt()).isNotNull();
+        assertThat(existing.getTokenVersion()).isEqualTo(3);
+        assertThat(jwtUtil.extractTokenVersion(response.getToken())).isEqualTo(3);
     }
 
     private OAuthCompleteRequest completeRequest(String email, String name, String username) throws Exception {
@@ -92,5 +124,54 @@ class OAuthServiceTest {
         ReflectionTestUtils.setField(request, "phone", "+14165550123");
         ReflectionTestUtils.setField(request, "username", username);
         return request;
+    }
+
+    @Test
+    void theEmailAfterGoogleSetupSaysWhatHappenedToThePassword() throws Exception {
+        for (String chosen : new String[]{null, "new-password-1"}) {
+            User existing = User.builder().email("elder@email.com").username("elder1").role(UserRole.ELDER)
+                    .passwordHash("old").build();
+            existing.setId(UUID.randomUUID());
+            when(userRepository.findByEmail("elder@email.com")).thenReturn(Optional.of(existing));
+            OAuthCompleteRequest request = completeRequest("elder@email.com", "Elder One", "elder1");
+            ReflectionTestUtils.setField(request, "password", chosen);
+
+            oauthService.complete(request);
+
+            org.mockito.Mockito.verify(emailService).sendGoogleLinkedEmail("elder@email.com", chosen != null);
+        }
+    }
+
+    @Test
+    void aFamilyMemberCanJoinWithGoogle() throws Exception {
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
+            User saved = invocation.getArgument(0);
+            saved.setId(UUID.randomUUID());
+            return saved;
+        });
+        OAuthCompleteRequest request = completeRequest("daughter@email.com", "Sarah", "sarah1");
+        ReflectionTestUtils.setField(request, "role", UserRole.FAMILY);
+
+        assertThat(oauthService.complete(request).getRole()).isEqualTo("FAMILY");
+
+        ReflectionTestUtils.setField(request, "role", UserRole.ADMIN);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> oauthService.complete(request))
+                .hasMessageStartingWith("Role must be");
+    }
+
+    @Test
+    void aNumberFromAnUnclearCountryIsAskedForAgainAndTheSignUpStaysOpen() throws Exception {
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
+            User saved = invocation.getArgument(0);
+            saved.setId(UUID.randomUUID());
+            return saved;
+        });
+        OAuthCompleteRequest request = completeRequest("new@email.com", "New", "newmember");
+        ReflectionTestUtils.setField(request, "phone", "647 555 0123");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> oauthService.complete(request))
+                .hasMessage("Please check the phone number.");
+
+        ReflectionTestUtils.setField(request, "phone", "+1 647 555 0123");
+        assertThat(oauthService.complete(request).getToken()).isNotBlank();
     }
 }

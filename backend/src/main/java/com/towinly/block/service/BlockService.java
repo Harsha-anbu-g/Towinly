@@ -9,11 +9,13 @@ import com.towinly.common.seed.DemoDataSeeder;
 import com.towinly.common.service.DisplayNameResolver;
 import com.towinly.profile.repository.ElderProfileRepository;
 import com.towinly.profile.repository.HelperProfileRepository;
+import com.towinly.reunion.service.ReunionOrganiserAccess;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -55,6 +57,7 @@ public class BlockService {
     private final UserRepository userRepository;
     private final ElderProfileRepository elderProfileRepository;
     private final HelperProfileRepository helperProfileRepository;
+    private final ReunionOrganiserAccess organiserAccess;
 
     /**
      * Hides {@code blockedId} from {@code blockerId} and the other way round. Idempotent.
@@ -67,12 +70,14 @@ public class BlockService {
         if (blockerId.equals(blockedId)) {
             throw new IllegalArgumentException(CANNOT_BLOCK_SELF);
         }
+        organiserAccess.holdPeople(List.of(blockerId, blockedId));
         User blocked = getUser(blockedId);
         UserBlock row = blockRepository.findByBlockerIdAndBlockedId(blockerId, blockedId)
                 .orElseGet(() -> blockRepository.save(UserBlock.builder()
                         .blocker(getUser(blockerId))
                         .blocked(blocked)
                         .build()));
+        organiserAccess.releaseIfNoLongerAllowed(blockerId, blockedId);
         return toResponse(row);
     }
 
@@ -99,13 +104,18 @@ public class BlockService {
     public List<BlockResponse> sync(UUID blockerId, Collection<UUID> blockedIds) {
         Set<UUID> wanted = new LinkedHashSet<>(blockedIds);
         wanted.remove(blockerId);
+        List<UUID> people = new ArrayList<>(userRepository.findIdsIn(wanted));
+        people.add(blockerId);
+        organiserAccess.holdPeople(people);
         for (UUID blockedId : wanted) {
             if (blockRepository.findByBlockerIdAndBlockedId(blockerId, blockedId).isPresent()) continue;
-            userRepository.findById(blockedId).ifPresent(blocked ->
-                    blockRepository.save(UserBlock.builder()
-                            .blocker(getUser(blockerId))
-                            .blocked(blocked)
-                            .build()));
+            userRepository.findById(blockedId).ifPresent(blocked -> {
+                blockRepository.save(UserBlock.builder()
+                        .blocker(getUser(blockerId))
+                        .blocked(blocked)
+                        .build());
+                organiserAccess.releaseIfNoLongerAllowed(blockerId, blockedId);
+            });
         }
         return listBlocked(blockerId);
     }

@@ -39,6 +39,9 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class MessageService {
 
+    private static final List<com.towinly.common.enums.ConnectionStatus> OPEN_CHAT = List.of(
+            com.towinly.common.enums.ConnectionStatus.ACTIVE, com.towinly.common.enums.ConnectionStatus.PAUSED);
+
     private final MessageRepository messageRepository;
     private final ConnectionRepository connectionRepository;
     private final FamilyLinkRepository familyLinkRepository;
@@ -123,7 +126,9 @@ public class MessageService {
     // total number of unread messages. Two people who messaged you reads as "2",
     // even if they sent five messages between them.
     public int unreadConversationCount(UUID userId) {
-        return messageRepository.countUnreadConversations(userId, MessageChannel.MAIN);
+        return (int) messageRepository.findUnreadConversations(userId, MessageChannel.MAIN, OPEN_CHAT).stream()
+                .filter(this::privateChatOpen)
+                .count();
     }
 
     @Transactional
@@ -132,6 +137,12 @@ public class MessageService {
         // Authorization first, then one UPDATE — the chat polls this every 5 seconds,
         // so it must not load the conversation to stamp it row by row.
         messageRepository.markSeenByConnectionId(connectionId, userId, LocalDateTime.now(), MessageChannel.MAIN);
+    }
+
+    private boolean privateChatOpen(Connection conn) {
+        return conn.getType() != com.towinly.common.enums.ConnectionType.FAMILY
+                || familyStandingService.chatAllowed(conn)
+                || familyLinkBridges(conn);
     }
 
     private Connection getAuthorizedConnection(UUID connectionId, UUID userId, MessageChannel channel) {
@@ -144,10 +155,7 @@ public class MessageService {
             // open only while an ACTIVE family link joins the pair (familyLinkBridges).
             // Both are re-derived here every call — nothing is cached — so withdrawing
             // consent severs reading and seen-stamping, not just new messages.
-            if (channel == MessageChannel.MAIN
-                    && conn.getType() == com.towinly.common.enums.ConnectionType.FAMILY
-                    && !familyStandingService.chatAllowed(conn)
-                    && !familyLinkBridges(conn)) {
+            if (channel == MessageChannel.MAIN && !privateChatOpen(conn)) {
                 throw new IllegalStateException(
                         "This chat is closed right now. It opens through the shared trust or family link behind it.");
             }

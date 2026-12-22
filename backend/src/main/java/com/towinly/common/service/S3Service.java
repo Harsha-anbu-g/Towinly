@@ -1,6 +1,7 @@
 package com.towinly.common.service;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -11,10 +12,14 @@ import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 
 import java.io.IOException;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class S3Service {
@@ -50,12 +55,13 @@ public class S3Service {
         String mimeType = ALLOWED_DOC_TYPES.get(extension);
         String key = "documents/" + userId + "/" + UUID.randomUUID() + extension;
         try {
+            byte[] bytes = extension.equals(".pdf") ? file.getBytes() : ImageMetadata.strip(file.getBytes());
             PutObjectRequest request = PutObjectRequest.builder()
                     .bucket(bucket).key(key)
                     .contentType(mimeType)
-                    .contentLength(file.getSize())
+                    .contentLength((long) bytes.length)
                     .build();
-            s3Client.putObject(request, RequestBody.fromBytes(file.getBytes()));
+            s3Client.putObject(request, RequestBody.fromBytes(bytes));
         } catch (IOException e) {
             throw new IllegalStateException("Failed to upload document", e);
         }
@@ -67,13 +73,14 @@ public class S3Service {
         String mimeType = ALLOWED_IMAGE_TYPES.get(extension);
         String key = "photos/" + userId + "/" + UUID.randomUUID() + extension;
         try {
+            byte[] bytes = ImageMetadata.strip(file.getBytes());
             PutObjectRequest request = PutObjectRequest.builder()
                     .bucket(bucket)
                     .key(key)
                     .contentType(mimeType)
-                    .contentLength(file.getSize())
+                    .contentLength((long) bytes.length)
                     .build();
-            s3Client.putObject(request, RequestBody.fromBytes(file.getBytes()));
+            s3Client.putObject(request, RequestBody.fromBytes(bytes));
         } catch (IOException e) {
             throw new IllegalStateException("Failed to upload photo", e);
         }
@@ -81,14 +88,15 @@ public class S3Service {
     }
 
     // Always call this before returning any S3 URL in an API response.
-    // Raw S3 URLs are private (403) — this generates a 7-day signed URL the browser can load.
+    // Raw S3 URLs are private (403) — this generates a signed URL the browser can load:
+    // seven days for a photo, one hour for an ID document.
     public String presignedUrl(String rawUrl) {
         if (rawUrl == null || rawUrl.isBlank()) return null;
         String key = objectKeyOf(rawUrl);
         if (key == null) return rawUrl;   // not ours to sign — hand it back untouched
         try {
             GetObjectPresignRequest presignRequest = GetObjectPresignRequest.builder()
-                    .signatureDuration(Duration.ofDays(7))
+                    .signatureDuration(key.startsWith("documents/") ? Duration.ofHours(1) : Duration.ofDays(7))
                     .getObjectRequest(r -> r.bucket(bucket).key(key))
                     .build();
             return s3Presigner.presignGetObject(presignRequest).url().toString();
@@ -97,34 +105,40 @@ public class S3Service {
         }
     }
 
-    public void deleteFile(String url) {
-        if (url == null || url.isBlank()) return;
+    /** Deletes a file this member uploaded. Anybody else's file is left alone. */
+    public void deleteFile(UUID ownerId, String url) {
+        if (!isUploadedBy(ownerId, url)) return;
         String key = objectKeyOf(url);
-        if (key == null) return;   // never ours — nothing of ours to delete
         try {
             s3Client.deleteObject(b -> b.bucket(bucket).key(key));
         } catch (Exception e) {
-            // Log but don't throw — file may already be deleted
+            log.warn("Could not delete a stored file for {}: {}", ownerId, e.getMessage());
         }
     }
 
-    /**
-     * The S3 object key inside one of our own URLs, or null when the URL is not
-     * an S3 one at all — a path we ship with the app ("/demo/sarah.jpg"), or
-     * anything hosted elsewhere.
-     *
-     * Worth being explicit about: indexOf returns -1 when the marker is absent,
-     * and the old callers added the marker's length to it regardless, so a
-     * non-S3 path silently yielded a key carved out of its own middle. Signing
-     * that produced a dead URL, and deleting it aimed a delete at a key nobody
-     * asked for. Neither threw, so neither was ever noticed.
-     */
+    /** True when the address is a photo or document this member uploaded to our own storage. */
+    public boolean isUploadedBy(UUID ownerId, String url) {
+        String key = url == null ? null : objectKeyOf(url);
+        return key != null
+                && !key.contains("..")
+                && (key.startsWith("photos/" + ownerId + "/") || key.startsWith("documents/" + ownerId + "/"));
+    }
+
     private String objectKeyOf(String url) {
-        final String marker = ".amazonaws.com/";
-        int at = url.indexOf(marker);
-        if (at < 0) return null;
-        String key = url.substring(at + marker.length());
-        return key.isBlank() ? null : key;
+        URI address;
+        try {
+            address = new URI(url);
+        } catch (URISyntaxException notAnAddress) {
+            return null;
+        }
+        boolean ours = "https".equals(address.getScheme())
+                && address.getHost() != null
+                && address.getHost().matches(Pattern.quote(bucket) + "\\.s3(\\.[a-z0-9-]+)?\\.amazonaws\\.com")
+                && address.getRawUserInfo() == null
+                && address.getPort() == -1
+                && address.getRawFragment() == null;
+        if (!ours || address.getPath().length() < 2) return null;
+        return address.getPath().substring(1);
     }
 
     private String validateExtension(String filename, Map<String, String> allowed) {

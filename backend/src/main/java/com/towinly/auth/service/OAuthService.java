@@ -11,12 +11,18 @@ import com.towinly.auth.security.JwtUtil;
 import com.towinly.common.entity.User;
 import com.towinly.common.enums.UserRole;
 import com.towinly.common.repository.UserRepository;
+import com.towinly.common.persistence.AfterCommit;
+import com.towinly.common.service.EmailService;
+import com.towinly.common.service.PhoneNumbers;
+import com.towinly.common.service.UserIdentifierResolver;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.Map;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -27,6 +33,7 @@ public class OAuthService {
     private final JwtUtil jwtUtil;
     private final ObjectMapper objectMapper;
     private final PasswordEncoder passwordEncoder;
+    private final EmailService emailService;
 
     @Transactional
     public OAuthExchangeResponse exchange(String code) {
@@ -56,12 +63,12 @@ public class OAuthService {
 
     @Transactional
     public AuthResponse complete(OAuthCompleteRequest request) {
-        if (request.getRole() != UserRole.ELDER && request.getRole() != UserRole.HELPER) {
-            throw new IllegalArgumentException("Role must be ELDER or HELPER");
+        if (request.getRole() != UserRole.ELDER && request.getRole() != UserRole.HELPER
+                && request.getRole() != UserRole.FAMILY) {
+            throw new IllegalArgumentException("Role must be ELDER, HELPER or FAMILY");
         }
 
-        String json = codeStore.consume(request.getOnboardingToken())
-                .orElseThrow(() -> new IllegalArgumentException("Session expired. Please sign in with Google again."));
+        String json = codeStore.peek(request.getOnboardingToken()).orElseThrow(OAuthService::sessionExpired);
 
         Map<String, String> parsed = parse(json);
         String email = parsed.get("email");
@@ -71,8 +78,9 @@ public class OAuthService {
         }
 
         // Existing account — update authProvider; always apply chosen username/password during first setup
-        if (userRepository.existsByEmail(email)) {
-            User existing = userRepository.findByEmail(email).orElseThrow();
+        Optional<User> found = UserIdentifierResolver.byEmail(userRepository, email);
+        if (found.isPresent()) {
+            User existing = found.get();
             if (!"GOOGLE".equals(existing.getAuthProvider())) {
                 existing.setAuthProvider("GOOGLE");
             }
@@ -82,6 +90,16 @@ public class OAuthService {
                     throw new IllegalArgumentException("Username already taken. Please choose another.");
                 }
                 existing.setUsername(request.getUsername());
+            }
+            useUp(request.getOnboardingToken());
+            // Whoever signed this address up chose that password, and it may not have been
+            // the person Google has just confirmed. It goes, and so does every open session.
+            if (!existing.isSetupCompleted() && existing.getPasswordHash() != null) {
+                existing.setPasswordHash(null);
+                existing.setTokenVersion(existing.getTokenVersion() + 1);
+                existing.setCredentialChangedAt(LocalDateTime.now());
+                boolean choseNewPassword = request.getPassword() != null && !request.getPassword().isBlank();
+                AfterCommit.run(() -> emailService.sendGoogleLinkedEmail(email, choseNewPassword));
             }
             // Always set/update role during first setup
             existing.setRole(request.getRole());
@@ -103,15 +121,18 @@ public class OAuthService {
         if (userRepository.existsByUsername(request.getUsername())) {
             throw new IllegalArgumentException("Username already taken. Please choose another.");
         }
-        if (userRepository.existsByPhone(request.getPhone())) {
+        String phone = PhoneNumbers.toSave(request.getPhone(), null)
+                .orElseThrow(() -> new IllegalArgumentException("Please check the phone number."));
+        if (userRepository.someoneElseHasPhone(PhoneNumbers.storedForms(phone), null)) {
             throw new IllegalArgumentException("This phone number is already registered.");
         }
+        useUp(request.getOnboardingToken());
 
         User user = User.builder()
                 .username(request.getUsername())
                 .email(email)
                 .fullName(googleName)
-                .phone(request.getPhone())
+                .phone(phone)
                 .passwordHash(request.getPassword() != null && !request.getPassword().isBlank()
                         ? passwordEncoder.encode(request.getPassword()) : null)
                 .role(request.getRole())
@@ -124,6 +145,14 @@ public class OAuthService {
         String jwt = jwtUtil.generateToken(saved.getId().toString(), saved.getEmail(),
                 saved.getRole().name(), saved.getTokenVersion());
         return new AuthResponse(jwt, saved.getRole().name(), saved.getId().toString());
+    }
+
+    private void useUp(String onboardingToken) {
+        codeStore.consume(onboardingToken).orElseThrow(OAuthService::sessionExpired);
+    }
+
+    private static IllegalArgumentException sessionExpired() {
+        return new IllegalArgumentException("Session expired. Please sign in with Google again.");
     }
 
     private Map<String, String> parse(String json) {

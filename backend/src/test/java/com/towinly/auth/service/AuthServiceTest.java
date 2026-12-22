@@ -52,7 +52,7 @@ class AuthServiceTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Username already taken");
 
-        verify(userRepository, never()).existsByEmail(anyString());
+        verify(userRepository, never()).existsByEmailIgnoreCase(anyString());
         verify(pendingRepository, never()).save(any(PendingRegistration.class));
     }
 
@@ -229,7 +229,7 @@ class AuthServiceTest {
     void register_doesNotRevealThatAnEmailAlreadyBelongsToAMember() {
         RegisterRequest req = registerRequest();
         req.setEmail("known@member.com");
-        when(userRepository.existsByEmail("known@member.com")).thenReturn(true);
+        when(userRepository.existsByEmailIgnoreCase("known@member.com")).thenReturn(true);
 
         assertThatCode(() -> authService.register(req)).doesNotThrowAnyException();
 
@@ -249,7 +249,7 @@ class AuthServiceTest {
     void register_tellsTheRealOwnerWhenSomeoneTriesTheirAddress() {
         RegisterRequest req = registerRequest();
         req.setEmail("known@member.com");
-        when(userRepository.existsByEmail("known@member.com")).thenReturn(true);
+        when(userRepository.existsByEmailIgnoreCase("known@member.com")).thenReturn(true);
 
         authService.register(req);
 
@@ -262,8 +262,8 @@ class AuthServiceTest {
         fresh.setEmail("nobody@nowhere.com");
         RegisterRequest known = registerRequest();
         known.setEmail("known@member.com");
-        when(userRepository.existsByEmail("nobody@nowhere.com")).thenReturn(false);
-        when(userRepository.existsByEmail("known@member.com")).thenReturn(true);
+        when(userRepository.existsByEmailIgnoreCase("nobody@nowhere.com")).thenReturn(false);
+        when(userRepository.existsByEmailIgnoreCase("known@member.com")).thenReturn(true);
 
         assertThatCode(() -> authService.register(fresh)).doesNotThrowAnyException();
         assertThatCode(() -> authService.register(known)).doesNotThrowAnyException();
@@ -277,7 +277,7 @@ class AuthServiceTest {
         RegisterRequest req = registerRequest();
         req.setEmail("known@member.com");
         // Once the policy runs first, this stub is never reached — hence lenient.
-        lenient().when(userRepository.existsByEmail("known@member.com")).thenReturn(true);
+        lenient().when(userRepository.existsByEmailIgnoreCase("known@member.com")).thenReturn(true);
         doThrow(new IllegalArgumentException("Password is too weak"))
                 .when(passwordPolicy).validate(any(), any(), any());
 
@@ -289,6 +289,7 @@ class AuthServiceTest {
     private RegisterRequest registerRequest() {
         RegisterRequest req = new RegisterRequest();
         req.setUsername("testuser");
+        req.setEmail("test@email.com");
         req.setPassword("password123");
         req.setRole(UserRole.ELDER);
         return req;

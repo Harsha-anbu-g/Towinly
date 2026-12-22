@@ -4,10 +4,14 @@ import com.towinly.block.service.BlockService;
 import com.towinly.common.entity.User;
 import com.towinly.common.enums.FamilyAlertType;
 import com.towinly.common.enums.FamilyLinkStatus;
+import com.towinly.common.persistence.AfterCommit;
 import com.towinly.common.repository.UserRepository;
+import com.towinly.common.seed.DemoDataSeeder;
 import com.towinly.common.service.DisplayNameResolver;
+import com.towinly.common.service.PhoneNumbers;
 import com.towinly.connection.repository.ConnectionRepository;
 import com.towinly.emergency.entity.EmergencyContact;
+import com.towinly.emergency.security.NoticeTextLimiter;
 import com.towinly.emergency.security.SosRateLimiter;
 import com.towinly.family.entity.FamilyAlert;
 import com.towinly.family.repository.FamilyAlertRepository;
@@ -28,6 +32,8 @@ import java.util.function.Supplier;
 @RequiredArgsConstructor
 public class SosService {
 
+    private static final int ALERT_LENGTH = 500;
+
     private final EmergencyContactService contactService;
     private final SosRateLimiter sosRateLimiter;
     private final FamilyLinkRepository familyLinkRepository;
@@ -36,6 +42,7 @@ public class SosService {
     private final UserRepository userRepository;
     private final ExpoPushService expoPushService;
     private final BlockService blockService;
+    private final NoticeTextLimiter noticeTextLimiter;
 
     @Value("${twilio.account-sid:}")
     private String accountSid;
@@ -61,6 +68,8 @@ public class SosService {
         sosRateLimiter.check(elderId);
         List<EmergencyContact> contacts = contactService.getContactEntities(elderId);
         int contactsTexted = 0;
+        boolean demo = isDemo(elderId);
+        User elder = userRepository.findById(elderId).orElse(null);
         if (contacts.isEmpty()) {
             log.warn("SOS triggered by elder {} but no emergency contacts found", elderId);
         } else {
@@ -68,7 +77,7 @@ public class SosService {
                 // Says why this phone got it and from where: the text comes from a
                 // number the contact has never seen. No name goes in it, so the SMS
                 // provider still learns nothing but the phone number.
-                if (sendSms(contact.getPhone(),
+                if (!demo && sendSms(elder, contact,
                         "URGENT: Someone who chose you as their emergency contact on Towinly pressed SOS"
                                 + " and needs immediate help. Please call them right away.")) {
                     contactsTexted++;
@@ -112,10 +121,11 @@ public class SosService {
     }
 
     public void notifyFirstMeet(UUID elderId, UUID connectionId) {
-        List<EmergencyContact> contacts = contactService.getContactEntities(elderId);
+        User elder = userRepository.findById(elderId).orElse(null);
+        List<EmergencyContact> contacts = contactsToTellToday(elderId);
         if (!contacts.isEmpty()) {
-            contacts.forEach(contact -> sendSms(contact.getPhone(),
-                    "Your contact has arranged their first in-person meeting (connection: " + connectionId + "). Stay alert."));
+            AfterCommit.run(() -> contacts.forEach(contact -> sendSms(elder, contact,
+                    "Your contact has arranged their first in-person meeting (connection: " + connectionId + "). Stay alert.")));
             log.info("FIRST_MEET notification sent to {} contacts for elder {}", contacts.size(), elderId);
         }
         // Connection information: written ONLY when the elder shares this
@@ -137,19 +147,19 @@ public class SosService {
      * Called when the plan is approved, which is always before the day itself.
      */
     public void notifyReunionPlanned(UUID elderId, String plannedOn, String venue) {
-        List<EmergencyContact> contacts = contactService.getContactEntities(elderId);
+        User elder = userRepository.findById(elderId).orElse(null);
+        List<EmergencyContact> contacts = contactsToTellToday(elderId);
         if (!contacts.isEmpty()) {
-            contacts.forEach(contact -> sendSms(contact.getPhone(),
-                    "Your contact has a reunion with old friends planned on " + plannedOn
-                            + " at " + venue + ". A trusted person is organising it."));
+            // The day and the place are free text somebody else typed, so they stay out of it.
+            AfterCommit.run(() -> contacts.forEach(contact -> sendSms(elder, contact,
+                    "Someone who chose you as their emergency contact on Towinly has planned a reunion"
+                            + " with old friends. You don't need to do anything.")));
             log.info("REUNION notification sent to {} contacts for elder {}", contacts.size(), elderId);
         }
         recordFamilyAlert(elderId, () -> userRepository.getReferenceById(elderId),
                 FamilyAlertType.REUNION,
                 "Planned a reunion with old friends on " + plannedOn + " at " + venue + ".");
     }
-
-    private static final int INACTIVITY_DAYS = 5;
 
     public void sendSmsPublic(String toNumber, String body) {
         if (accountSid.isBlank() || authToken.isBlank() || fromNumber.isBlank()) {
@@ -170,19 +180,20 @@ public class SosService {
         }
     }
 
-    /**
-     * One inactivity event per elder: SMS every legacy emergency contact
-     * (unchanged behavior) and write ONE in-app family_alerts row.
-     * The 7-day cooldown stays with the caller (InactivityCheckService).
-     */
-    public void sendInactivityAlert(User elder) {
-        List<EmergencyContact> contacts = contactService.getContactEntities(elder.getId());
-        contacts.forEach(contact -> sendSms(contact.getPhone(),
-                "Your contact on Towinly has not been active for " + INACTIVITY_DAYS +
-                " days. Please check in on them."));
-        recordFamilyAlert(elder.getId(), () -> elder,
-                FamilyAlertType.INACTIVITY,
-                "Has not been active on Towinly for " + INACTIVITY_DAYS + " days. A check-in may help.");
+    /** Texts one emergency contact that the elder has been quiet. @return true when the text went out */
+    public boolean textQuietDays(User elder, EmergencyContact contact, long quietDays) {
+        return !isDemo(elder.getId()) && sendSms(elder, contact, "Your contact on Towinly has not been active for "
+                + days(quietDays) + ". Please check in on them.");
+    }
+
+    /** Puts the quiet days on the family's News. @return true when there was family to tell */
+    public boolean recordQuietDays(User elder, long quietDays) {
+        return recordFamilyAlert(elder.getId(), () -> elder, FamilyAlertType.INACTIVITY,
+                "Has not been active on Towinly for " + days(quietDays) + ". A check-in may help.");
+    }
+
+    private static String days(long count) {
+        return count == 1 ? "1 day" : count + " days";
     }
 
     /**
@@ -197,14 +208,29 @@ public class SosService {
         familyAlertRepository.save(FamilyAlert.builder()
                 .elder(elderRef.get())
                 .type(type.name())
-                .body(body)
+                .body(body.length() <= ALERT_LENGTH ? body : body.substring(0, ALERT_LENGTH - 1) + "…")
                 .build());
         log.info("Family alert {} recorded for elder {}", type, elderId);
         return true;
     }
 
+    /** Empty for a demo account, whose contacts any visitor can type in, and past the day's limit. */
+    private List<EmergencyContact> contactsToTellToday(UUID elderId) {
+        if (isDemo(elderId)) return List.of();
+        List<EmergencyContact> contacts = contactService.getContactEntities(elderId);
+        return contacts.isEmpty() || !noticeTextLimiter.allow(elderId) ? List.of() : contacts;
+    }
+
+    private boolean isDemo(UUID userId) {
+        return userRepository.findIdsByEmailIn(DemoDataSeeder.DEMO_EMAILS).contains(userId);
+    }
+
     private String displayName(User user) {
         return DisplayNameResolver.fromUser(user);
+    }
+
+    private boolean sendSms(User elder, EmergencyContact contact, String body) {
+        return sendSms(PhoneNumbers.normalise(contact.getPhone(), elder).orElse(contact.getPhone()), body);
     }
 
     /** @return true when the SMS provider accepted the text; false when it was suppressed or refused */

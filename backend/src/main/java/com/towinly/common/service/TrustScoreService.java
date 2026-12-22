@@ -217,6 +217,8 @@ public class TrustScoreService {
     private Map<UUID, Integer> latestRatingByReviewer(UUID userId) {
         Map<UUID, Integer> map = new HashMap<>();
         for (Review r : reviewRepository.findByRevieweeIdOrderByCreatedAtDesc(userId)) {
+            // A safety report is anonymous, so it must not move one named friend's points.
+            if (Boolean.TRUE.equals(r.getSafetyConcern())) continue;
             map.putIfAbsent(r.getReviewer().getId(), r.getRating()); // first = newest
         }
         return map;

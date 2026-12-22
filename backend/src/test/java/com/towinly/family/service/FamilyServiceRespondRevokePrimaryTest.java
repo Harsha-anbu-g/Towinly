@@ -46,7 +46,8 @@ class FamilyServiceRespondRevokePrimaryTest {
         familyService = new FamilyService(
                 familyLinkRepository, familyAlertRepository, userRepository, trustScoreService,
                 familyDelegationService, elderProfileRepository, helperProfileRepository,
-                keyholderService, blockService, new FamilyLookupRateLimiter());
+                keyholderService, blockService, new FamilyLookupRateLimiter(),
+                org.mockito.Mockito.mock(com.towinly.reunion.service.ReunionOrganiserAccess.class));
         elder = buildUser("margaret_elder", UserRole.ELDER);
         daughter = buildUser("sarah_daughter", UserRole.FAMILY);
         stranger = buildUser("steve_stranger", UserRole.HELPER);

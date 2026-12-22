@@ -135,6 +135,12 @@ public class ReviewService {
             }
         }
 
+        // A friend has one say outside a finished job: the newest replaces the last.
+        // Safety reports are evidence, so they are never replaced.
+        if (need == null && !request.isSafetyConcern()) {
+            reviewRepository.deleteEarlierGeneralReviews(reviewerId, reviewee.getId());
+        }
+
         Review review = Review.builder()
                 .reviewer(reviewer)
                 .reviewee(reviewee)
@@ -149,13 +155,13 @@ public class ReviewService {
         Review saved = reviewRepository.save(review);
         trustScoreService.recalculate(reviewee.getId());
 
-        return toResponse(saved);
+        return toResponse(saved, true);
     }
 
     public List<ReviewResponse> getReviewsForUser(UUID userId) {
         return reviewRepository.findByRevieweeIdOrderByCreatedAtDesc(userId)
                 .stream()
-                .map(this::toResponse)
+                .map(r -> toResponse(r, false))
                 .collect(Collectors.toList());
     }
 
@@ -166,11 +172,11 @@ public class ReviewService {
     public List<ReviewResponse> getReviewsGiven(UUID reviewerId) {
         return reviewRepository.findByReviewerIdOrderByCreatedAtDesc(reviewerId)
                 .stream()
-                .map(this::toResponse)
+                .map(r -> toResponse(r, true))
                 .collect(Collectors.toList());
     }
 
-    private ReviewResponse toResponse(Review review) {
+    private ReviewResponse toResponse(Review review, boolean forItsAuthor) {
         String reviewerName = resolveDisplayName(review.getReviewer());
         // anonymize if safety concern
         if (Boolean.TRUE.equals(review.getSafetyConcern())) {
@@ -186,7 +192,8 @@ public class ReviewService {
 
         return ReviewResponse.builder()
                 .id(review.getId())
-                .reviewerId(review.getReviewer().getId())
+                .reviewerId(Boolean.TRUE.equals(review.getSafetyConcern()) && !forItsAuthor
+                        ? null : review.getReviewer().getId())
                 .reviewerName(reviewerName)
                 .actedByName(actedByName)
                 .rating(review.getRating())

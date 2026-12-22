@@ -3,6 +3,7 @@ package com.towinly.report.dto;
 import com.towinly.common.enums.ReportedContent;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 import java.util.UUID;
@@ -14,8 +15,10 @@ public class ReportRequest {
     private UUID reportedUserId;
 
     @NotBlank
+    @Size(max = 500)
     private String reason;
 
+    @Size(max = 5000)
     private String description;
 
     /**

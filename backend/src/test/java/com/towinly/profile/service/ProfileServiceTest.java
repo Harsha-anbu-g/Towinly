@@ -77,17 +77,60 @@ class ProfileServiceTest {
         User user = User.builder().id(userId).isActive(true).build();
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
         when(userRepository.save(any(User.class))).thenAnswer(i -> i.getArgument(0));
-        when(geocodingService.reverseGeocode(43.65, -79.38)).thenReturn("Toronto");
+        when(geocodingService.reverseGeocode(43.66, -79.38)).thenReturn("Toronto");
 
         profileService.updateLocation(userId, 43.65, -79.38, null);
 
         assertThat(user.getCity()).isEqualTo("Toronto");
         // SEC-01: what is STORED is the 0.02 degree grid vertex, not the fix that
         // arrived. 43.65 sits between vertices and lands on 43.66. The city lookup
-        // above is still made with the precise point, so the name stays right; only
-        // the coordinate that a distance can be measured against is coarsened.
+        // above goes to an outside service, so it gets the same vertex.
         assertThat(user.getLocationLat().doubleValue()).isEqualTo(43.66);
         assertThat(user.getLocationLng().doubleValue()).isEqualTo(-79.38);
+    }
+
+    @Test
+    void savingTheProfileKeepsThePhotoAndTheDaysSetElsewhere() {
+        UUID userId = UUID.randomUUID();
+        User user = User.builder().id(userId).role(UserRole.HELPER).build();
+        com.towinly.profile.entity.HelperProfile profile = com.towinly.profile.entity.HelperProfile.builder()
+                .user(user).photoUrl("my-photo").availabilityDays(new String[]{"MON"}).build();
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(helperProfileRepository.findByUserId(userId)).thenReturn(Optional.of(profile));
+        com.towinly.profile.dto.HelperProfileRequest request = new com.towinly.profile.dto.HelperProfileRequest();
+        request.setName("Priya");
+        request.setAge(24);
+
+        profileService.createOrUpdateHelperProfile(userId, request);
+
+        assertThat(profile.getPhotoUrl()).isEqualTo("my-photo");
+        assertThat(profile.getAvailabilityDays()).containsExactly("MON");
+    }
+
+    @Test
+    void aFamilyMembersPhotoIsSavedAndTheOldFileGoes() {
+        UUID userId = UUID.randomUUID();
+        User user = User.builder().id(userId).role(UserRole.FAMILY).photoUrl("old-photo").build();
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+
+        profileService.updatePhotoUrl(userId, "new-photo");
+
+        assertThat(user.getPhotoUrl()).isEqualTo("new-photo");
+        verify(s3Service).deleteFile(userId, "old-photo");
+    }
+
+    @Test
+    void aCityAloneIsSavedAndTheStoredPointStays() {
+        UUID userId = UUID.randomUUID();
+        User user = User.builder().id(userId).locationLat(new java.math.BigDecimal("45.48"))
+                .locationLng(new java.math.BigDecimal("-73.62")).build();
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+
+        profileService.updateLocation(userId, null, null, "Laval");
+
+        assertThat(user.getCity()).isEqualTo("Laval");
+        assertThat(user.getLocationLat()).isEqualByComparingTo("45.48");
+        verifyNoInteractions(geocodingService);
     }
 
     @Test

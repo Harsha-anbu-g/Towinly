@@ -12,7 +12,7 @@ public interface PendingRegistrationRepository extends JpaRepository<PendingRegi
 
     Optional<PendingRegistration> findByToken(String token);
 
-    Optional<PendingRegistration> findFirstByEmailOrderByCreatedAtDesc(String email);
+    Optional<PendingRegistration> findFirstByEmailIgnoreCaseOrderByCreatedAtDesc(String email);
 
     @Modifying
     @Transactional

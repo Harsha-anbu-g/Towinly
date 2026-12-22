@@ -58,6 +58,7 @@ public class FamilyService {
     private final com.towinly.passon.service.KeyholderService keyholderService;
     private final BlockService blockService;
     private final FamilyLookupRateLimiter lookupRateLimiter;
+    private final com.towinly.reunion.service.ReunionOrganiserAccess organiserAccess;
 
     @Transactional
     public FamilyLinkResponse createRequest(UUID callerId, FamilyRequest request) {
@@ -130,6 +131,10 @@ public class FamilyService {
             }
         }
 
+        // One row per pair means the daily count above sees ten asks of the same person
+        // as one. Asking again after a no or a cancel is counted here instead.
+        if (existing.isPresent()) lookupRateLimiter.recordFailure(callerId);
+
         // UNIQUE(elder_id, family_user_id) allows only one row per pair, so a
         // DECLINED/REVOKED pair is re-requested by resetting the existing row.
         FamilyLink link = existing.orElseGet(() -> FamilyLink.builder()
@@ -139,6 +144,7 @@ public class FamilyService {
         link.setInitiatedBy(caller);
         link.setRelationship(request.getRelationship());
         link.setStatus(FamilyLinkStatus.PENDING);
+        link.setLastRequestedAt(LocalDateTime.now());
         link.setIsPrimary(false);
         link.setRespondedAt(null);
         link.setRevokedAt(null);
@@ -154,7 +160,7 @@ public class FamilyService {
     }
 
     private void requireCallerUnderDailyCap(UUID callerId) {
-        long sentToday = familyLinkRepository.countByInitiatedByIdAndCreatedAtAfter(
+        long sentToday = familyLinkRepository.countByInitiatedByIdAndLastRequestedAtAfter(
                 callerId, LocalDateTime.now().minusDays(1));
         if (sentToday >= MAX_REQUESTS_PER_DAY) {
             throw new IllegalArgumentException("Daily family request limit reached");
@@ -192,6 +198,7 @@ public class FamilyService {
 
     @Transactional
     public void revoke(UUID callerId, UUID linkId) {
+        organiserAccess.holdPeople(familyLinkRepository.findPeopleIn(linkId));
         FamilyLink link = getLink(linkId);
         requireParticipant(link, callerId);
         boolean wasActive = link.getStatus() == FamilyLinkStatus.ACTIVE;
@@ -223,6 +230,7 @@ public class FamilyService {
         // "remove this person" buttons with two different consequences is a trap an elder
         // cannot be expected to understand, so there is only ever one.
         keyholderService.onFamilyLinkEnded(link.getElder().getId(), link.getFamilyUser().getId());
+        organiserAccess.releaseIfNoLongerAllowed(link.getElder().getId(), link.getFamilyUser().getId());
         if (wasActive) {
             // US-008: revoked links stop counting — recompute drops the point.
             trustScoreService.recalculate(link.getElder().getId());

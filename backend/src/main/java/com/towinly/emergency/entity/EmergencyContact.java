@@ -30,6 +30,9 @@ public class EmergencyContact {
     @Builder.Default
     private int inactivityDays = 5;
 
+    @Column(name = "inactivity_alerted_at")
+    private LocalDateTime inactivityAlertedAt;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

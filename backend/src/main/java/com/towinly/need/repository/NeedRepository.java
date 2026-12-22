@@ -32,6 +32,10 @@ public interface NeedRepository extends JpaRepository<Need, UUID>,
     @Query("SELECT n FROM Need n JOIN FETCH n.elder WHERE n.status = :status ORDER BY n.createdAt DESC")
     List<Need> findByStatusOrderByCreatedAtDesc(@Param("status") NeedStatus status, Pageable pageable);
 
+    @Query("SELECT n FROM Need n JOIN FETCH n.elder WHERE n.status = :status AND n.elder.id NOT IN :hidden ORDER BY n.createdAt DESC")
+    List<Need> findVisibleByStatus(@Param("status") NeedStatus status,
+                                   @Param("hidden") java.util.Collection<UUID> hidden, Pageable pageable);
+
     @Modifying
     @Query("DELETE FROM Need n WHERE n.elder.id = :elderId")
     void deleteByElderId(@Param("elderId") UUID elderId);

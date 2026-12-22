@@ -20,16 +20,20 @@ public interface ReviewRepository extends JpaRepository<Review, UUID>,
     /**
      * Star summary for a page of people in one read: rows of
      * [revieweeId (UUID), average rating (Double), review count (Long)].
-     * People with no reviews are simply absent.
+     * People with no reviews are simply absent. Safety reports are evidence for the
+     * team and never move the stars.
      */
     @Query("SELECT r.reviewee.id, AVG(r.rating), COUNT(r) FROM Review r "
-            + "WHERE r.reviewee.id IN :ids GROUP BY r.reviewee.id")
+            + "WHERE r.reviewee.id IN :ids AND (r.safetyConcern IS NULL OR r.safetyConcern = false) "
+            + "GROUP BY r.reviewee.id")
     List<Object[]> findRatingSummaries(@Param("ids") java.util.Collection<UUID> ids);
 
-    @Query("SELECT AVG(r.rating) FROM Review r WHERE r.reviewee.id = :userId")
+    @Query("SELECT AVG(r.rating) FROM Review r WHERE r.reviewee.id = :userId "
+            + "AND (r.safetyConcern IS NULL OR r.safetyConcern = false)")
     Double findAverageRatingByRevieweeId(@Param("userId") UUID userId);
 
-    @Query("SELECT COALESCE(SUM(r.rating), 0) FROM Review r WHERE r.reviewee.id = :userId")
+    @Query("SELECT COALESCE(SUM(r.rating), 0) FROM Review r WHERE r.reviewee.id = :userId "
+            + "AND (r.safetyConcern IS NULL OR r.safetyConcern = false)")
     int sumRatingsByRevieweeId(@Param("userId") UUID userId);
 
     long countByRevieweeIdAndSafetyConcernTrue(UUID revieweeId);
@@ -42,4 +46,14 @@ public interface ReviewRepository extends JpaRepository<Review, UUID>,
     void deleteByReviewerIdOrRevieweeId(UUID reviewerId, UUID revieweeId);
 
     void deleteByNeedId(UUID needId);
+
+    /** What people said about each other outlives the request it was about. */
+    @org.springframework.data.jpa.repository.Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("UPDATE Review r SET r.need = null, r.aboutARequest = true WHERE r.need.id = :needId")
+    int detachFromNeed(@Param("needId") UUID needId);
+
+    @org.springframework.data.jpa.repository.Modifying(flushAutomatically = true)
+    @Query("DELETE FROM Review r WHERE r.reviewer.id = :reviewerId AND r.reviewee.id = :revieweeId "
+            + "AND r.need IS NULL AND r.aboutARequest = false AND (r.safetyConcern IS NULL OR r.safetyConcern = false)")
+    int deleteEarlierGeneralReviews(@Param("reviewerId") UUID reviewerId, @Param("revieweeId") UUID revieweeId);
 }

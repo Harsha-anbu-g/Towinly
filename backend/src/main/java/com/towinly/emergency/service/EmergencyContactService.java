@@ -3,6 +3,7 @@ package com.towinly.emergency.service;
 import com.towinly.common.entity.User;
 import com.towinly.common.enums.UserRole;
 import com.towinly.common.repository.UserRepository;
+import com.towinly.common.service.PhoneNumbers;
 import com.towinly.emergency.dto.EmergencyContactRequest;
 import com.towinly.emergency.dto.EmergencyContactResponse;
 import com.towinly.emergency.entity.EmergencyContact;
@@ -18,6 +19,8 @@ import java.util.UUID;
 public class EmergencyContactService {
 
     private static final int MAX_CONTACTS = 3;
+    private static final String PHONE_NOT_USABLE =
+            "Please check the phone number. Add the country code, like +1 514 555 0123.";
 
     private final EmergencyContactRepository contactRepository;
     private final UserRepository userRepository;
@@ -34,9 +37,10 @@ public class EmergencyContactService {
         // Count, duplicate check and insert run one at a time per elder, so two
         // quick taps cannot pass the limit or save the same person twice.
         contactRepository.lockUntilCommit(com.towinly.common.persistence.AdvisoryLocking.key("emergency-contacts", elderId));
-        String phoneDigits = digitsOf(request.getPhone());
-        if (!phoneDigits.isEmpty() && contactRepository.findByElderId(elderId).stream()
-                .anyMatch(c -> phoneDigits.equals(digitsOf(c.getPhone())))) {
+        String phone = PhoneNumbers.toSave(request.getPhone(), elder)
+                .orElseThrow(() -> new IllegalArgumentException(PHONE_NOT_USABLE));
+        if (contactRepository.findByElderId(elderId).stream()
+                .anyMatch(c -> phone.equals(PhoneNumbers.normalise(c.getPhone(), elder).orElse(null)))) {
             throw new IllegalArgumentException("That number is already one of your emergency contacts.");
         }
         if (contactRepository.countByElderId(elderId) >= MAX_CONTACTS) {
@@ -45,7 +49,7 @@ public class EmergencyContactService {
         EmergencyContact contact = EmergencyContact.builder()
                 .elder(elder)
                 .name(request.getName())
-                .phone(request.getPhone())
+                .phone(phone)
                 .relationship(request.getRelationship())
                 .inactivityDays(request.getInactivityDays())
                 .build();
@@ -69,7 +73,7 @@ public class EmergencyContactService {
     private User getElder(UUID elderId) {
         User user = userRepository.findById(elderId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
-        if (user.getRole() != UserRole.ELDER) {
+        if (user.getRole() != UserRole.ELDER && user.getRole() != UserRole.BOTH) {
             throw new IllegalStateException("Only elders can have emergency contacts");
         }
         return user;
@@ -83,10 +87,5 @@ public class EmergencyContactService {
                 .relationship(c.getRelationship())
                 .inactivityDays(c.getInactivityDays())
                 .build();
-    }
-
-    /** "+1 (416) 555-0101" and "4165550101" are the same person's phone. */
-    private static String digitsOf(String phone) {
-        return phone == null ? "" : phone.replaceAll("\\D", "");
     }
 }

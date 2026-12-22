@@ -12,6 +12,8 @@ import com.towinly.common.enums.UserRole;
 import com.towinly.common.exception.ForbiddenException;
 import com.towinly.common.repository.UserRepository;
 import com.towinly.common.service.DisplayNameResolver;
+import com.towinly.common.service.ProfilePhotoResolver;
+import com.towinly.common.service.S3Service;
 import com.towinly.connection.entity.Connection;
 import com.towinly.connection.repository.ConnectionRepository;
 import com.towinly.emergency.service.SosService;
@@ -65,7 +67,7 @@ public class ReunionService {
     private static final String ELDER_ONLY = "Only the elder can do this on a reunion.";
     private static final String ORGANISER_ONLY = "Only the organiser can do this on a reunion.";
     private static final String ELDER_APPROVES = "The elder approves this step.";
-    private static final String WRONG_STEP = "This reunion is not at the step that needs.";
+    private static final String WRONG_STEP = "This reunion has already moved on. Please open it again.";
 
     private final ReunionRepository reunionRepository;
     private final ReunionGuestRepository guestRepository;
@@ -76,13 +78,17 @@ public class ReunionService {
     private final HelperProfileRepository helperProfileRepository;
     private final SosService sosService;
     private final ExpoPushService expoPushService;
+    private final ReunionOrganiserAccess organiserAccess;
+    private final S3Service s3Service;
 
     // ---- reading ---------------------------------------------------------------
 
     /** Every reunion the caller is part of, as the elder or the organiser, newest first. */
     @Transactional(readOnly = true)
     public List<ReunionResponse> listMine(UUID callerId) {
-        List<Reunion> mine = reunionRepository.findMine(callerId);
+        List<Reunion> mine = reunionRepository.findMine(callerId).stream()
+                .filter(r -> isElder(r, callerId) || isOrganiser(r, callerId))
+                .toList();
         if (mine.isEmpty()) return List.of();
         List<UUID> ids = mine.stream().map(Reunion::getId).toList();
         Map<UUID, List<ReunionGuest>> guests = guestRepository.findByReunionIdInOrderByCreatedAtAsc(ids).stream()
@@ -136,7 +142,8 @@ public class ReunionService {
 
     @Transactional
     public ReunionResponse chooseOrganiser(UUID callerId, UUID reunionId, UUID organiserId) {
-        Reunion r = load(reunionId);
+        organiserAccess.holdPeople(List.of(callerId, organiserId));
+        Reunion r = loadToChange(reunionId);
         assertElder(r, callerId, ELDER_ONLY);
         assertStepIn(r, ReunionStep.ORGANISER);
         OrganiserCandidateDto pick = candidatesFor(r.getElder()).stream()
@@ -157,7 +164,7 @@ public class ReunionService {
 
     @Transactional
     public ReunionResponse addGuest(UUID callerId, UUID reunionId, ReunionGuestRequest req) {
-        Reunion r = load(reunionId);
+        Reunion r = loadToChange(reunionId);
         assertParty(r, callerId);
         assertStepIn(r, ReunionStep.FINDING, ReunionStep.PLAN);
         ReunionText.rejectMoneyAsk(req.getNote());
@@ -176,7 +183,7 @@ public class ReunionService {
 
     @Transactional
     public ReunionResponse setGuestState(UUID callerId, UUID reunionId, UUID guestId, ReunionGuestState state) {
-        Reunion r = load(reunionId);
+        Reunion r = loadToChange(reunionId);
         assertParty(r, callerId);
         assertStepIn(r, ReunionStep.FINDING, ReunionStep.PLAN);
         ReunionGuest g = loadGuest(r, guestId);
@@ -187,7 +194,7 @@ public class ReunionService {
 
     @Transactional
     public ReunionResponse removeGuest(UUID callerId, UUID reunionId, UUID guestId) {
-        Reunion r = load(reunionId);
+        Reunion r = loadToChange(reunionId);
         assertParty(r, callerId);
         assertStepIn(r, ReunionStep.FINDING, ReunionStep.PLAN);
         ReunionGuest g = loadGuest(r, guestId);
@@ -200,7 +207,7 @@ public class ReunionService {
 
     @Transactional
     public ReunionResponse setPlan(UUID callerId, UUID reunionId, ReunionPlanRequest req) {
-        Reunion r = load(reunionId);
+        Reunion r = loadToChange(reunionId);
         assertParty(r, callerId);
         assertStepIn(r, ReunionStep.FINDING, ReunionStep.PLAN);
         ReunionText.rejectMoneyAsk(req.getRides(), req.getFood(), req.getBudget(), req.getVenue(), req.getPlannedOn());
@@ -221,10 +228,12 @@ public class ReunionService {
      * either side's. Closing is {@link #close}, choosing is {@link #chooseOrganiser}.
      */
     @Transactional
-    public ReunionResponse advance(UUID callerId, UUID reunionId) {
-        Reunion r = load(reunionId);
+    public ReunionResponse advance(UUID callerId, UUID reunionId, ReunionStep from) {
+        Reunion r = loadToChange(reunionId);
         assertParty(r, callerId);
         List<ReunionGuest> guests = guestsOf(r);
+        // A second tap on a step already taken must not take the next one too.
+        if (from != null && r.getStep() != from) return toResponse(r, guests, callerId);
         switch (r.getStep()) {
             case FINDING -> {
                 assertElder(r, callerId, ELDER_APPROVES);
@@ -254,7 +263,7 @@ public class ReunionService {
 
     @Transactional
     public ReunionResponse checkInGuest(UUID callerId, UUID reunionId, UUID guestId) {
-        Reunion r = load(reunionId);
+        Reunion r = loadToChange(reunionId);
         assertParty(r, callerId);
         assertStepIn(r, ReunionStep.DAY);
         ReunionGuest g = loadGuest(r, guestId);
@@ -272,7 +281,7 @@ public class ReunionService {
 
     @Transactional
     public ReunionResponse confirmGuestHome(UUID callerId, UUID reunionId, UUID guestId) {
-        Reunion r = load(reunionId);
+        Reunion r = loadToChange(reunionId);
         assertParty(r, callerId);
         assertStepIn(r, ReunionStep.DAY, ReunionStep.SEND_OFF);
         ReunionGuest g = loadGuest(r, guestId);
@@ -289,8 +298,11 @@ public class ReunionService {
     /** The send-off is done: every guest who came is home. Towinly's name is on this. */
     @Transactional
     public ReunionResponse close(UUID callerId, UUID reunionId, String thankYou) {
-        Reunion r = load(reunionId);
+        Reunion r = loadToChange(reunionId);
         assertParty(r, callerId);
+        if (r.getStep().index() < ReunionStep.SEND_OFF.index() && !r.getStep().isOver()) {
+            throw new IllegalArgumentException("A reunion can be closed once everyone is on the way home.");
+        }
         assertStepIn(r, ReunionStep.SEND_OFF);
         List<ReunionGuest> guests = guestsOf(r);
         boolean someoneStillOut = guests.stream()
@@ -313,7 +325,7 @@ public class ReunionService {
     /** The elder stops the reunion at any step before it is done. Nothing else is deleted. */
     @Transactional
     public ReunionResponse stop(UUID callerId, UUID reunionId) {
-        Reunion r = load(reunionId);
+        Reunion r = loadToChange(reunionId);
         assertElder(r, callerId, ELDER_ONLY);
         if (r.getStep().isOver()) {
             throw new IllegalArgumentException("This reunion is already over.");
@@ -329,7 +341,7 @@ public class ReunionService {
     /** The organiser leaves before the day. The reunion returns to "Who plans" and keeps its guests. */
     @Transactional
     public ReunionResponse stepDown(UUID callerId, UUID reunionId) {
-        Reunion r = load(reunionId);
+        Reunion r = loadToChange(reunionId);
         assertOrganiser(r, callerId);
         if (r.getStep() != ReunionStep.FINDING && r.getStep() != ReunionStep.PLAN) {
             throw new IllegalArgumentException("An organiser can only step down before the day.");
@@ -355,17 +367,19 @@ public class ReunionService {
             User other = c.getOtherUser(elder.getId());
             if (other == null || other.getId().equals(elder.getId())) continue;
             if (other.getRole() != UserRole.HELPER && other.getRole() != UserRole.BOTH) continue;
+            if (!organiserAccess.mayOrganise(elder.getId(), other.getId())) continue;
             if (!seen.add(other.getId())) continue;
             out.add(OrganiserCandidateDto.builder()
-                    .userId(other.getId()).name(nameOf(other)).photoUrl(other.getPhotoUrl())
+                    .userId(other.getId()).name(nameOf(other)).photoUrl(photoOf(other))
                     .kind(ReunionOrganiserKind.HELPER).connectionId(c.getId())
                     .build());
         }
         for (FamilyLink l : familyLinkRepository.findByElderIdAndStatus(elder.getId(), FamilyLinkStatus.ACTIVE)) {
             User fam = l.getFamilyUser();
-            if (fam == null || !seen.add(fam.getId())) continue;
+            if (fam == null || !organiserAccess.mayOrganise(elder.getId(), fam.getId())) continue;
+            if (!seen.add(fam.getId())) continue;
             out.add(OrganiserCandidateDto.builder()
-                    .userId(fam.getId()).name(nameOf(fam)).photoUrl(fam.getPhotoUrl())
+                    .userId(fam.getId()).name(nameOf(fam)).photoUrl(photoOf(fam))
                     .kind(ReunionOrganiserKind.FAMILY).relationship(l.getRelationship())
                     .build());
         }
@@ -428,6 +442,11 @@ public class ReunionService {
                 .orElseThrow(() -> new IllegalArgumentException("Reunion not found: " + reunionId));
     }
 
+    private Reunion loadToChange(UUID reunionId) {
+        return reunionRepository.findByIdForUpdate(reunionId)
+                .orElseThrow(() -> new IllegalArgumentException("Reunion not found: " + reunionId));
+    }
+
     private ReunionGuest loadGuest(Reunion r, UUID guestId) {
         return guestRepository.findById(guestId)
                 .filter(g -> g.getReunion() != null && g.getReunion().getId().equals(r.getId()))
@@ -447,26 +466,35 @@ public class ReunionService {
         return DisplayNameResolver.resolve(elderProfileRepository, helperProfileRepository, u);
     }
 
+    private String photoOf(User u) {
+        return s3Service.presignedUrl(ProfilePhotoResolver.resolve(elderProfileRepository, helperProfileRepository, u));
+    }
+
     private static boolean isElder(Reunion r, UUID callerId) {
         return callerId.equals(r.getElder().getId());
     }
 
-    private static boolean isOrganiser(Reunion r, UUID callerId) {
-        return r.getOrganiser() != null && callerId.equals(r.getOrganiser().getId());
+    private static boolean holdsOrganiserSeat(Reunion r, UUID userId) {
+        return r.getOrganiser() != null && userId.equals(r.getOrganiser().getId());
     }
 
-    private static void assertParty(Reunion r, UUID callerId) {
+    /** In the seat, and still somebody this elder is linked to. */
+    private boolean isOrganiser(Reunion r, UUID callerId) {
+        return holdsOrganiserSeat(r, callerId) && organiserAccess.mayOrganise(r.getElder().getId(), callerId);
+    }
+
+    private void assertParty(Reunion r, UUID callerId) {
         if (!isElder(r, callerId) && !isOrganiser(r, callerId)) throw new ForbiddenException(NOT_A_PARTY);
     }
 
-    private static void assertElder(Reunion r, UUID callerId, String message) {
+    private void assertElder(Reunion r, UUID callerId, String message) {
         if (!isElder(r, callerId)) {
             if (!isOrganiser(r, callerId)) throw new ForbiddenException(NOT_A_PARTY);
             throw new ForbiddenException(message);
         }
     }
 
-    private static void assertOrganiser(Reunion r, UUID callerId) {
+    private void assertOrganiser(Reunion r, UUID callerId) {
         if (!isOrganiser(r, callerId)) {
             if (!isElder(r, callerId)) throw new ForbiddenException(NOT_A_PARTY);
             throw new ForbiddenException(ORGANISER_ONLY);
@@ -479,6 +507,7 @@ public class ReunionService {
 
     private void push(User to, String title, String body, Reunion r) {
         if (to == null) return;
+        if (holdsOrganiserSeat(r, to.getId()) && !isOrganiser(r, to.getId())) return;
         try {
             expoPushService.sendToUser(to.getId(), title, body,
                     Map.of("type", "reunion", "reunionId", r.getId().toString()));

@@ -14,6 +14,10 @@ import java.util.UUID;
 
 public interface FamilyLinkRepository extends JpaRepository<FamilyLink, UUID> {
 
+    /** The two people in a family link, read without loading the link itself. */
+    @Query("SELECT u.id FROM User u, FamilyLink l WHERE l.id = :id AND (u = l.elder OR u = l.familyUser)")
+    List<UUID> findPeopleIn(@Param("id") UUID linkId);
+
     long countByElderIdAndStatusIn(UUID elderId, Collection<FamilyLinkStatus> statuses);
 
     List<FamilyLink> findByElderIdAndStatus(UUID elderId, FamilyLinkStatus status);
@@ -24,9 +28,9 @@ public interface FamilyLinkRepository extends JpaRepository<FamilyLink, UUID> {
 
     Optional<FamilyLink> findByElderIdAndFamilyUserId(UUID elderId, UUID familyUserId);
 
-    // Daily request rate limit (10/day per user). Reused terminal rows keep their
-    // original created_at, so a re-request doesn't count — acceptable slack.
-    long countByInitiatedByIdAndCreatedAtAfter(UUID initiatedById, LocalDateTime after);
+    // Daily request rate limit (10/day per user). Counted by the last ask, so asking
+    // the same person again on a reused row counts too.
+    long countByInitiatedByIdAndLastRequestedAtAfter(UUID initiatedById, LocalDateTime after);
 
     // Pending requests seen from either side of the link (elder or family member),
     // regardless of which side initiated — callers split incoming/outgoing by initiatedBy.

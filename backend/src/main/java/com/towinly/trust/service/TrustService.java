@@ -63,6 +63,9 @@ public class TrustService {
 
         requireParticipant(connection, seatId);
         requireActive(connection);
+        if (atTheTop(connection)) {
+            throw new IllegalArgumentException("Already at maximum trust level");
+        }
 
         // Judged against the seat, not the caller: if the elder has already confirmed,
         // their family member cannot confirm a second time in their name.
@@ -132,10 +135,7 @@ public class TrustService {
             // FAMILY-type connections have no elder participant — the meeting is
             // between a family member and a helper, so no emergency-contact notice.
             if (to == TrustLevel.FIRST_MEET && connection.getType() != com.towinly.common.enums.ConnectionType.FAMILY) {
-                UUID elderId = connection.getUserA().getRole().name().equals("ELDER")
-                        ? connection.getUserA().getId()
-                        : connection.getUserB().getId();
-                sosService.notifyFirstMeet(elderId, connectionId);
+                sosService.notifyFirstMeet(elderOf(connection).getId(), connectionId);
             }
 
             // Each stage is a rooting point, so both sides' scores change on every advance.
@@ -148,6 +148,7 @@ public class TrustService {
 
     @Transactional
     public TrustStatusResponse pauseProgression(UUID userId, UUID connectionId) {
+        connectionRepository.lockUntilCommit(com.towinly.common.persistence.AdvisoryLocking.key("connection", connectionId));
         Connection connection = getActiveConnection(connectionId, userId);
         // Block last, after participant and active: pausing is a write on the pair's
         // ladder, refused across a block with the same words as the other paths.
@@ -161,6 +162,7 @@ public class TrustService {
 
     @Transactional
     public TrustStatusResponse resumeProgression(UUID userId, UUID connectionId) {
+        connectionRepository.lockUntilCommit(com.towinly.common.persistence.AdvisoryLocking.key("connection", connectionId));
         Connection connection = getConnection(connectionId, userId);
         if (connection.getStatus() != ConnectionStatus.PAUSED) {
             throw new IllegalArgumentException("Connection is not paused");
@@ -209,6 +211,7 @@ public class TrustService {
                 .confirmedByOther(confirmedByOther)
                 .canAdvance(!connection.isConfirmedByUser(viewerUserId)
                         && connection.getStatus() == ConnectionStatus.ACTIVE
+                        && !atTheTop(connection)
                         && (holdsInitiatorSeat(connection, viewer, viewerUserId) || confirmedByOther))
                 .history(history.stream().map(log -> TrustStatusResponse.TrustLogEntry.builder()
                         .fromLevel(log.getFromLevel())
@@ -288,6 +291,20 @@ public class TrustService {
                         callerId, participant.getId(), DelegatedPower.ADVANCE_TRUST, connection))
                 .findFirst()
                 .orElse(null);
+    }
+
+    private static boolean atTheTop(Connection connection) {
+        TrustLevel level = connection.getCurrentTrustLevel();
+        return level != null && level.next() == level;
+    }
+
+    /** The elder of the two: the one who is only an elder, before one who also helps. */
+    private static User elderOf(Connection connection) {
+        User a = connection.getUserA();
+        User b = connection.getUserB();
+        if (a.getRole() == UserRole.ELDER) return a;
+        if (b.getRole() == UserRole.ELDER) return b;
+        return a.getRole() == UserRole.BOTH ? a : b;
     }
 
     private static boolean actsAsElder(User user) {

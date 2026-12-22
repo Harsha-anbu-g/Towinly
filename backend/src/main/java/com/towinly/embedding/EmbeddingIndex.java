@@ -1,8 +1,10 @@
 package com.towinly.embedding;
 
 import com.towinly.assistant.guide.GuideChunk;
+import com.towinly.common.persistence.AfterCommit;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -11,6 +13,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.Executor;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import java.util.function.ToDoubleFunction;
 
@@ -26,9 +32,14 @@ public class EmbeddingIndex {
 
     /** A perfect match is worth this much closeness: 6 km with a strong match sorts like 3 km. */
     public static final double MATCH_WORTH_KM = 5.0;
+    private static final int MAX_WAITING = 500;
 
     private final EmbeddingClient client;
     private final EmbeddingStore store;
+    /** One at a time, in order. Past the queue a refresh is dropped and the boot backfill catches it up. */
+    private final Executor background = new ThreadPoolExecutor(0, 1, 30, TimeUnit.SECONDS,
+            new LinkedBlockingQueue<>(MAX_WAITING), Thread.ofPlatform().daemon().name("embeddings").factory(),
+            new ThreadPoolExecutor.DiscardPolicy());
 
     public EmbeddingIndex(EmbeddingClient client, EmbeddingStore store) {
         this.client = client;
@@ -43,8 +54,20 @@ public class EmbeddingIndex {
         refreshOne(EmbeddingStore.Kind.NEEDS, needId, text);
     }
 
+    /**
+     * Inside a transaction this waits for the save, then runs on its own thread: the
+     * person never waits for OpenAI, and a failure here can never undo what they saved.
+     */
     private void refreshOne(EmbeddingStore.Kind kind, UUID id, String text) {
         if (!client.isConfigured()) return;
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            AfterCommit.run(() -> background.execute(() -> embedNow(kind, id, text)));
+        } else {
+            embedNow(kind, id, text);
+        }
+    }
+
+    private void embedNow(EmbeddingStore.Kind kind, UUID id, String text) {
         try {
             String hash = GuideChunk.sha256(text);
             if (hash.equals(store.hashes(kind).get(id))) return;

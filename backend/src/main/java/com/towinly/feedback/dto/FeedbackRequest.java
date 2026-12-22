@@ -12,7 +12,7 @@ public class FeedbackRequest {
     @Size(max = 120, message = "Name is too long")
     private String name;
 
-    @Email
+    @Email(message = "Enter a valid email address")
     @Size(max = 200, message = "Email is too long")
     private String email;
 

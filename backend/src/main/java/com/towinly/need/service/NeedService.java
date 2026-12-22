@@ -6,9 +6,11 @@ import com.towinly.common.enums.ConnectionStatus;
 import com.towinly.common.enums.ConnectionType;
 import com.towinly.common.enums.NeedStatus;
 import com.towinly.common.enums.TrustLevel;
+import com.towinly.common.enums.UserRole;
 import com.towinly.common.enums.VerificationStatus;
 import com.towinly.common.messaging.ConnectionEvent;
 import com.towinly.common.messaging.ConnectionEventProducer;
+import com.towinly.common.exception.ForbiddenException;
 import com.towinly.common.repository.UserRepository;
 import com.towinly.common.seed.DemoDataSeeder;
 import com.towinly.common.service.DisplayNameResolver;
@@ -75,6 +77,7 @@ public class NeedService {
     private final BlockService blockService;
     private final EmbeddingIndex embeddingIndex;
     private final ReviewRepository reviewRepository;
+    private final com.towinly.connection.service.ConnectionTypes connectionTypes;
 
     @Transactional
     public NeedResponse postNeed(UUID callerId, NeedRequest request) {
@@ -92,6 +95,9 @@ public class NeedService {
             actedBy = getUser(callerId);
         }
         User elder = getUser(elderId);
+        if (elder.getRole() != UserRole.ELDER && elder.getRole() != UserRole.BOTH) {
+            throw new ForbiddenException("Only an elder can ask for help.");
+        }
 
         // SEC-01: a request carries a place, so it is snapped to the same 0.02
         // degree cell as a profile before it is stored. /needs/nearby answers a
@@ -124,7 +130,6 @@ public class NeedService {
                 .build();
 
         Need saved = needRepository.save(need);
-        needRepository.flush();
         embeddingIndex.refreshNeed(saved.getId(), EmbeddingText.forNeed(saved));
         return toResponse(saved, null);
     }
@@ -148,17 +153,12 @@ public class NeedService {
                 : PageRequest.of(0, DEFAULT_PAGE_SIZE);
         Map<UUID, ApplicationStatus> myApps = helperApplicationMap(helperId);
         // HARD-106: a blocked elder's requests never reach this helper's feed, either way round.
-        // With nobody hidden the page comes straight from the database. With a block
-        // in play the filter must run BEFORE the page is cut, or a page can come back
-        // short (even empty) while later pages hold visible requests.
+        // The filter runs in the database, BEFORE the page is cut, or a page can come
+        // back short (even empty) while later pages hold visible requests.
         Set<UUID> hidden = blockService.hiddenFor(helperId);
         List<Need> needs = hidden.isEmpty()
                 ? needRepository.findByStatusOrderByCreatedAtDesc(NeedStatus.OPEN, pageable)
-                : needRepository.findByStatusOrderByCreatedAtDesc(NeedStatus.OPEN).stream()
-                        .filter(n -> !hidden.contains(n.getElder().getId()))
-                        .skip(pageable.getOffset())
-                        .limit(pageable.getPageSize())
-                        .collect(Collectors.toList());
+                : needRepository.findVisibleByStatus(NeedStatus.OPEN, hidden, pageable);
         Map<UUID, String> elderNames = elderNameMap(needs);
         return needs.stream()
                 .map(n -> toResponse(n, null, false, myApps.get(n.getId()), elderNames))
@@ -268,6 +268,7 @@ public class NeedService {
 
     @Transactional
     public void apply(UUID helperId, UUID needId, ApplyRequest request) {
+        needRepository.lockUntilCommit(com.towinly.common.persistence.AdvisoryLocking.key("need", needId));
         Need need = getNeed(needId);
         if (need.getStatus() != NeedStatus.OPEN) {
             throw new IllegalArgumentException("Need is not open for applications");
@@ -292,6 +293,9 @@ public class NeedService {
         }
 
         User helper = getUser(helperId);
+        if (helper.getRole() == UserRole.ELDER || helperId.equals(need.getElder().getId())) {
+            throw new ForbiddenException("Only a helper can offer to help with this request.");
+        }
         NeedApplication application = NeedApplication.builder()
                 .need(need)
                 .helper(helper)
@@ -363,7 +367,10 @@ public class NeedService {
         // List read — a doubled pair (see ConnectionRepository.findAllBetweenUsers)
         // must not 500 the accept. A live row is preferred; failing that, any row is
         // reused, and the rung reset below treats it as the dead row it is.
+        connectionRepository.lockUntilCommit(
+                com.towinly.common.persistence.AdvisoryLocking.key("connection-pair", elderId, helperId));
         List<Connection> pairRows = connectionRepository.findAllBetweenUsers(elderId, helper.getId());
+        ConnectionType type = connectionTypes.between(need.getElder(), helper, ConnectionType.SERVICE);
         Connection existing = pairRows.stream()
                 .filter(c -> c.getStatus() == ConnectionStatus.ACTIVE
                         || c.getStatus() == ConnectionStatus.PAUSED)
@@ -374,18 +381,23 @@ public class NeedService {
         // on one press, and the app promises nothing is lost while a friendship is
         // paused. Accepting this helper's offer is the elder asking for them again, so
         // it must not quietly wipe a ladder the two of them actually climbed.
-        boolean wasLive = existing != null
+        // A family chat whose family link has ended is not that friendship: it begins again
+        // as an ordinary one, or it would stay a closed chat with no trust steps.
+        boolean outgrown = existing != null
+                && !ConnectionType.earnsTrust(existing.getType()) && ConnectionType.earnsTrust(type);
+        boolean wasLive = existing != null && !outgrown
                 && (existing.getStatus() == ConnectionStatus.ACTIVE
                         || existing.getStatus() == ConnectionStatus.PAUSED);
         Connection connection = existing != null ? existing : Connection.builder()
                 .userA(need.getElder())
                 .userB(helper)
-                .type(ConnectionType.SERVICE)
+                .type(type)
                 .initiatedBy(need.getElder())
                 .currentTrustLevel(TrustLevel.DISCOVERED)
                 .status(ConnectionStatus.ACTIVE)
                 .build();
         connection.setStatus(ConnectionStatus.ACTIVE);
+        connection.setIsPausedBy(null);
         // Whatever rung a dead row died on dies with it. Accepting an offer reuses the
         // one row the pair are allowed, so a PENDING, DECLINED or ENDED row used to
         // come back ACTIVE still standing where it stopped - and the rung is what opens
@@ -401,8 +413,9 @@ public class NeedService {
         // helper is handed the old trust score back the moment they are accepted again.
         if (!wasLive) {
             connection.setBankedTrustLevel(null);
+            connection.setType(type);
+            connection.resetConfirmations();
         }
-        connection.resetConfirmations();
         Connection savedConn = connectionRepository.save(connection);
 
         connectionEventProducer.ifPresent(p -> p.send(ConnectionEvent.builder()
@@ -446,6 +459,7 @@ public class NeedService {
 
     @Transactional
     public void cancelNeed(UUID callerId, UUID needId) {
+        needRepository.lockUntilCommit(com.towinly.common.persistence.AdvisoryLocking.key("need", needId));
         Need need = getNeed(needId);
         authorizeRequestOwner(need, callerId, "Only the posting elder can cancel this need");
         if (need.getStatus() == NeedStatus.COMPLETED) {
@@ -457,6 +471,7 @@ public class NeedService {
 
     @Transactional
     public void withdrawApplication(UUID helperId, UUID needId) {
+        needRepository.lockUntilCommit(com.towinly.common.persistence.AdvisoryLocking.key("need", needId));
         Need need = getNeed(needId);
         if (need.getStatus() != NeedStatus.OPEN) {
             throw new IllegalArgumentException("Cannot withdraw from a need that is no longer open");
@@ -595,7 +610,7 @@ public class NeedService {
             applications = apps.stream()
                     .map(a -> {
                         Object[] info = helperInfo.get(a.getHelper().getId());
-                        String helperName = info != null ? (String) info[1] : a.getHelper().getEmail();
+                        String helperName = info != null ? (String) info[1] : DisplayNameResolver.fromUser(a.getHelper());
                         String helperPhotoUrl = info != null ? s3Service.presignedUrl((String) info[2]) : null;
                         User helperUser = a.getHelper();
                         Object[] rating = ratings.get(helperUser.getId());

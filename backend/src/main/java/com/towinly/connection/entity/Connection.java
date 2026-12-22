@@ -89,7 +89,7 @@ public class Connection {
     @Builder.Default
     private Boolean sharedWithFamily = false;
 
-    @Column(name = "created_at", updatable = false)
+    @Column(name = "created_at")
     private LocalDateTime createdAt;
 
     @Column(name = "updated_at")

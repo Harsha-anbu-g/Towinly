@@ -92,6 +92,19 @@ public class EmailService {
                 "If this was not you, you can ignore this email. Nothing has changed.");
     }
 
+    /** Sent when a first Google sign-in replaces the password the account had. */
+    public void sendGoogleLinkedEmail(String to, boolean choseNewPassword) {
+        String whatHappened = choseNewPassword
+                ? "To keep it safe, the old password no longer works and we signed out other devices.\n" +
+                  "The new password you just chose works from now on.\n\n"
+                : "To keep it safe, we removed the old password and signed out other devices.\n" +
+                  "To use a password again, choose \"Forgot password\" on the log in page and set a new one.\n\n";
+        send(to, "You now sign in to Towinly with Google",
+                "Your Towinly account is now linked to Google.\n\n" +
+                whatHappened +
+                "If this was not you, please set a new password now and write to us.");
+    }
+
     public void sendPasswordResetEmail(String to, String resetLink) {
         send(to, "Reset your Towinly password",
                 "We received a request to reset your Towinly password.\n\n" +

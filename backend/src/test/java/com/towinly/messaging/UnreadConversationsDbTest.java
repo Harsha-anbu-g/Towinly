@@ -46,8 +46,20 @@ class UnreadConversationsDbTest {
         assertThat(unread(viewer)).isZero();
     }
 
+    @Test
+    void aChatThatCanNoLongerBeOpenedIsNotCounted() {
+        User viewer = user(), first = user();
+        Connection chat = connect(viewer, first);
+        note(chat, first);
+        chat.setStatus(ConnectionStatus.PAUSED);
+        assertThat(unread(viewer)).isEqualTo(1);
+        chat.setStatus(ConnectionStatus.ENDED);
+        assertThat(unread(viewer)).isZero();
+    }
+
     private int unread(User user) {
-        return messages.countUnreadConversations(user.getId(), MessageChannel.MAIN);
+        return messages.findUnreadConversations(user.getId(), MessageChannel.MAIN,
+                java.util.List.of(ConnectionStatus.ACTIVE, ConnectionStatus.PAUSED)).size();
     }
 
     private User user() {

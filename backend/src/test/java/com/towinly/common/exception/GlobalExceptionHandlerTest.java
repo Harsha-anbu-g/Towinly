@@ -45,4 +45,12 @@ class GlobalExceptionHandlerTest {
         assertThat(response.getStatusCode().value()).isEqualTo(400);
         assertThat(response.getBody().getMessage()).isEqualTo("Invalid request.");
     }
+
+    @Test
+    void aFailedSaveIsOnlyCalledADuplicateWhenItIsOne() {
+        assertThat(GlobalExceptionHandler.duplicateMessage("ERROR: duplicate key value violates unique constraint \"other\""))
+                .isEqualTo("A duplicate value already exists.");
+        assertThat(GlobalExceptionHandler.duplicateMessage("ERROR: invalid byte sequence for encoding \"UTF8\": 0x00"))
+                .isEqualTo("We couldn't save that. Please check it and try again.");
+    }
 }

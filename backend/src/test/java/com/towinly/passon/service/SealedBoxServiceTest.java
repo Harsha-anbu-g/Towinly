@@ -826,4 +826,10 @@ class SealedBoxServiceTest {
                 SealedCryptoService.CURRENT_KEY_VERSION,
                 BODY.length());
     }
+
+    @Test
+    void theDateTheBoxOpensHasPassedEverywhereInTheWorld() {
+        assertThat(SealedBoxService.frozenMessage(java.time.LocalDateTime.of(2026, 8, 12, 9, 0))).contains("until 12 August");
+        assertThat(SealedBoxService.frozenMessage(java.time.LocalDateTime.of(2026, 8, 12, 11, 0))).contains("until 13 August");
+    }
 }

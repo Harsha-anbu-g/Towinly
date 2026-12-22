@@ -67,7 +67,8 @@ public class SecurityConfig {
                 // Self-service password change/set requires a valid session — must sit
                 // before the broad /api/auth/** permitAll. (resend/forgot/reset are
                 // public by email, so they fall under the permitAll below.)
-                .requestMatchers("/api/auth/change-password", "/api/auth/set-password").authenticated()
+                .requestMatchers("/api/auth/change-password", "/api/auth/set-password", "/api/auth/verify-id",
+                    "/api/auth/verify-phone/request", "/api/auth/verify-phone/confirm").authenticated()
                 .requestMatchers("/api/auth/**").permitAll()
                 .requestMatchers("/oauth2/**", "/login/oauth2/**").permitAll()
                 // No client opens the STOMP socket and nothing publishes on it, and a STOMP

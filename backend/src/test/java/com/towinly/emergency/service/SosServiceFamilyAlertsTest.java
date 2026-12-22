@@ -66,6 +66,7 @@ class SosServiceFamilyAlertsTest {
     @Mock ExpoPushService expoPushService;
     @Mock BlockService blockService;
 
+    @org.mockito.Spy com.towinly.emergency.security.NoticeTextLimiter noticeTextLimiter = new com.towinly.emergency.security.NoticeTextLimiter();
     @InjectMocks SosService sosService;
 
     UUID elderId = UUID.randomUUID();
@@ -190,7 +191,7 @@ class SosServiceFamilyAlertsTest {
         // A quiet spell, a first meeting and a reunion are news, not an emergency.
         activeLinks(1);
 
-        sosService.sendInactivityAlert(elder);
+        sosService.recordQuietDays(elder, 5);
 
         verifyNoInteractions(expoPushService);
     }
@@ -281,38 +282,22 @@ class SosServiceFamilyAlertsTest {
     // ── sendInactivityAlert ──────────────────────────────────────────────────
 
     @Test
-    void sendInactivityAlert_writesOneRowPerEventAndStillSmsesEveryContact() {
-        ReflectionTestUtils.setField(sosService, "accountSid", "AC-test");
-        ReflectionTestUtils.setField(sosService, "authToken", "token-test");
-        ReflectionTestUtils.setField(sosService, "fromNumber", "+15550009999");
+    void recordQuietDays_writesOneRowThatSaysHowLong() {
         activeLinks(1);
-        when(contactService.getContactEntities(elderId)).thenReturn(List.of(
-                EmergencyContact.builder().name("Kin A").phone("+15551110001").build(),
-                EmergencyContact.builder().name("Kin B").phone("+15551110002").build()));
 
-        try (MockedStatic<Twilio> twilio = mockStatic(Twilio.class);
-             MockedStatic<Message> message = mockStatic(Message.class)) {
-            MessageCreator creator = mock(MessageCreator.class);
-            message.when(() -> Message.creator(any(PhoneNumber.class), any(PhoneNumber.class), anyString()))
-                    .thenReturn(creator);
+        assertThat(sosService.recordQuietDays(elder, 6)).isTrue();
 
-            sosService.sendInactivityAlert(elder);
-
-            // Legacy SMS path untouched: one text per emergency contact...
-            verify(creator, times(2)).create();
-        }
-
-        // ...but exactly ONE in-app family row for the event.
         FamilyAlert alert = savedAlert();
         assertThat(alert.getType()).isEqualTo("INACTIVITY");
         assertThat(alert.getElder().getId()).isEqualTo(elderId);
+        assertThat(alert.getBody()).contains("6 days");
     }
 
     @Test
     void sendInactivityAlert_zeroLinks_writesNoRow() {
         activeLinks(0);
 
-        assertThatCode(() -> sosService.sendInactivityAlert(elder)).doesNotThrowAnyException();
+        assertThat(sosService.recordQuietDays(elder, 5)).isFalse();
 
         verify(familyAlertRepository, never()).save(any());
     }

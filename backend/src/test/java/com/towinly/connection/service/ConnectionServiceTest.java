@@ -53,7 +53,8 @@ class ConnectionServiceTest {
         connectionService = new ConnectionService(
                 connectionRepository, userRepository, elderProfileRepository,
                 helperProfileRepository, Optional.empty(), messageRepository, trustScoreService, s3Service,
-                familyLinkRepository, blockService);
+                new ConnectionTypes(familyLinkRepository), blockService, org.mockito.Mockito.mock(com.towinly.reunion.service.ReunionOrganiserAccess.class),
+                org.mockito.Mockito.mock(com.towinly.family.service.FamilyStandingService.class));
         sender = buildUser(UUID.randomUUID(), "sender@test.com");
         target = buildUser(UUID.randomUUID(), "target@test.com");
         // Elder and helper by default: the trust-ladder friendship these tests are
@@ -91,7 +92,25 @@ class ConnectionServiceTest {
         // SEC-02: a sender with a trust score >= 51 gets a PHONE_CALL-level
         // head start, but the connection is still PENDING. The target's phone
         // must not leak until they accept.
-        sender.setTrustScore(60.0);
+        ConnectionResponse response = sendWithScore(60.0, com.towinly.common.enums.VerificationStatus.VERIFIED);
+
+        assertThat(response.getCurrentTrustLevel())
+                .isEqualTo(com.towinly.common.enums.TrustLevel.PHONE_CALL);
+        assertThat(response.getStatus()).isEqualTo(ConnectionStatus.PENDING);
+        assertThat(response.getOtherUserPhone()).isNull();
+    }
+
+    @Test
+    void aHighScoreWithoutACheckedIdStartsAtTheBottom() {
+        ConnectionResponse response = sendWithScore(95.0, com.towinly.common.enums.VerificationStatus.PENDING);
+
+        assertThat(response.getCurrentTrustLevel())
+                .isEqualTo(com.towinly.common.enums.TrustLevel.DISCOVERED);
+    }
+
+    private ConnectionResponse sendWithScore(double score, com.towinly.common.enums.VerificationStatus idCheck) {
+        sender.setTrustScore(score);
+        sender.setVerificationStatus(idCheck);
         when(userRepository.findById(sender.getId())).thenReturn(Optional.of(sender));
         when(userRepository.findById(target.getId())).thenReturn(Optional.of(target));
         when(connectionRepository.findAllBetweenUsers(sender.getId(), target.getId())).thenReturn(List.of());
@@ -102,17 +121,10 @@ class ConnectionServiceTest {
             c.setUpdatedAt(LocalDateTime.now());
             return c;
         });
-
         ConnectionRequest request = new ConnectionRequest();
         request.setTargetUserId(target.getId());
         request.setType(ConnectionType.SOCIAL);
-
-        ConnectionResponse response = connectionService.sendRequest(sender.getId(), request);
-
-        assertThat(response.getCurrentTrustLevel())
-                .isEqualTo(com.towinly.common.enums.TrustLevel.PHONE_CALL);
-        assertThat(response.getStatus()).isEqualTo(ConnectionStatus.PENDING);
-        assertThat(response.getOtherUserPhone()).isNull();
+        return connectionService.sendRequest(sender.getId(), request);
     }
 
     @Test

@@ -56,6 +56,11 @@ public class Review {
     @Builder.Default
     private Boolean safetyConcern = false;
 
+    /** Set when the request it was about is deleted, so a later general review does not replace it. */
+    @Column(name = "about_a_request", nullable = false)
+    @Builder.Default
+    private boolean aboutARequest = false;
+
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 

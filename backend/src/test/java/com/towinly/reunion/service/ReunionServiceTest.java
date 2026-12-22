@@ -46,6 +46,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -69,6 +70,8 @@ class ReunionServiceTest {
     @Mock HelperProfileRepository helperProfileRepository;
     @Mock SosService sosService;
     @Mock ExpoPushService expoPushService;
+    @Mock com.towinly.block.repository.UserBlockRepository blockRepository;
+    @Mock com.towinly.common.service.S3Service s3Service;
 
     ReunionService service;
 
@@ -83,7 +86,9 @@ class ReunionServiceTest {
     void setUp() {
         service = new ReunionService(reunionRepository, guestRepository, userRepository,
                 connectionRepository, familyLinkRepository, elderProfileRepository,
-                helperProfileRepository, sosService, expoPushService);
+                helperProfileRepository, sosService, expoPushService,
+                new ReunionOrganiserAccess(reunionRepository, connectionRepository, familyLinkRepository, blockRepository),
+                s3Service);
 
         margaret = user("margaret", "Margaret", UserRole.ELDER);
         priya = user("priya", "Priya", UserRole.HELPER);
@@ -111,6 +116,8 @@ class ReunionServiceTest {
                 .currentTrustLevel(TrustLevel.VERIFIED).build();
         when(connectionRepository.findByUserAndStatus(margaret.getId(), ConnectionStatus.ACTIVE))
                 .thenReturn(List.of(trusted, verifiedOnly));
+        when(connectionRepository.findAllBetweenUsers(margaret.getId(), priya.getId())).thenReturn(List.of(trusted));
+        when(connectionRepository.findAllBetweenUsers(margaret.getId(), raj.getId())).thenReturn(List.of(verifiedOnly));
 
         FamilyLink link = new FamilyLink();
         link.setId(UUID.randomUUID());
@@ -119,11 +126,14 @@ class ReunionServiceTest {
         link.setStatus(FamilyLinkStatus.ACTIVE);
         when(familyLinkRepository.findByElderIdAndStatus(margaret.getId(), FamilyLinkStatus.ACTIVE))
                 .thenReturn(List.of(link));
+        when(familyLinkRepository.findByElderIdAndFamilyUserId(margaret.getId(), sarah.getId()))
+                .thenReturn(Optional.of(link));
 
         reunion = Reunion.builder().id(UUID.randomUUID()).elder(margaret)
                 .institution("B.Sc. batch, Presidency College").years("1968 to 1971").city("Madras")
                 .step(ReunionStep.ORGANISER).build();
-        when(reunionRepository.findById(reunion.getId())).thenReturn(Optional.of(reunion));
+        lenient().when(reunionRepository.findById(reunion.getId())).thenReturn(Optional.of(reunion));
+        lenient().when(reunionRepository.findByIdForUpdate(reunion.getId())).thenReturn(Optional.of(reunion));
         when(guestRepository.findByReunionIdOrderByCreatedAtAsc(reunion.getId())).thenReturn(List.of());
     }
 
@@ -230,14 +240,14 @@ class ReunionServiceTest {
         organisedBy(priya, ReunionStep.FINDING);
         guests(guest("Kumar", ReunionGuestState.REACHED));
 
-        assertThatThrownBy(() -> service.advance(margaret.getId(), reunion.getId()))
+        assertThatThrownBy(() -> service.advance(margaret.getId(), reunion.getId(), null))
                 .isInstanceOf(IllegalArgumentException.class);
 
         guests(guest("Kumar", ReunionGuestState.COMING));
-        assertThatThrownBy(() -> service.advance(priya.getId(), reunion.getId()))
+        assertThatThrownBy(() -> service.advance(priya.getId(), reunion.getId(), null))
                 .isInstanceOf(ForbiddenException.class);
 
-        ReunionResponse out = service.advance(margaret.getId(), reunion.getId());
+        ReunionResponse out = service.advance(margaret.getId(), reunion.getId(), null);
         assertThat(out.getStep()).isEqualTo(ReunionStep.PLAN);
     }
 
@@ -248,7 +258,7 @@ class ReunionServiceTest {
         organisedBy(priya, ReunionStep.PLAN);
         guests(guest("Kumar", ReunionGuestState.COMING));
 
-        assertThatThrownBy(() -> service.advance(margaret.getId(), reunion.getId()))
+        assertThatThrownBy(() -> service.advance(margaret.getId(), reunion.getId(), null))
                 .isInstanceOf(IllegalArgumentException.class);
         verify(sosService, never()).notifyReunionPlanned(any(), any(), any());
 
@@ -258,7 +268,7 @@ class ReunionServiceTest {
         plan.setRides("Priya drives Kumar; the rest come with family");
         service.setPlan(priya.getId(), reunion.getId(), plan);
 
-        ReunionResponse out = service.advance(margaret.getId(), reunion.getId());
+        ReunionResponse out = service.advance(margaret.getId(), reunion.getId(), null);
 
         assertThat(out.getStep()).isEqualTo(ReunionStep.DAY);
         verify(sosService).notifyReunionPlanned(margaret.getId(),
@@ -292,7 +302,7 @@ class ReunionServiceTest {
         assertThatThrownBy(() -> service.checkInGuest(priya.getId(), reunion.getId(), leela.getId()))
                 .isInstanceOf(IllegalArgumentException.class);
 
-        ReunionResponse out = service.advance(priya.getId(), reunion.getId());
+        ReunionResponse out = service.advance(priya.getId(), reunion.getId(), null);
         assertThat(out.getStep()).isEqualTo(ReunionStep.SEND_OFF);
     }
 
@@ -390,5 +400,23 @@ class ReunionServiceTest {
 
     private void guests(ReunionGuest... list) {
         when(guestRepository.findByReunionIdOrderByCreatedAtAsc(reunion.getId())).thenReturn(List.of(list));
+    }
+
+    @Test
+    void aSecondTapOnAStepAlreadyTakenChangesNothing() {
+        organisedBy(priya, ReunionStep.PLAN);
+        guests(guest("Kumar", ReunionGuestState.COMING));
+
+        ReunionResponse out = service.advance(margaret.getId(), reunion.getId(), ReunionStep.FINDING);
+
+        assertThat(out.getStep()).isEqualTo(ReunionStep.PLAN);
+        verify(sosService, never()).notifyReunionPlanned(any(), any(), any());
+    }
+
+    @Test
+    void closingTooEarlySaysWhatHasToHappenFirst() {
+        organisedBy(priya, ReunionStep.DAY);
+        assertThatThrownBy(() -> service.close(margaret.getId(), reunion.getId(), null))
+                .hasMessage("A reunion can be closed once everyone is on the way home.");
     }
 }

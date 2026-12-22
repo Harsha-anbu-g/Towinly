@@ -123,7 +123,7 @@ class AssistantEvalsTest {
 
     private static StreakService streak() {
         StreakService s = mock(StreakService.class);
-        when(s.getStreak(any())).thenReturn(StreakResponse.builder()
+        when(s.getStreak(any(), any())).thenReturn(StreakResponse.builder()
                 .currentStreak(3).longestStreak(9).alreadyCheckedIn(false).build());
         return s;
     }

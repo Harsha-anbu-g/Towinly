@@ -98,7 +98,7 @@ public class NeedController {
     public ResponseEntity<Void> apply(
             Authentication auth,
             @PathVariable UUID needId,
-            @RequestBody(required = false) ApplyRequest request) {
+            @Valid @RequestBody(required = false) ApplyRequest request) {
         UUID userId = UUID.fromString(auth.getName());
         needService.apply(userId, needId, request);
         return ResponseEntity.ok().build();

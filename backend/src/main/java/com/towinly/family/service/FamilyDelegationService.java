@@ -1,5 +1,6 @@
 package com.towinly.family.service;
 
+import com.towinly.block.service.BlockService;
 import com.towinly.common.enums.DelegatedPower;
 import com.towinly.connection.entity.Connection;
 import com.towinly.common.enums.FamilyLinkStatus;
@@ -38,6 +39,7 @@ public class FamilyDelegationService {
     private final FamilyDelegatedPowerRepository powerRepository;
     private final FamilyLinkRepository familyLinkRepository;
     private final FamilyPowerRequestRepository requestRepository;
+    private final BlockService blockService;
 
     /** How long a family member waits to re-ask after ANY answered request —
      *  declines throttle nagging, and approve-then-revoke is throttled too. */
@@ -105,7 +107,8 @@ public class FamilyDelegationService {
         boolean linked = familyLinkRepository.findByElderIdAndFamilyUserId(elderId, callerId)
                 .filter(l -> l.getStatus() == FamilyLinkStatus.ACTIVE)
                 .isPresent();
-        return linked && powerRepository.existsByElderIdAndFamilyUserIdAndPower(elderId, callerId, power);
+        return linked && powerRepository.existsByElderIdAndFamilyUserIdAndPower(elderId, callerId, power)
+                && !blockService.isHidden(callerId, elderId);
     }
 
     /** The gate every delegated action calls. Throws 403 if the caller may not act. */
@@ -160,6 +163,7 @@ public class FamilyDelegationService {
         return familyLinkRepository.findByFamilyUserIdAndStatus(familyUserId, FamilyLinkStatus.ACTIVE).stream()
                 .map(l -> l.getElder().getId())
                 .filter(elderId -> powerRepository.existsByElderIdAndFamilyUserIdAndPower(elderId, familyUserId, power))
+                .filter(elderId -> !blockService.isHidden(familyUserId, elderId))
                 .toList();
     }
 

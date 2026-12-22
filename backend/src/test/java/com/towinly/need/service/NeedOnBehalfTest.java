@@ -78,7 +78,9 @@ class NeedOnBehalfTest {
                 needRepository, applicationRepository, userRepository,
                 elderProfileRepository, helperProfileRepository, s3Service,
                 trustScoreService, connectionRepository, Optional.empty(),
-                familyDelegationService, expoPushService, blockService, embeddingIndex, reviewRepository);
+                familyDelegationService, expoPushService, blockService, embeddingIndex, reviewRepository,
+                new com.towinly.connection.service.ConnectionTypes(
+                        org.mockito.Mockito.mock(com.towinly.family.repository.FamilyLinkRepository.class)));
         margaret = User.builder().id(UUID.randomUUID()).username("margaret").role(UserRole.ELDER).build();
         sarah = User.builder().id(UUID.randomUUID()).username("sarah").role(UserRole.FAMILY).build();
         helper = User.builder().id(UUID.randomUUID()).username("helper").role(UserRole.HELPER).build();

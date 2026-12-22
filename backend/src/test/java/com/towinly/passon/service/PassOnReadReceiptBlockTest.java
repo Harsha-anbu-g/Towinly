@@ -67,10 +67,10 @@ class PassOnReadReceiptBlockTest {
         margaret = user("Margaret");
         tom = user("Tom");
 
-        BlockService blocks = new BlockService(blockRepository, users, elderProfiles, helperProfiles);
+        BlockService blocks = new BlockService(blockRepository, users, elderProfiles, helperProfiles, org.mockito.Mockito.mock(com.towinly.reunion.service.ReunionOrganiserAccess.class));
         PassOnVisibilityService visibility =
                 new PassOnVisibilityService(familyLinkRepository, connectionRepository, releases, blocks);
-        service = new PassOnService(items, users, elderProfiles, helperProfiles, visibility, releases);
+        service = new PassOnService(items, users, elderProfiles, helperProfiles, visibility, releases, org.mockito.Mockito.mock(com.towinly.common.service.S3Service.class));
 
         letter = PassOnItem.builder()
                 .id(UUID.randomUUID())

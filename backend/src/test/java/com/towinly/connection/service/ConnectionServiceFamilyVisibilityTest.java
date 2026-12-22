@@ -59,7 +59,8 @@ class ConnectionServiceFamilyVisibilityTest {
         connectionService = new ConnectionService(
                 connectionRepository, userRepository, elderProfileRepository,
                 helperProfileRepository, Optional.empty(), messageRepository, trustScoreService, s3Service,
-                familyLinkRepository, blockService);
+                new ConnectionTypes(familyLinkRepository), blockService, org.mockito.Mockito.mock(com.towinly.reunion.service.ReunionOrganiserAccess.class),
+                org.mockito.Mockito.mock(com.towinly.family.service.FamilyStandingService.class));
         elder = buildUser(UUID.randomUUID(), "elder@test.com", UserRole.ELDER);
         helper = buildUser(UUID.randomUUID(), "helper@test.com", UserRole.HELPER);
         connection = buildConnection(elder, helper, ConnectionStatus.ACTIVE);

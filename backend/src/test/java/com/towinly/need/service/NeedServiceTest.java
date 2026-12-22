@@ -59,7 +59,9 @@ class NeedServiceTest {
                 needRepository, applicationRepository, userRepository,
                 elderProfileRepository, helperProfileRepository, s3Service,
                 trustScoreService, connectionRepository, Optional.empty(),
-                familyDelegationService, expoPushService, blockService, embeddingIndex, reviewRepository);
+                familyDelegationService, expoPushService, blockService, embeddingIndex, reviewRepository,
+                new com.towinly.connection.service.ConnectionTypes(
+                        org.mockito.Mockito.mock(com.towinly.family.repository.FamilyLinkRepository.class)));
         elder = buildUser(UUID.randomUUID(), UserRole.ELDER);
         elder.setLocationLat(BigDecimal.valueOf(43.65));
         elder.setLocationLng(BigDecimal.valueOf(-79.38));
@@ -338,10 +340,9 @@ class NeedServiceTest {
     @Test
     void getAllOpen_hidesRequestsFromAnyoneBlockedInEitherDirection() {
         User otherElder = buildUser(UUID.randomUUID(), UserRole.ELDER);
-        Need hidden = buildNeed(elder, NeedStatus.OPEN);
         Need shown = buildNeed(otherElder, NeedStatus.OPEN);
-        when(needRepository.findByStatusOrderByCreatedAtDesc(NeedStatus.OPEN))
-                .thenReturn(List.of(hidden, shown));
+        when(needRepository.findVisibleByStatus(eq(NeedStatus.OPEN), eq(java.util.Set.of(elder.getId())), any()))
+                .thenReturn(List.of(shown));
         when(blockService.hiddenFor(helper.getId())).thenReturn(java.util.Set.of(elder.getId()));
 
         List<NeedResponse> result = needService.getAllOpen(helper.getId());
@@ -432,17 +433,16 @@ class NeedServiceTest {
     @Test
     void getAllOpen_filtersBeforeThePageIsCut_soAPageIsNeverShortBecauseOfABlock() {
         User otherElder = buildUser(UUID.randomUUID(), UserRole.ELDER);
-        List<Need> all = new java.util.ArrayList<>();
-        for (int i = 0; i < NeedService.DEFAULT_PAGE_SIZE; i++) all.add(buildNeed(elder, NeedStatus.OPEN));
         Need visible = buildNeed(otherElder, NeedStatus.OPEN);
-        all.add(visible);
-        when(needRepository.findByStatusOrderByCreatedAtDesc(NeedStatus.OPEN)).thenReturn(all);
+        when(needRepository.findVisibleByStatus(eq(NeedStatus.OPEN), eq(java.util.Set.of(elder.getId())), any()))
+                .thenReturn(List.of(visible));
         when(blockService.hiddenFor(helper.getId())).thenReturn(java.util.Set.of(elder.getId()));
 
         List<NeedResponse> result = needService.getAllOpen(helper.getId());
 
         assertThat(result).extracting(NeedResponse::getId).containsExactly(visible.getId());
         verify(needRepository, never()).findByStatusOrderByCreatedAtDesc(eq(NeedStatus.OPEN), any(Pageable.class));
+        verify(needRepository, never()).findByStatusOrderByCreatedAtDesc(NeedStatus.OPEN);
     }
 
     @Test

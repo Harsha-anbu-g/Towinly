@@ -110,13 +110,13 @@ public class AssistantRateLimiter implements SweepableRateLimiter {
      * @param clientIp the trusted remote address (never a client-supplied header)
      */
     public void check(UUID userId, String clientIp) {
-        checkDailyBudget();
         checkIdentity(userId != null ? "u:" + userId : "ip:" + clientIp);
+        checkDailyBudget();
     }
 
     /**
-     * The un-dodgeable ceiling. Checked before the per-identity limits so a
-     * rotating-key flood is stopped by the limit it cannot rotate around.
+     * The un-dodgeable ceiling. Counted only after the caller's own limits passed, so
+     * one refused client cannot use up everybody's day.
      */
     private void checkDailyBudget() {
         Instant now = clock.instant();

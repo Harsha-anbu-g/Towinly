@@ -10,6 +10,7 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -32,7 +33,7 @@ class StreakServiceTest {
         when(streakRepository.findByUserId(userId)).thenReturn(Optional.empty());
         when(streakRepository.save(any())).thenAnswer(i -> i.getArgument(0));
 
-        StreakResponse r = streakService.checkIn(userId);
+        StreakResponse r = streakService.checkIn(userId, null);
 
         assertThat(r.getCurrentStreak()).isEqualTo(1);
         assertThat(r.isAlreadyCheckedIn()).isFalse();
@@ -42,11 +43,11 @@ class StreakServiceTest {
     void consecutiveDayCheckIn_incrementsStreak() {
         UserStreak existing = UserStreak.builder()
                 .userId(userId).currentStreak(4).longestStreak(4)
-                .lastCheckinDate(LocalDate.now().minusDays(1)).build();
+                .lastCheckinDate(LocalDate.now(ZoneOffset.UTC).minusDays(1)).build();
         when(streakRepository.findByUserId(userId)).thenReturn(Optional.of(existing));
         when(streakRepository.save(any())).thenAnswer(i -> i.getArgument(0));
 
-        StreakResponse r = streakService.checkIn(userId);
+        StreakResponse r = streakService.checkIn(userId, null);
 
         assertThat(r.getCurrentStreak()).isEqualTo(5);
         assertThat(r.getLongestStreak()).isEqualTo(5);
@@ -57,11 +58,11 @@ class StreakServiceTest {
     void missedDayCheckIn_resetsStreakToOne() {
         UserStreak existing = UserStreak.builder()
                 .userId(userId).currentStreak(10).longestStreak(10)
-                .lastCheckinDate(LocalDate.now().minusDays(3)).build();
+                .lastCheckinDate(LocalDate.now(ZoneOffset.UTC).minusDays(3)).build();
         when(streakRepository.findByUserId(userId)).thenReturn(Optional.of(existing));
         when(streakRepository.save(any())).thenAnswer(i -> i.getArgument(0));
 
-        StreakResponse r = streakService.checkIn(userId);
+        StreakResponse r = streakService.checkIn(userId, null);
 
         assertThat(r.getCurrentStreak()).isEqualTo(1);
         assertThat(r.getLongestStreak()).isEqualTo(10);
@@ -72,12 +73,49 @@ class StreakServiceTest {
     void sameDay_secondCheckIn_returnsAlreadyCheckedIn() {
         UserStreak existing = UserStreak.builder()
                 .userId(userId).currentStreak(3).longestStreak(3)
-                .lastCheckinDate(LocalDate.now()).build();
+                .lastCheckinDate(LocalDate.now(ZoneOffset.UTC)).build();
         when(streakRepository.findByUserId(userId)).thenReturn(Optional.of(existing));
 
-        StreakResponse r = streakService.checkIn(userId);
+        StreakResponse r = streakService.checkIn(userId, null);
 
         assertThat(r.isAlreadyCheckedIn()).isTrue();
         assertThat(r.getCurrentStreak()).isEqualTo(3);
+    }
+
+    @Test
+    void theirOwnDateDecidesTheDay_whenItIsARealDaySomewhere() {
+        LocalDate utc = LocalDate.now(ZoneOffset.UTC);
+        UserStreak existing = UserStreak.builder().userId(userId).currentStreak(3).longestStreak(3)
+                .lastCheckinDate(utc.minusDays(1)).build();
+        when(streakRepository.findByUserId(userId)).thenReturn(Optional.of(existing));
+        when(streakRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+
+        assertThat(streakService.checkIn(userId, utc.minusDays(1)).isAlreadyCheckedIn()).isTrue();
+        assertThat(streakService.checkIn(userId, utc.plusDays(400)).getLastCheckinDate()).isEqualTo(utc);
+    }
+
+    @Test
+    void anEarlierDateNeverMovesTheStreakBack() {
+        LocalDate utc = LocalDate.now(ZoneOffset.UTC);
+        UserStreak existing = UserStreak.builder().userId(userId).currentStreak(3).longestStreak(3)
+                .lastCheckinDate(utc).build();
+        when(streakRepository.findByUserId(userId)).thenReturn(Optional.of(existing));
+
+        StreakResponse r = streakService.checkIn(userId, utc.minusDays(1));
+
+        assertThat(r.isAlreadyCheckedIn()).isTrue();
+        assertThat(r.getCurrentStreak()).isEqualTo(3);
+        assertThat(existing.getLastCheckinDate()).isEqualTo(utc);
+    }
+
+    @Test
+    void aMissedDayShowsZeroBeforeTheNextCheckIn() {
+        LocalDate utc = LocalDate.now(ZoneOffset.UTC);
+        UserStreak existing = UserStreak.builder().userId(userId).currentStreak(9).longestStreak(9)
+                .lastCheckinDate(utc.minusDays(2)).build();
+        when(streakRepository.findByUserId(userId)).thenReturn(Optional.of(existing));
+
+        assertThat(streakService.getStreak(userId, null).getCurrentStreak()).isZero();
+        assertThat(streakService.getStreak(userId, utc.minusDays(1)).getCurrentStreak()).isEqualTo(9);
     }
 }

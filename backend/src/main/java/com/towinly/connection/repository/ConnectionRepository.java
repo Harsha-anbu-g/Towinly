@@ -63,6 +63,10 @@ public interface ConnectionRepository extends JpaRepository<Connection, UUID>,
     @Query("SELECT c FROM Connection c WHERE (c.userA.id = :a AND c.userB.id = :b) OR (c.userA.id = :b AND c.userB.id = :a)")
     List<Connection> findAllBetweenUsers(@Param("a") UUID userAId, @Param("b") UUID userBId);
 
+    /** The two people in a friendship, read without loading the friendship itself. */
+    @Query("SELECT u.id FROM User u, Connection c WHERE c.id = :id AND (u = c.userA OR u = c.userB)")
+    List<UUID> findPeopleIn(@Param("id") UUID connectionId);
+
     @Query("SELECT COUNT(c) FROM Connection c WHERE c.initiatedBy.id = :userId AND c.createdAt >= :since")
     long countRequestsSince(@Param("userId") UUID userId, @Param("since") LocalDateTime since);
 

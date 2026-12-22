@@ -6,6 +6,7 @@ import com.towinly.common.enums.FamilyLinkStatus;
 import com.towinly.common.enums.NeedStatus;
 import com.towinly.common.enums.TrustLevel;
 import com.towinly.common.service.DisplayNameResolver;
+import com.towinly.common.service.MemberDay;
 import com.towinly.common.service.S3Service;
 import com.towinly.common.service.TrustScoreService;
 import com.towinly.connection.entity.Connection;
@@ -76,7 +77,7 @@ public class FamilyJourneyService {
         LocalDate lastCheckin = streakRepository.findByUserId(elder.getId())
                 .map(s -> s.getLastCheckinDate())
                 .orElse(null);
-        boolean checkedInToday = LocalDate.now().equals(lastCheckin);
+        boolean checkedInToday = lastCheckin != null && !lastCheckin.isBefore(MemberDay.today(elder));
 
         // The parent's OPEN help requests, read-only for family (no applicant data).
         List<FamilyJourneyResponse.OpenNeed> openNeeds = needRepository

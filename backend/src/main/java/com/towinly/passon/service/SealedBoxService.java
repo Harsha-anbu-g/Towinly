@@ -80,6 +80,9 @@ public class SealedBoxService {
     static final int COOLING_OFF_DAYS = 7;
 
     /** "12 August" — the way a date is said out loud, not 2026-08-12. */
+    /** The clock furthest ahead of UTC, so the date we name is never too early for anyone. */
+    private static final int FURTHEST_AHEAD_HOURS = 14;
+
     private static final DateTimeFormatter PLAIN_DATE =
             DateTimeFormatter.ofPattern("d MMMM", Locale.UK);
 
@@ -529,7 +532,7 @@ public class SealedBoxService {
      */
     static String frozenMessage(LocalDateTime liftsAt) {
         return "You changed your password recently. For your safety your Sealed box stays shut until "
-                + PLAIN_DATE.format(liftsAt)
+                + PLAIN_DATE.format(liftsAt.plusHours(FURTHEST_AHEAD_HOURS))
                 + ". If that was not you, tell us straight away.";
     }
 

@@ -1,5 +1,6 @@
 package com.towinly.assistant.service;
 
+import com.towinly.assistant.guard.PiiGuard;
 import com.towinly.common.enums.ApplicationStatus;
 import com.towinly.common.enums.ConnectionStatus;
 import com.towinly.connection.dto.ConnectionResponse;
@@ -211,7 +212,7 @@ public class AssistantTools {
     /** A row value made safe for the prompt: hidden characters stripped, capped, newlines gone. */
     private static String safe(String value) {
         if (value == null) return "";
-        return PromptSanitizer.clean(value, MAX_FIELD_CHARS).replace('\n', ' ').replace('\r', ' ').trim();
+        return PiiGuard.redact(PromptSanitizer.clean(value, MAX_FIELD_CHARS)).replace('\n', ' ').replace('\r', ' ').trim();
     }
 
     private static Map<String, Object> tool(String name, String description) {

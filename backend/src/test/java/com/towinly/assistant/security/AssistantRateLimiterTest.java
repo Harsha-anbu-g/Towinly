@@ -126,7 +126,7 @@ class AssistantRateLimiterTest {
     }
 
     @Test
-    void aBlockedRequest_isStillChargedToTheDay_soFloodingCannotBeFree() {
+    void aRefusedRequest_isNotChargedToTheDay_soOneClientCannotUseUpEverybodysBudget() {
         for (int i = 0; i < 9; i++) {
             try {
                 limiter.check(null, IP);
@@ -135,7 +135,7 @@ class AssistantRateLimiterTest {
             }
         }
 
-        assertThat(limiter.spentToday()).isEqualTo(9);
+        assertThat(limiter.spentToday()).isEqualTo(8);
     }
 
     // --- identity choice ---

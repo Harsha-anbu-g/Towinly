@@ -1,5 +1,6 @@
 package com.towinly.reunion.controller;
 
+import com.towinly.common.enums.ReunionStep;
 import com.towinly.reunion.dto.ChooseOrganiserRequest;
 import com.towinly.reunion.dto.OrganiserCandidateDto;
 import com.towinly.reunion.dto.ReunionCloseRequest;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -86,8 +88,9 @@ public class ReunionController {
     }
 
     @PostMapping("/{id}/advance")
-    public ResponseEntity<ReunionResponse> advance(Authentication auth, @PathVariable UUID id) {
-        return ResponseEntity.ok(reunionService.advance(caller(auth), id));
+    public ResponseEntity<ReunionResponse> advance(Authentication auth, @PathVariable UUID id,
+                                                   @RequestParam(required = false) ReunionStep from) {
+        return ResponseEntity.ok(reunionService.advance(caller(auth), id, from));
     }
 
     @PostMapping("/{id}/guests/{guestId}/arrived")

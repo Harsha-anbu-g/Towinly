@@ -16,17 +16,30 @@ public class HelperProfileRequest {
 
     @Size(max = 1000)
     private String bio;
-    private String photoUrl;
+    @Size(max = 50, message = "Please choose fewer.")
     private String[] skillsOffered;
+    @Size(max = 50, message = "Please choose fewer.")
     private String[] languages;
+    @Size(max = 50, message = "Please choose fewer.")
     private String[] availabilityDays;
+    @Size(max = 50, message = "Please choose fewer.")
     private String[] availabilityTimes;
+    @Size(max = 50, message = "Please choose fewer.")
     private String[] hobbies;
+    @Size(max = 255)
     private String occupation;
     private Gender gender;
     @Pattern(regexp = "^(https://.*)?$", message = "Must be a valid HTTPS URL or empty")
+    @Size(max = 500)
     private String facebookUrl;
     @Pattern(regexp = "^(https://.*)?$", message = "Must be a valid HTTPS URL or empty")
+    @Size(max = 500)
     private String instagramUrl;
+    @Past(message = "Please check the date of birth.")
     private java.time.LocalDate dateOfBirth;
+
+    @AssertTrue(message = "Please check the date of birth.")
+    public boolean isDateOfBirthPossible() {
+        return dateOfBirth == null || dateOfBirth.getYear() >= 1900;
+    }
 }

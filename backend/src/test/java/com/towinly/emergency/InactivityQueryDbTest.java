@@ -39,14 +39,18 @@ class InactivityQueryDbTest {
         User quietElder = persistUser(UserRole.ELDER, now.minusDays(6));
         User quietHelper = persistUser(UserRole.HELPER, now.minusDays(6));
         User activeElder = persistUser(UserRole.ELDER, now.minusHours(2));
+        User rememberedElder = persistUser(UserRole.ELDER, now.minusDays(40));
         entityManager.flush();
+        entityManager.getEntityManager().createNativeQuery(
+                "INSERT INTO passon_settings (owner_id, approvals_needed, keyholder_target, released_at) VALUES (:id, 2, 3, NOW())")
+                .setParameter("id", rememberedElder.getId()).executeUpdate();
         entityManager.clear();
 
-        List<User> found = userRepository.findInactiveElders(now.minusDays(5), now.minusDays(7));
+        List<User> found = userRepository.findInactiveElders(now.minusDays(5));
 
         assertThat(found).extracting(User::getId)
                 .contains(quietElder.getId())
-                .doesNotContain(quietHelper.getId(), activeElder.getId());
+                .doesNotContain(quietHelper.getId(), activeElder.getId(), rememberedElder.getId());
     }
 
     private User persistUser(UserRole role, LocalDateTime lastSeenAt) {

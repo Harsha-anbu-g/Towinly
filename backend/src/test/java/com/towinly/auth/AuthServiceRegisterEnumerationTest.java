@@ -65,8 +65,8 @@ class AuthServiceRegisterEnumerationTest {
 
     @Test
     void register_answersAKnownEmailExactlyAsItAnswersANewOne() {
-        when(userRepository.existsByEmail(FRESH)).thenReturn(false);
-        when(userRepository.existsByEmail(KNOWN)).thenReturn(true);
+        when(userRepository.existsByEmailIgnoreCase(FRESH)).thenReturn(false);
+        when(userRepository.existsByEmailIgnoreCase(KNOWN)).thenReturn(true);
 
         assertThatCode(() -> authService.register(request(FRESH))).doesNotThrowAnyException();
         assertThatCode(() -> authService.register(request(KNOWN))).doesNotThrowAnyException();
@@ -74,7 +74,7 @@ class AuthServiceRegisterEnumerationTest {
 
     @Test
     void register_neverTellsTheCallerThatAnAddressBelongsToAMember() {
-        when(userRepository.existsByEmail(KNOWN)).thenReturn(true);
+        when(userRepository.existsByEmailIgnoreCase(KNOWN)).thenReturn(true);
 
         assertThatCode(() -> authService.register(request(KNOWN))).doesNotThrowAnyException();
 
@@ -88,7 +88,7 @@ class AuthServiceRegisterEnumerationTest {
     void register_tellsTheRealOwnerThroughTheirOwnInbox() {
         // The person who forgot they already have an account must still learn it, and
         // the only safe place to say so is the mailbox that already exists.
-        when(userRepository.existsByEmail(KNOWN)).thenReturn(true);
+        when(userRepository.existsByEmailIgnoreCase(KNOWN)).thenReturn(true);
 
         authService.register(request(KNOWN));
 
@@ -100,7 +100,7 @@ class AuthServiceRegisterEnumerationTest {
         // Hashing is by far the slowest step. If it only ran for new addresses, a
         // stopwatch would answer the question the response refuses to, so it runs
         // on both paths and each path sends exactly one email.
-        when(userRepository.existsByEmail(KNOWN)).thenReturn(true);
+        when(userRepository.existsByEmailIgnoreCase(KNOWN)).thenReturn(true);
 
         authService.register(request(KNOWN));
 
@@ -123,7 +123,7 @@ class AuthServiceRegisterEnumerationTest {
                     .hasMessage("Username already taken");
         }
 
-        verify(userRepository, never()).existsByEmail(anyString());
+        verify(userRepository, never()).existsByEmailIgnoreCase(anyString());
         verify(pendingRepository, never()).save(any(PendingRegistration.class));
         verify(emailService, never()).sendVerificationEmail(anyString(), anyString());
         verify(emailService, never()).sendAlreadyRegisteredEmail(anyString(), anyString());
@@ -140,7 +140,7 @@ class AuthServiceRegisterEnumerationTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Password must be at least 8 characters");
 
-        verify(userRepository, never()).existsByEmail(anyString());
+        verify(userRepository, never()).existsByEmailIgnoreCase(anyString());
         verify(userRepository, never()).findByEmail(anyString());
     }
 }

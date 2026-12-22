@@ -69,12 +69,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 // family writes to when they have. @DataJpaTest scans neither, so both are imported by hand.
 @Import({AccountService.class,
         com.towinly.passon.service.ReleaseGate.class,
-        com.towinly.passon.service.ReleaseContact.class})
+        com.towinly.passon.service.ReleaseContact.class,
+        com.towinly.reunion.service.ReunionOrganiserAccess.class})
 @EnabledIfEnvironmentVariable(named = "TOWINLY_DB_TESTS", matches = "true")
 class AccountPurgePassOnDbTest {
 
     // The only collaborator of AccountService that is not a repository. Nothing in this test
     // has a photo, so it is never called — it exists so the bean can be built.
+    @MockitoBean com.towinly.common.service.TrustScoreService trustScoreService;
     @MockitoBean
     private S3Service s3Service;
 

@@ -3,6 +3,7 @@ package com.towinly.admin;
 import com.towinly.account.AccountService;
 import com.towinly.admin.dto.*;
 import com.towinly.common.entity.User;
+import com.towinly.common.persistence.AfterCommit;
 import com.towinly.common.enums.VerificationStatus;
 import com.towinly.common.repository.UserRepository;
 import com.towinly.common.seed.DemoDataSeeder;
@@ -51,6 +52,7 @@ public class AdminService {
     private final S3Service s3Service;
     private final TrustScoreService trustScoreService;
     private final AccountService accountService;
+    private final com.towinly.reunion.service.ReunionOrganiserAccess organiserAccess;
     // ObjectProvider because the seeder bean only exists when app.demo.seed-enabled=true.
     private final ObjectProvider<DemoDataSeeder> demoDataSeeder;
 
@@ -114,17 +116,26 @@ public class AdminService {
     public void deleteUserPhoto(UUID userId) {
         var elder = elderProfileRepository.findByUserId(userId).orElse(null);
         if (elder != null && elder.getPhotoUrl() != null) {
-            s3Service.deleteFile(elder.getPhotoUrl());
+            deleteAfterCommit(userId, elder.getPhotoUrl());
             elder.setPhotoUrl(null);
             elderProfileRepository.save(elder);
-            return;
         }
         var helper = helperProfileRepository.findByUserId(userId).orElse(null);
         if (helper != null && helper.getPhotoUrl() != null) {
-            s3Service.deleteFile(helper.getPhotoUrl());
+            deleteAfterCommit(userId, helper.getPhotoUrl());
             helper.setPhotoUrl(null);
             helperProfileRepository.save(helper);
         }
+        User user = userRepository.findById(userId).orElse(null);
+        if (user != null && user.getPhotoUrl() != null) {
+            deleteAfterCommit(userId, user.getPhotoUrl());
+            user.setPhotoUrl(null);
+            userRepository.save(user);
+        }
+    }
+
+    private void deleteAfterCommit(UUID ownerId, String url) {
+        AfterCommit.run(() -> s3Service.deleteFile(ownerId, url));
     }
 
     /**
@@ -174,7 +185,7 @@ public class AdminService {
 
     @Transactional
     public void approveVerification(UUID userId) {
-        User user = getUser(userId);
+        User user = getUserForUpdate(userId);
         user.setVerificationStatus(VerificationStatus.VERIFIED);
         userRepository.save(user);
         trustScoreService.recalculate(userId);
@@ -182,9 +193,9 @@ public class AdminService {
 
     @Transactional
     public void rejectVerification(UUID userId) {
-        User user = getUser(userId);
+        User user = getUserForUpdate(userId);
         if (user.getIdDocumentUrl() != null) {
-            s3Service.deleteFile(user.getIdDocumentUrl());
+            deleteAfterCommit(userId, user.getIdDocumentUrl());
             user.setIdDocumentUrl(null);
         }
         user.setVerificationStatus(VerificationStatus.REJECTED);
@@ -242,7 +253,11 @@ public class AdminService {
 
     @Transactional
     public void deleteReview(UUID reviewId) {
-        reviewRepository.deleteById(reviewId);
+        reviewRepository.findById(reviewId).ifPresent(review -> {
+            UUID reviewed = review.getReviewee().getId();
+            reviewRepository.delete(review);
+            trustScoreService.recalculate(reviewed);
+        });
     }
 
     public List<AdminConnectionResponse> getAllConnections() {
@@ -264,9 +279,16 @@ public class AdminService {
 
     @Transactional
     public void deleteConnection(UUID connectionId) {
+        List<UUID> people = connectionRepository.findPeopleIn(connectionId);
+        organiserAccess.holdPeople(people);
         trustProgressionLogRepository.deleteByConnectionId(connectionId);
         messageRepository.deleteByConnectionId(connectionId);
-        connectionRepository.deleteById(connectionId);
+        connectionRepository.findById(connectionId).ifPresent(connection -> {
+            connectionRepository.delete(connection);
+            trustScoreService.recalculate(connection.getUserA().getId());
+            trustScoreService.recalculate(connection.getUserB().getId());
+        });
+        if (people.size() == 2) organiserAccess.releaseIfNoLongerAllowed(people.get(0), people.get(1));
     }
 
     public List<AdminNeedResponse> getAllNeeds() {
@@ -288,6 +310,7 @@ public class AdminService {
     @Transactional
     public void deleteNeed(UUID needId) {
         needApplicationRepository.deleteByNeedId(needId);
+        reviewRepository.detachFromNeed(needId);
         needRepository.deleteById(needId);
     }
 
@@ -333,6 +356,11 @@ public class AdminService {
 
     private User getUser(UUID userId) {
         return userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + userId));
+    }
+
+    private User getUserForUpdate(UUID userId) {
+        return userRepository.findByIdForUpdate(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found: " + userId));
     }
 }

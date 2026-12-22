@@ -62,7 +62,23 @@ class PostNeedWithEmbeddingsDbTest {
         when(embeddingClient.isConfigured()).thenReturn(true);
         NeedResponse posted = needService.postNeed(elder.getId(), request());
         assertThat(needRepository.findById(posted.getId())).isPresent();
-        assertThat(embeddingStore.hashes(EmbeddingStore.Kind.NEEDS)).containsKey(posted.getId());
+        waitForVector(posted.getId());
+    }
+
+    @Test
+    void savesTheRequestEvenWhenTheSearchServiceFails() {
+        when(embeddingClient.isConfigured()).thenReturn(true);
+        when(embeddingClient.embedOne(anyString())).thenThrow(new IllegalStateException("down"));
+        NeedResponse posted = needService.postNeed(elder.getId(), request());
+        assertThat(needRepository.findById(posted.getId())).isPresent();
+    }
+
+    private void waitForVector(UUID needId) {
+        for (int i = 0; i < 100; i++) {
+            if (embeddingStore.hashes(EmbeddingStore.Kind.NEEDS).containsKey(needId)) return;
+            java.util.concurrent.locks.LockSupport.parkNanos(50_000_000L);
+        }
+        assertThat(embeddingStore.hashes(EmbeddingStore.Kind.NEEDS)).containsKey(needId);
     }
 
     private NeedRequest request() {

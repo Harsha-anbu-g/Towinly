@@ -7,6 +7,7 @@ import com.towinly.common.enums.PassOnRelease;
 import com.towinly.common.enums.UserRole;
 import com.towinly.common.repository.UserRepository;
 import com.towinly.common.service.DisplayNameResolver;
+import com.towinly.common.service.S3Service;
 import com.towinly.passon.dto.PassOnFromResponse;
 import com.towinly.passon.dto.PassOnItemRequest;
 import com.towinly.passon.dto.PassOnItemResponse;
@@ -69,6 +70,7 @@ public class PassOnService {
     private final PassOnVisibilityService visibility;
     /** Whether a person has released this owner's things. Nothing here ever sets it. */
     private final ReleaseGate releases;
+    private final S3Service s3Service;
 
     /** Read just the counts and setup flag for the signed-in owner. */
     @Transactional(readOnly = true)
@@ -97,7 +99,7 @@ public class PassOnService {
                 .kind(request.getKind())
                 .title(request.getTitle().trim())
                 .body(request.getBody().trim())
-                .photoUrl(blankToNull(request.getPhotoUrl()))
+                .photoUrl(ownPhoto(ownerId, request.getPhotoUrl()))
                 .audience(request.getAudience())
                 .audienceUser(namedPerson(request))
                 .releaseWhen(releaseOf(request))
@@ -118,7 +120,7 @@ public class PassOnService {
 
         item.setTitle(request.getTitle().trim());
         item.setBody(request.getBody().trim());
-        item.setPhotoUrl(blankToNull(request.getPhotoUrl()));
+        if (request.getPhotoUrl() != null) item.setPhotoUrl(ownPhoto(ownerId, request.getPhotoUrl()));
         item.setAudience(request.getAudience());
         item.setAudienceUser(namedPerson(request));
         // She may change her mind about the timing as freely as about the words — but only by
@@ -271,8 +273,12 @@ public class PassOnService {
         return DisplayNameResolver.resolve(elderProfiles, helperProfiles, user);
     }
 
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
+    private String ownPhoto(UUID ownerId, String photoUrl) {
+        if (photoUrl == null || photoUrl.isBlank()) return null;
+        if (!s3Service.isUploadedBy(ownerId, photoUrl.trim())) {
+            throw new IllegalArgumentException("Invalid request.");
+        }
+        return photoUrl.trim();
     }
 
     private List<PassOnItemResponse> toResponses(List<PassOnItem> found) {

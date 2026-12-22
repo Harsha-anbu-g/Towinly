@@ -63,8 +63,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                                     new UsernamePasswordAuthenticationToken(userId, null, authorities);
                             SecurityContextHolder.getContext().setAuthentication(auth);
                             try {
-                                user.setLastSeenAt(LocalDateTime.now());
-                                userRepository.save(user);
+                                userRepository.touchLastSeen(user.getId(), LocalDateTime.now());
                             } catch (Exception ignored) {
                                 // never block the request for a lastSeenAt update
                             }

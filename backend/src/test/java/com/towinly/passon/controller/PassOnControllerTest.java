@@ -78,7 +78,7 @@ class PassOnControllerTest {
         tom = user("Tom", UserRole.HELPER);
 
         PassOnService service =
-                new PassOnService(items, users, elderProfiles, helperProfiles, visibility, releases);
+                new PassOnService(items, users, elderProfiles, helperProfiles, visibility, releases, org.mockito.Mockito.mock(com.towinly.common.service.S3Service.class));
         // Keyholders and the Sealed box setup have their own test classes; nothing here
         // touches either.
         mockMvc = MockMvcBuilders.standaloneSetup(

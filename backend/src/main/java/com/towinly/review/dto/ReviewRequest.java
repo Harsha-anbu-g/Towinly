@@ -3,6 +3,7 @@ package com.towinly.review.dto;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 import java.util.List;
@@ -20,8 +21,10 @@ public class ReviewRequest {
     @Min(1) @Max(5)
     private Integer rating;
 
-    private List<String> tags;
+    @Size(max = 20, message = "Please choose fewer.")
+    private List<@Size(max = 100) String> tags;
 
+    @Size(max = 2000)
     private String comment;
 
     private boolean safetyConcern = false;

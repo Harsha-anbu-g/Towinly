@@ -37,14 +37,13 @@ public class AuthController {
     }
 
     @PostMapping("/change-password")
-    public ResponseEntity<Void> changePassword(
+    public ResponseEntity<AuthResponse> changePassword(
             Authentication auth,
             @Valid @RequestBody ChangePasswordRequest request,
             HttpServletRequest http) {
         ipRateLimiter.check(http);
         UUID userId = UUID.fromString(auth.getName());
-        authService.changePassword(userId, request);
-        return ResponseEntity.ok().build();
+        return ResponseEntity.ok(authService.changePassword(userId, request));
     }
 
     @PostMapping("/set-password")

@@ -4,6 +4,7 @@ import com.towinly.common.enums.UserRole;
 import com.towinly.common.enums.VerificationStatus;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import java.math.BigDecimal;
@@ -13,6 +14,7 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "users")
+@DynamicUpdate
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 public class User {
 
@@ -85,6 +87,10 @@ public class User {
 
     @Column(name = "phone_otp")
     private String phoneOtp;
+
+    /** The number the code was texted to. It proves that number and no other. */
+    @Column(name = "phone_otp_for")
+    private String phoneOtpFor;
 
     @Column(name = "phone_otp_expires_at")
     private LocalDateTime phoneOtpExpiresAt;

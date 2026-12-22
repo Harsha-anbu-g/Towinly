@@ -44,7 +44,7 @@ class EmergencyContactServiceTest {
                 .id(UUID.randomUUID())
                 .elder(elder)
                 .name("Jane Doe")
-                .phone("+1234567890")
+                .phone("+15145550123")
                 .relationship("daughter")
                 .inactivityDays(5)
                 .build();
@@ -52,13 +52,13 @@ class EmergencyContactServiceTest {
 
         EmergencyContactRequest req = new EmergencyContactRequest();
         req.setName("Jane Doe");
-        req.setPhone("+1234567890");
+        req.setPhone("+15145550123");
         req.setRelationship("daughter");
 
         EmergencyContactResponse result = contactService.addContact(elder.getId(), req);
 
         assertThat(result.getName()).isEqualTo("Jane Doe");
-        assertThat(result.getPhone()).isEqualTo("+1234567890");
+        assertThat(result.getPhone()).isEqualTo("+15145550123");
     }
 
     @Test
@@ -95,7 +95,7 @@ class EmergencyContactServiceTest {
                 .id(UUID.randomUUID())
                 .elder(elder)
                 .name("Jane")
-                .phone("+1234567890")
+                .phone("+15145550123")
                 .build();
         when(contactRepository.findById(contact.getId())).thenReturn(Optional.of(contact));
 
@@ -111,7 +111,7 @@ class EmergencyContactServiceTest {
                 .id(UUID.randomUUID())
                 .elder(elder)
                 .name("Jane")
-                .phone("+1234567890")
+                .phone("+15145550123")
                 .build();
         when(contactRepository.findById(contact.getId())).thenReturn(Optional.of(contact));
 
@@ -129,5 +129,17 @@ class EmergencyContactServiceTest {
 
         assertThat(result).hasSize(1);
         assertThat(result.get(0).getName()).isEqualTo("Jane");
+    }
+
+    @Test
+    void asksForTheCountryCodeInsteadOfGuessingBetweenTwoCountries() {
+        elder.setPhone("9876543210");
+        when(userRepository.findById(elder.getId())).thenReturn(Optional.of(elder));
+        EmergencyContactRequest req = new EmergencyContactRequest();
+        req.setName("Priya");
+        req.setPhone("98765 43210");
+
+        assertThatThrownBy(() -> contactService.addContact(elder.getId(), req))
+                .hasMessageContaining("Add the country code");
     }
 }

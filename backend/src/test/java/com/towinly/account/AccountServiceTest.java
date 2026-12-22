@@ -78,6 +78,9 @@ class AccountServiceTest {
     @Mock S3Service s3Service;
 
     @Mock PushTokenRepository pushTokenRepository;
+    @Mock com.towinly.reunion.service.ReunionOrganiserAccess organiserAccess;
+    @Mock com.towinly.common.service.TrustScoreService trustScoreService;
+    @Mock jakarta.persistence.EntityManager entityManager;
     @InjectMocks AccountService accountService;
 
     UUID userId = UUID.randomUUID();
@@ -172,8 +175,8 @@ class AccountServiceTest {
 
         accountService.purgeUserData(userId);
 
-        verify(s3Service).deleteFile("s3://elder-photo");
-        verify(s3Service).deleteFile("s3://id-doc");
+        verify(s3Service).deleteFile(userId, "s3://elder-photo");
+        verify(s3Service).deleteFile(userId, "s3://id-doc");
     }
 
     @Test
@@ -184,7 +187,7 @@ class AccountServiceTest {
 
         accountService.purgeUserData(userId);
 
-        verify(s3Service).deleteFile("s3://helper-photo");
+        verify(s3Service).deleteFile(userId, "s3://helper-photo");
     }
 
     @Test

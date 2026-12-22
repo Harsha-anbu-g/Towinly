@@ -103,7 +103,7 @@ class SosDecisionTableTest {
         EmergencyContactService contactService = new EmergencyContactService(contactRepository, userRepository);
         sosService = new SosService(contactService, new SosRateLimiter(), familyLinkRepository,
                 mock(FamilyAlertRepository.class), mock(ConnectionRepository.class), userRepository,
-                expoPushService, blockService);
+                expoPushService, blockService, new com.towinly.emergency.security.NoticeTextLimiter());
         textingSwitchedOn(true);
         when(userRepository.getReferenceById(elderId)).thenReturn(elder);
         when(userRepository.findById(elderId)).thenReturn(Optional.of(elder));

@@ -11,7 +11,11 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-public interface NeedApplicationRepository extends JpaRepository<NeedApplication, UUID> {
+public interface NeedApplicationRepository extends JpaRepository<NeedApplication, UUID>,
+        com.towinly.common.persistence.AdvisoryLocking {
+
+    @Query("SELECT a.need.id FROM NeedApplication a WHERE a.helper.id = :helperId")
+    List<UUID> findNeedIdsByHelperId(@Param("helperId") UUID helperId);
 
     // JOIN FETCH: responses read the helper (resp. need + its elder) for every
     // row, so load them in the same query (avoids N+1 selects).

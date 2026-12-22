@@ -1,6 +1,8 @@
 package com.towinly.account;
 
 import com.towinly.common.entity.User;
+import com.towinly.common.persistence.AfterCommit;
+import com.towinly.common.persistence.AdvisoryLocking;
 import com.towinly.common.repository.UserRepository;
 import com.towinly.connection.entity.Connection;
 import com.towinly.connection.repository.ConnectionRepository;
@@ -12,9 +14,12 @@ import com.towinly.family.repository.FamilyAlertRepository;
 import com.towinly.family.repository.FamilyLinkRepository;
 import com.towinly.messaging.repository.MessageRepository;
 import com.towinly.need.entity.Need;
+import com.towinly.need.entity.NeedApplication;
 import com.towinly.need.repository.NeedApplicationRepository;
 import com.towinly.need.repository.NeedRepository;
+import com.towinly.common.enums.ApplicationStatus;
 import com.towinly.common.enums.KeyholderStatus;
+import com.towinly.common.enums.NeedStatus;
 import com.towinly.common.enums.PassOnKind;
 import com.towinly.passon.entity.Keyholder;
 import com.towinly.passon.entity.PassOnItem;
@@ -40,11 +45,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Self-service account operations for the authenticated user: GDPR data export
@@ -82,6 +91,9 @@ public class AccountService {
     private final com.towinly.passon.service.ReleaseContact releaseContact;
 
     private final com.towinly.common.service.S3Service s3Service;
+    private final com.towinly.reunion.service.ReunionOrganiserAccess organiserAccess;
+    private final com.towinly.common.service.TrustScoreService trustScoreService;
+    private final jakarta.persistence.EntityManager entityManager;
 
     /**
      * Removes a user and every record that references them. Shared by the
@@ -89,16 +101,31 @@ public class AccountService {
      */
     @Transactional
     public void purgeUserData(UUID userId) {
+        if (userRepository.findById(userId).isEmpty()) {
+            throw new IllegalArgumentException("User not found: " + userId);
+        }
+        // Two friends leaving together wait for each other, so neither refreshes the score of someone gone.
+        Set<UUID> everyoneTouched = peopleWhoseScoreChanges(userId);
+        everyoneTouched.add(userId);
+        entityManager.clear();
+        organiserAccess.holdPeople(everyoneTouched);
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found: " + userId));
 
-        String photoUrl = photoUrlFor(userId);
-        if (photoUrl != null) s3Service.deleteFile(photoUrl);
-        if (user.getIdDocumentUrl() != null) s3Service.deleteFile(user.getIdDocumentUrl());
+        List<String> files = filesOf(user);
+        AfterCommit.run(() -> files.forEach(url -> s3Service.deleteFile(userId, url)));
 
+        Set<UUID> scoresToRefresh = peopleWhoseScoreChanges(userId);
+        needApplicationRepository.findNeedIdsByHelperId(userId).stream()
+                .map(id -> AdvisoryLocking.key("need", id)).sorted()
+                .forEach(needApplicationRepository::lockUntilCommit);
+        reopenRequestsHelpedBy(userId);
+        organiserAccess.releaseEverywhere(userId);
         messageRepository.deleteByConnectionUserIdOrSenderId(userId);
         reviewRepository.deleteByReviewerIdOrRevieweeId(userId, userId);
         reportRepository.deleteByReporterIdOrReportedUserId(userId, userId);
+        // The reviews are only marked for deletion so far, and some point at the requests below.
+        entityManager.flush();
         needApplicationRepository.deleteByHelperId(userId);
         needRepository.findByElderIdOrderByCreatedAtDesc(userId, Pageable.unpaged())
                 .forEach(need -> needApplicationRepository.deleteByNeedId(need.getId()));
@@ -125,7 +152,40 @@ public class AccountService {
         connectionRepository.deleteByUserId(userId);
         elderProfileRepository.deleteByUserId(userId);
         helperProfileRepository.deleteByUserId(userId);
+        // The rows above were removed straight in the database, so what is still held in
+        // memory points at them. Start clean before the others' scores are read again.
+        entityManager.flush();
+        entityManager.clear();
         userRepository.delete(user);
+        entityManager.flush();
+        userRepository.findIdsIn(scoresToRefresh).forEach(trustScoreService::recalculate);
+    }
+
+    private Set<UUID> peopleWhoseScoreChanges(UUID userId) {
+        Set<UUID> others = new HashSet<>();
+        connectionRepository.findAllByUser(userId).forEach(c -> others.add(c.getOtherUser(userId).getId()));
+        reviewRepository.findByReviewerIdOrderByCreatedAtDesc(userId).forEach(r -> others.add(r.getReviewee().getId()));
+        familyLinkRepository.findByElderIdOrFamilyUserId(userId, userId).forEach(l -> others.add(l.getElder().getId()));
+        others.remove(userId);
+        return others;
+    }
+
+    /** The helper is gone, so the elder's request is open again and earlier offers can be chosen. */
+    private void reopenRequestsHelpedBy(UUID helperId) {
+        needApplicationRepository.findByHelperId(helperId).stream()
+                .filter(a -> a.getStatus() == ApplicationStatus.ACCEPTED)
+                .map(NeedApplication::getNeed)
+                .filter(need -> need.getStatus() == NeedStatus.ASSIGNED)
+                .forEach(need -> {
+                    need.setStatus(NeedStatus.OPEN);
+                    needRepository.save(need);
+                    needApplicationRepository.findByNeedId(need.getId()).stream()
+                            .filter(a -> a.getStatus() == ApplicationStatus.REJECTED)
+                            .forEach(a -> {
+                                a.setStatus(ApplicationStatus.PENDING);
+                                needApplicationRepository.save(a);
+                            });
+                });
     }
 
     /**
@@ -346,12 +406,15 @@ public class AccountService {
                 + " and " + parts.get(parts.size() - 1);
     }
 
-    private String photoUrlFor(UUID userId) {
-        ElderProfile elder = elderProfileRepository.findByUserId(userId).orElse(null);
-        if (elder != null && elder.getPhotoUrl() != null) return elder.getPhotoUrl();
-        HelperProfile helper = helperProfileRepository.findByUserId(userId).orElse(null);
-        if (helper != null) return helper.getPhotoUrl();
-        return null;
+    private List<String> filesOf(User user) {
+        return Stream.of(
+                        elderProfileRepository.findByUserId(user.getId()).map(ElderProfile::getPhotoUrl),
+                        helperProfileRepository.findByUserId(user.getId()).map(HelperProfile::getPhotoUrl),
+                        Optional.ofNullable(user.getPhotoUrl()),
+                        Optional.ofNullable(user.getIdDocumentUrl()))
+                .flatMap(Optional::stream)
+                .distinct()
+                .toList();
     }
 
     private Map<String, Object> elderProfile(ElderProfile p) {

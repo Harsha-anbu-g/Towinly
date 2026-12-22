@@ -20,6 +20,17 @@ const CALL_YOUR_CONTACT = () => tr('Could not send SOS. Please call your emergen
 const NOBODY_ON_FILE = () =>
   tr('You have no emergency contacts yet, so no one was alerted. Please call your local emergency number.');
 
+/** The sentence for an SOS that left this page, when no answer ever came back. */
+export const sosMaybeSentMessage = () =>
+  tr('Your SOS may already have been sent. Please call your emergency contact to be sure.');
+
+// The alert left this page and no answer of ours came back, so it may be out.
+function noOneKnows(error) {
+  if (error?.response) return error.response.status === 502 || error.response.status === 504;
+  if (error?.code === 'ECONNABORTED' || error?.code === 'ETIMEDOUT') return true;
+  return error?.code === 'ERR_NETWORK' && navigator.onLine !== false;
+}
+
 // A count is a whole number, zero or more, exactly as our server writes it.
 const count = (value) => (Number.isInteger(value) && value >= 0 ? value : null);
 
@@ -84,5 +95,6 @@ export function sosFailedMessage(error) {
   if (response?.status === 429 && typeof words === 'string' && words.trim()) {
     return words.trim().slice(0, MAX_SERVER_WORDS);
   }
+  if (noOneKnows(error)) return sosMaybeSentMessage();
   return CALL_YOUR_CONTACT();
 }

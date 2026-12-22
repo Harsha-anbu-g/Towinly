@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Armchair, HandHeart, Users } from 'lucide-react';
 import { SECTIONS, HEADING, TEXT } from '../data/landingContent';
 import { IntroBrandLockup } from '../components/TortoiseMark';
+import { CELLS, DRAW } from '../components/tortoiseMarkPaths';
 import LandingTrail from '../components/LandingTrail';
 import SiteFooter from '../components/SiteFooter';
 import LanguagePicker from '../components/LanguagePicker';
@@ -45,48 +46,70 @@ function TopBar() {
       </Link>
       <nav aria-label={tr('Main')} style={{ display: 'inline-flex', alignItems: 'center', gap: '16px', marginLeft: 'auto', flexWrap: 'wrap' }}>
         <LanguagePicker />
+      </nav>
+      <div className="landing-auth">
+        <Link to="/login" style={TEXT_LINK}>{tr('Log in')}</Link>
         <Link to="/register" style={{
           ...TEXT_LINK, padding: '0 22px', borderRadius: '9999px',
           background: 'var(--action-fill)', color: 'var(--action-ink)',
         }}>
           {tr('Join')}
         </Link>
-      </nav>
+      </div>
     </header>
   );
 }
 
-// A straight line with an arrow at each end and the logo's centre hexagon in
-// the middle: two people, joined both ways, with Towinly between them.
-// Stands in for "and" in the headline; screen readers hear "and".
+const SHELL_D = DRAW.find(([id]) => id === 'shell').at(-1);
+const CELL_DS = CELLS.map((cell) => cell.at(-1));
+
 function TwoWayArrow() {
   return (
     <svg viewBox="0 0 80 24" aria-hidden="true" focusable="false" style={{
-      // Tailwind's base makes every svg a block; inline keeps the arrow in the line.
       display: 'inline-block', flexShrink: 0,
       width: '2.5em', height: '0.75em', margin: '0 0.3em', verticalAlign: '-0.05em',
       overflow: 'visible',
     }}>
       <g fill="none" stroke="var(--trust-gold)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M2 12 H30 M8 6 L2 12 L8 18 M50 12 H78 M72 6 L78 12 L72 18" />
-        <path d="M31 12 L35.5 4.2 H44.5 L49 12 L44.5 19.8 H35.5 Z" />
+        <path className="chain-line" pathLength="1" d="M31 12 H2" />
+        <path className="chain-head" pathLength="1" d="M2 12 L8 6" />
+        <path className="chain-head" pathLength="1" d="M2 12 L8 18" />
+        <path className="chain-line" pathLength="1" d="M49 12 H78" />
+        <path className="chain-head" pathLength="1" d="M78 12 L72 6" />
+        <path className="chain-head" pathLength="1" d="M78 12 L72 18" />
+        <g transform="translate(40 12) scale(0.037) translate(-625 -695)">
+          <path className="chain-shell" pathLength="1" d={SHELL_D} strokeWidth="59"
+            strokeLinejoin="miter" strokeMiterlimit="4" />
+          {CELL_DS.map((d, i) => (
+            <path key={d.slice(0, 24)} className="chain-cell" style={{ '--i': i }} d={d} strokeWidth="44" />
+          ))}
+        </g>
       </g>
     </svg>
   );
 }
 
-// Keeps the headline on ONE line at every screen width: measure it at the
-// largest size, then shrink it just enough to fit its box.
+// Keeps the headline on one line while it can stay readable: measure it at the
+// largest size and shrink it to fit. Below the floor it wraps instead.
 const HEADLINE_MAX_PX = 38;
+const HEADLINE_MIN_PX = 28;
 function useOneLine(ref) {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || typeof ResizeObserver === 'undefined') return undefined;
     const fit = () => {
+      el.classList.remove('landing-hero-title--wrap');
       el.style.fontSize = `${HEADLINE_MAX_PX}px`;
       const room = el.parentElement.clientWidth;
       const need = el.scrollWidth;
-      if (need > room && need > 0) el.style.fontSize = `${Math.floor(HEADLINE_MAX_PX * room / need * 10) / 10}px`;
+      if (!(need > room && need > 0)) return;
+      const size = Math.floor(HEADLINE_MAX_PX * room / need * 10) / 10;
+      if (size >= HEADLINE_MIN_PX) {
+        el.style.fontSize = `${size}px`;
+        return;
+      }
+      el.style.fontSize = `${HEADLINE_MIN_PX}px`;
+      el.classList.add('landing-hero-title--wrap');
     };
     fit();
     // The serif font arrives after first paint and is wider than the fallback.
@@ -113,12 +136,12 @@ function Hero({ partRef }) {
         </p>
         <h1 ref={headlineRef} id="landing-hero-title" className="landing-hero-title" style={{
           fontFamily: SERIF, fontWeight: 400, color: 'var(--ink)',
-          letterSpacing: '-0.02em', lineHeight: 1.15, margin: 0,
+          letterSpacing: '-0.02em', lineHeight: 1.15, margin: 0, transition: 'none',
         }}>
           {tr('Grandparents')}
           <TwoWayArrow />
           <span className="sr-only"> {tr('and')} </span>
-          {emphasize(tr('young helpers, connected by *trust*.'), (part) => <span style={{ color: 'var(--trust-gold)', fontStyle: 'italic' }}>{part}</span>)}
+          {emphasize(tr('Young Helpers, connected by *trust*.'), (part) => <span style={{ color: 'var(--trust-gold)', fontStyle: 'italic' }}>{part}</span>)}
         </h1>
       </div>
       <div>

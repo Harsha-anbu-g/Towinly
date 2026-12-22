@@ -60,6 +60,7 @@ const TEXT_STYLE = {
   color: 'var(--footer-text)',
   letterSpacing: '0.1px',
 };
+const LINK_STYLE = { ...TEXT_STYLE, display: 'inline-flex', alignItems: 'center', minHeight: '44px', textDecoration: 'underline' };
 
 /**
  * Regular in-flow footer shown at the bottom-right END of the page (Landing,
@@ -81,11 +82,10 @@ export default function SiteFooter({ style }) {
         display: 'flex',
         flexWrap: 'wrap',
         justifyContent: 'flex-end',
-        gap: '8px 20px',
-        marginBottom: '10px',
+        gap: '0 20px',
       }}>
         {PAGE_LINKS.map(({ label, to }) => (
-          <Link key={to} to={to} style={{ ...TEXT_STYLE, textDecoration: 'underline' }}>
+          <Link key={to} to={to} style={LINK_STYLE}>
             {label}
           </Link>
         ))}
@@ -98,13 +98,7 @@ export default function SiteFooter({ style }) {
       }}>
         {SOCIAL_LINKS.map(({ label, href, Icon }) => (
           <a key={label} href={href} target="_blank" rel="noopener noreferrer"
-            style={{
-              ...TEXT_STYLE,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              textDecoration: 'underline',
-            }}>
+            style={{ ...LINK_STYLE, gap: '6px' }}>
             <Icon />
             {label}
           </a>

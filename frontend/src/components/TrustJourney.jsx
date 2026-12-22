@@ -10,8 +10,8 @@ const LEVELS = [
   { key: 'MESSAGING',  get label() { return tr('Messaging'); },      get short() { return tr('Messaging'); }, get nextAction() { return tr('Tap "Advance" when you\'re ready to share phone numbers'); }, get helperNextAction() { return tr('share phone numbers'); } },
   { key: 'PHONE_CALL', get label() { return tr('Phone Ready'); },    get short() { return tr('Phone'); },     get nextAction() { return tr('Tap "Advance" when you\'re ready for a video call'); }, get helperNextAction() { return tr('try a video call'); } },
   { key: 'VIDEO_CALL', get label() { return tr('Video Ready'); },    get short() { return tr('Video'); },     get nextAction() { return tr('Tap "Advance" when you\'re ready to exchange social media'); }, get helperNextAction() { return tr('exchange social media'); } },
-  { key: 'VERIFIED',   get label() { return tr('Social Media'); },   get short() { return tr('Socials'); },   get nextAction() { return tr('Tap "Advance" when you\'re ready to plan a first meeting'); }, get helperNextAction() { return tr('plan a first meeting'); } },
-  { key: 'FIRST_MEET', get label() { return tr('Ready to Meet'); },  get short() { return tr('Met'); },       get nextAction() { return tr('Tap "Advance" to confirm a fully trusted friendship'); }, get helperNextAction() { return tr('confirm full trust'); } },
+  { key: 'VERIFIED',   get label() { return tr('Social Media'); },   get short() { return tr('Social Media'); },get nextAction() { return tr('Tap "Advance" when you\'re ready to plan a first meeting'); }, get helperNextAction() { return tr('plan a first meeting'); } },
+  { key: 'FIRST_MEET', get label() { return tr('Ready to Meet'); },  get short() { return tr('Ready to Meet'); },get nextAction() { return tr('Tap "Advance" to confirm a fully trusted friendship'); }, get helperNextAction() { return tr('confirm full trust'); } },
   { key: 'TRUSTED',    get label() { return tr('Fully Trusted'); },  get short() { return tr('Trusted'); },   nextAction: null, helperNextAction: null },
 ];
 
@@ -65,18 +65,12 @@ export default function TrustJourney({
   const baseFrac = idx / denom;                                 // solid: rung reached
   const fillFrac = baseFrac + (pendingHalf ? 0.5 / denom : 0);  // + the elder's half
   const midFrac  = isTrusted ? baseFrac : (idx + 0.5) / denom;  // this step's midpoint
-  const pct = Math.round(fillFrac * 100);
 
   const nextLabel = LEVELS[idx + 1]?.label || tr('the next step');
-  const barAria = isTrusted
-    ? tr('Trust ladder: fully trusted, the top of the ladder')
-    : pendingHalf
+  const barAria = pendingHalf
       ? tr('Trust ladder: stage {n} of {total}, {stage}; move to {next} started, waiting for the other person to accept', { n: idx + 1, total: LEVELS.length, stage: current.label, next: nextLabel })
       : tr('Trust ladder: stage {n} of {total}, {stage}', { n: idx + 1, total: LEVELS.length, stage: current.label });
 
-  const accent       = 'var(--blue-deep)';
-  const accentBg     = 'var(--blue-tint)';
-  const accentBorder = 'var(--blue-soft)';
   // Brand rule: any UI text containing the word "trust" reads in the golden
   // family. The 19px heading keeps --trust-gold (large-text contrast); the
   // small 13px stage label uses --gold-deep, the palette's own small-text
@@ -89,10 +83,11 @@ export default function TrustJourney({
   // The contextual prompt + action under the ladder (non-trusted only).
   const advanceBtn = (label) => (
     <button onClick={onConfirm} disabled={confirming} style={{
-      flexShrink: 0, height: '36px', padding: '0 16px',
-      background: confirming ? 'var(--blue-mid)' : 'var(--action-fill)',
-      color: 'var(--action-ink)', border: 'none', borderRadius: '9999px',
-      fontSize: '14px', fontWeight: 600, fontFamily: SFT,
+      flexShrink: 0, height: '44px', padding: '0 18px',
+      background: 'var(--blue-wash)', color: 'var(--blue-deep)',
+      border: '1px solid var(--blue-soft)', borderRadius: '9999px',
+      opacity: confirming ? 0.7 : 1,
+      fontSize: 'var(--text-sm)', fontWeight: 600, fontFamily: SFT,
       cursor: confirming ? 'not-allowed' : 'pointer', whiteSpace: 'nowrap',
     }}>{confirming ? tr('Confirming…') : label}</button>
   );
@@ -101,12 +96,6 @@ export default function TrustJourney({
   if (readOnly) {
     // Family watches the same bar, no controls and no first-person prompts.
     footer = null;
-  } else if (isTrusted) {
-    footer = (
-      <p style={{ fontSize: '14px', color: 'var(--ink-slate)', margin: '10px 0 0', fontFamily: SFT, lineHeight: 1.5 }}>
-        {tr("You've reached the top of the trust ladder with {otherUserName}. Enjoy your friendship.", { otherUserName })}
-      </p>
-    );
   } else {
     let message, button = null;
     if (isElder && !confirmedByMe)            { message = current.nextAction;                                                  button = advanceBtn(tr('Advance →')); }
@@ -115,9 +104,29 @@ export default function TrustJourney({
     else if (!isElder && confirmedByOther && !confirmedByMe) { message = tr('{otherUserName} is ready to {step}. Confirm to move forward together.', { otherUserName, step: current.helperNextAction || tr('advance') }); button = advanceBtn(tr('Accept →')); }
     else                                      { const next = LEVELS[idx + 1]; message = tr('You accepted, trust is advancing to {stage}.', { stage: next?.label || tr('the next step') }); }
     footer = (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', marginTop: '12px', paddingTop: '12px', borderTop: '1px solid var(--gold-line)' }}>
-        <p style={{ fontSize: '14px', color: 'var(--ink-slate)', margin: 0, lineHeight: 1.4, flex: 1, minWidth: '170px', fontFamily: SFT }}>{message}</p>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', marginTop: '12px', paddingTop: '12px', borderTop: '1px solid var(--hairline)' }}>
+        <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', margin: 0, lineHeight: 1.4, flex: 1, minWidth: '170px', fontFamily: SFT }}>{message}</p>
         {button}
+      </div>
+    );
+  }
+
+  const header = (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', marginBottom: isTrusted ? 0 : '12px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <span aria-hidden="true" style={{ width: '9px', height: '9px', borderRadius: '50%', background: trustGold }} />
+        <span style={{ fontSize: '19px', fontWeight: 600, color: isTrustWord(current.key) ? trustGold : 'var(--ink)', fontFamily: SF }}>{current.label}</span>
+      </div>
+      <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink-slate)', background: 'var(--canvas)', border: '1px solid var(--gold-line)', padding: '3px 10px', borderRadius: '9999px' }}>
+        {tr('Stage {n} of {total}', { n: idx + 1, total: LEVELS.length })}
+      </span>
+    </div>
+  );
+
+  if (isTrusted) {
+    return (
+      <div style={{ marginTop: '16px', paddingTop: '14px', borderTop: '1px solid var(--hairline)' }}>
+        {header}
       </div>
     );
   }
@@ -125,17 +134,8 @@ export default function TrustJourney({
   return (
     // A section of the card it sits in, set off by a hairline, never a second
     // box inside that card (UI/UX audit 2026-11-17: card in card).
-    <div style={{ marginTop: '16px', paddingTop: '14px', borderTop: '1px solid var(--hairline)' }}>
-      {/* Header: current level + stage pill */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', marginBottom: '12px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <span aria-hidden="true" style={{ width: '9px', height: '9px', borderRadius: '50%', background: isTrustWord(current.key) ? trustGold : accent }} />
-          <span style={{ fontSize: '19px', fontWeight: 600, color: isTrustWord(current.key) ? trustGold : 'var(--ink)', fontFamily: SF }}>{current.label}</span>
-        </div>
-        <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--ink-slate)', background: 'var(--canvas)', border: '1px solid var(--gold-line)', padding: '3px 10px', borderRadius: '9999px' }}>
-          {tr('Stage {n} of {total}', { n: idx + 1, total: LEVELS.length })}{pct < 100 ? ` · ${pct}%` : ''}
-        </span>
-      </div>
+    <div className="trust-ladder" style={{ marginTop: '16px', paddingTop: '14px', borderTop: '1px solid var(--hairline)' }}>
+      {header}
 
       {/* Progress bar — the tortoise rides along it to the current stage.
           Announced as one progress image; the tortoise marker is decorative
@@ -160,24 +160,29 @@ export default function TrustJourney({
             elder fills up to it; the tortoise rests on it while awaiting the
             helper. Hidden at the top of the ladder (no next step). */}
         {!isTrusted && (
-          <div aria-hidden="true" style={{ position: 'absolute', top: '50%', left: `${KNOB / 2}px`, transform: `translateX(${travel * midFrac}px) translate(-50%, -50%)`, width: '2px', height: '13px', borderRadius: '9999px', background: 'var(--blue-mid)', opacity: 0.55, transition: MOVE_TRANSITION }} />
+          <div aria-hidden="true" style={{ position: 'absolute', top: '50%', left: `${KNOB / 2}px`, transform: `translateX(${travel * midFrac}px) translate(-50%, -50%)`, width: '2px', height: '13px', borderRadius: '9999px', background: 'var(--trust-gold)', opacity: 0.45, transition: MOVE_TRANSITION }} />
         )}
-        <div aria-hidden="true" style={{ position: 'absolute', top: '50%', left: 0, transform: `translateX(${travel * fillFrac}px) translateY(-50%)`, width: `${KNOB}px`, height: `${KNOB}px`, borderRadius: '50%', background: accentBg, border: `2px solid ${accentBorder}`, display: 'flex', alignItems: 'center', justifyContent: 'center', transition: MOVE_TRANSITION, pointerEvents: 'none' }}>
+        <div aria-hidden="true" style={{ position: 'absolute', top: '50%', left: 0, transform: `translateX(${travel * fillFrac}px) translateY(-50%)`, width: `${KNOB}px`, height: `${KNOB}px`, borderRadius: '50%', background: 'var(--tortoise-bed)', border: '2px solid var(--green-line)', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: MOVE_TRANSITION, pointerEvents: 'none' }}>
           <img src="/tortoise-right.png" alt="" style={{ width: '22px', height: '22px', objectFit: 'contain' }} />
         </div>
       </div>
 
       {/* Ladder stage labels — each anchored to its node's x-position so the
-          active label sits exactly under the tortoise. The node track is inset
-          17px on each side, so node center = (100% - 34px) * pct + 17px. */}
+          active label sits under the tortoise. The node track is inset 17px on
+          each side, so node center = (100% - 34px) * pct + 17px. The first and
+          last labels hug the ends instead, so they never spill past the card. */}
       <div className="trust-ladder-stages" style={{ position: 'relative', height: '17px', marginTop: '8px' }}>
         {LEVELS.map((level, i) => {
           const stagePct = Math.round((i / (LEVELS.length - 1)) * 100) / 100;
+          const isFirst = i === 0;
+          const isLast = i === LEVELS.length - 1;
           return (
             <span key={level.key} className={i === idx ? 'tl-stage tl-stage-active' : 'tl-stage'} style={{
+              '--stage': stagePct,
               position: 'absolute', top: 0,
-              left: `calc((100% - 34px) * ${stagePct} + 17px)`,
-              transform: 'translateX(-50%)',
+              left: isLast ? 'auto' : isFirst ? 0 : `calc((100% - 34px) * ${stagePct} + 17px)`,
+              right: isLast ? 0 : 'auto',
+              transform: isFirst || isLast ? 'none' : 'translateX(-50%)',
               fontWeight: i === idx ? 700 : 400,
               color: isTrustWord(level.key) ? trustGoldText : (i === idx ? 'var(--ink)' : 'var(--ink-slate)'),
               whiteSpace: 'nowrap', fontFamily: SFT,

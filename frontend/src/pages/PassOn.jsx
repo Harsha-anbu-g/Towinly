@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import NavBar from '../components/NavBar';
 import BlurFade from '../components/magic/BlurFade';
+import LoadFailed from '../components/LoadFailed';
 import SegmentedTabs from '../components/SegmentedTabs';
 import ConfirmDialog from '../components/ConfirmDialog';
 import PassOnItemForm from '../components/PassOnItemForm';
@@ -9,8 +10,25 @@ import PassOnItemCard from '../components/PassOnItemCard';
 import SealedSetup from '../components/SealedSetup';
 import SealedKeyholders from '../components/SealedKeyholders';
 import SealedItems from '../components/SealedItems';
-import api from '../api/axios';
+import {
+  getMyBoxes,
+  getBoxSetup,
+  listKeyholders,
+  listSealedItems,
+  updateBoxItem,
+  createBoxItem,
+  deleteBoxItem,
+  armBoxes,
+  createSealedItem,
+  deleteSealedItem,
+  revealSealedItem,
+  undoBoxRelease,
+} from '../api/passon';
+import { listFamilyLinks } from '../api/family';
+import { listMyConnections } from '../api/connections';
 import { useToast } from '../context/useToast';
+import { hasUnsavedWriting } from '../lib/session';
+import { useLeaveGuard } from '../lib/useLeaveGuard';
 import {
   ANYONE_CHECK, LETTERS, NOT_A_WILL, pageLead, SEALED_BOX, SEALED_ITEMS, SETUP, STORY_BOX,
   TAKE_DOWN, TAKE_OUT_OF_BOX,
@@ -46,6 +64,8 @@ export default function PassOn() {
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = TABS.some(t => t.id === searchParams.get('tab')) ? searchParams.get('tab') : 'stories';
   const tabsRef = useRef(null);
+  const pageRef = useRef(null);
+  const [askLeave, setAskLeave] = useState(null);
 
   const [mine, setMine] = useState({ stories: [], letters: [] });
   const [people, setPeople] = useState([]);
@@ -58,6 +78,7 @@ export default function PassOn() {
   // reaches this state has ever been decrypted — see SealedItemSummary.
   const [sealedItems, setSealedItems] = useState([]);
   const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState({ mine: false, sealed: false, family: false });
   const [writing, setWriting] = useState(null);   // { kind, item } while the form is open
   const [saving, setSaving] = useState(false);
   const [settingUp, setSettingUp] = useState(false);
@@ -71,37 +92,51 @@ export default function PassOn() {
   // otherwise drop you into the middle of the next. 'nearest' moves the page only
   // when the strip has scrolled away, and without animation — navigation is not
   // the place for motion.
-  const changeTab = (next) => {
+  const isWriting = () => hasUnsavedWriting(pageRef.current);
+  const leaveThen = (go) => { if (isWriting()) setAskLeave(() => go); else go(); };
+  const changeTab = (next) => { if (next !== tab) leaveThen(() => openTab(next)); };
+  const openTab = (next) => {
     setSearchParams(next === 'stories' ? {} : { tab: next }, { replace: true });
     setWriting(null);
     tabsRef.current?.scrollIntoView({ block: 'nearest' });
   };
 
+  useLeaveGuard(isWriting, (leave) => setAskLeave(() => leave));
+
   const load = useCallback(() => {
+    const sealedBox = Promise.all([getBoxSetup(), listKeyholders(), listSealedItems()])
+      .then(([setupState, keys, sealed]) => {
+        setSetup(setupState);
+        setKeyholders(keys || []);
+        // Array.isArray, not `|| []`: a 200 carrying anything but a list would otherwise reach
+        // the screen and take her whole page down with it, and this is the page she opens to
+        // check her sealed box is still there.
+        setSealedItems(Array.isArray(sealed) ? sealed : []);
+      });
     return Promise.all([
-      api.get('/passon/mine')
-        .then(r => setMine({ stories: r.data?.stories || [], letters: r.data?.letters || [] }))
-        .catch(() => {}),
-      api.get('/family/links').then(r => r.data?.activeLinks || []).catch(() => []),
-      api.get('/connections').then(r => r.data || []).catch(() => []),
-      api.get('/passon/setup').then(r => r.data).catch(() => null),
-      api.get('/passon/keyholders').then(r => r.data || []).catch(() => []),
-      // Array.isArray, not `|| []`: a 200 carrying anything but a list would otherwise reach
-      // the screen and take her whole page down with it, and this is the page she opens to
-      // check her sealed box is still there.
-      api.get('/passon/sealed').then(r => (Array.isArray(r.data) ? r.data : [])).catch(() => []),
-    ]).then(([, links, connections, setupState, keys, sealed]) => {
+      getMyBoxes()
+        .then(r => setMine({ stories: r?.stories || [], letters: r?.letters || [] }))
+        .then(() => setFailed(f => ({ ...f, mine: false })))
+        .catch(() => setFailed(f => ({ ...f, mine: true }))),
+      listFamilyLinks()
+        .then(r => { setFailed(f => ({ ...f, family: false })); return r?.activeLinks || []; })
+        .catch(() => { setFailed(f => ({ ...f, family: true })); return []; }),
+      listMyConnections().then(r => r || []).catch(() => []),
+      sealedBox
+        .then(() => setFailed(f => ({ ...f, sealed: false })))
+        .catch(() => setFailed(f => ({ ...f, sealed: true }))),
+    ]).then(([, links, connections]) => {
       setPeople(peopleSheKnows(links, connections));
       setFamily(herFamilyList(links));
-      setSetup(setupState);
-      setKeyholders(keys);
-      setSealedItems(sealed);
     }).finally(() => setLoaded(true));
   }, []);
 
   useEffect(() => { load(); }, [load]);
 
-  const openWriter = (kind, item = null) => setWriting({ kind, item });
+  const openWriter = (kind, item = null) => {
+    if (saving || (item && writing?.item?.id === item.id)) return;
+    leaveThen(() => setWriting({ kind, item }));
+  };
 
   async function save(payload) {
     // "Anyone" is the only audience that reaches people she has never met, so it
@@ -118,8 +153,8 @@ export default function PassOn() {
     const editing = writing?.item;
     setSaving(true);
     try {
-      if (editing) await api.put(`/passon/items/${editing.id}`, payload);
-      else await api.post('/passon/items', payload);
+      if (editing) await updateBoxItem(editing.id, payload);
+      else await createBoxItem(payload);
       setWriting(null);
       setAskAnyone(null);
       toast.success(payload.kind === 'LETTER' ? tr('Your letter is saved.') : tr('Your story is saved.'));
@@ -133,7 +168,7 @@ export default function PassOn() {
 
   async function remove(item) {
     try {
-      await api.delete(`/passon/items/${item.id}`);
+      await deleteBoxItem(item.id);
       setPendingRemove(null);
       toast.success(tr('Taken down.'));
       await load();
@@ -150,7 +185,7 @@ export default function PassOn() {
   async function arm(payload) {
     setSaving(true);
     try {
-      await api.post('/passon/arm', payload);
+      await armBoxes(payload);
       setSettingUp(false);
       await load();
     } catch (err) {
@@ -170,7 +205,7 @@ export default function PassOn() {
   async function addSealed(payload) {
     setSaving(true);
     try {
-      await api.post('/passon/sealed', payload);
+      await createSealedItem(payload);
       toast.success(SEALED_ITEMS.saved);
       await load();
     } catch (err) {
@@ -183,7 +218,7 @@ export default function PassOn() {
 
   async function removeSealed(item) {
     try {
-      await api.delete(`/passon/sealed/${item.id}`);
+      await deleteSealedItem(item.id);
       setPendingSealedRemove(null);
       toast.success(SEALED_ITEMS.removed);
       await load();
@@ -199,14 +234,14 @@ export default function PassOn() {
    * sentence — the seven-day freeze carries a real date she may act on.
    */
   function openSealed(item, password) {
-    return api.post(`/passon/sealed/${item.id}/reveal`, { password }).then(r => r.data);
+    return revealSealedItem(item.id, { password });
   }
 
   /** "If this was not your idea, undo it." Nothing is said to anybody about it. */
   async function undo() {
     setSaving(true);
     try {
-      await api.post('/passon/undo');
+      await undoBoxRelease();
       setAskUndo(false);
       toast.success(SETUP.settling.undone);
       await load();
@@ -225,7 +260,7 @@ export default function PassOn() {
     <div style={{ minHeight: '100svh', background: 'var(--surface-pearl)', fontFamily: SFText }}>
       <NavBar />
 
-      <main style={{ maxWidth: '680px', margin: '0 auto', padding: '32px 24px 60px' }}>
+      <main ref={pageRef} style={{ maxWidth: '680px', margin: '0 auto', padding: '32px 24px 60px' }}>
         <BlurFade delay={2}>
           <h1 style={{
             fontFamily: 'var(--font-display)', fontWeight: 400, letterSpacing: '-0.02em',
@@ -259,6 +294,7 @@ export default function PassOn() {
             <div role="tabpanel" aria-label={tr('Your story box')} style={{ marginTop: '20px' }}>
               {writingHere('STORY') ? (
                 <PassOnItemForm
+                  key={writing.item?.id ?? 'new'}
                   kind="STORY"
                   initial={writing.item}
                   people={people}
@@ -274,7 +310,8 @@ export default function PassOn() {
                 </div>
               )}
 
-              {loaded && stories.length === 0 && !writingHere('STORY') && (
+              {failed.mine && !writingHere('STORY') && <LoadFailed onRetry={load} />}
+              {loaded && !failed.mine && stories.length === 0 && !writingHere('STORY') && (
                 <Empty>{STORY_BOX.empty}</Empty>
               )}
 
@@ -308,6 +345,7 @@ export default function PassOn() {
 
               {writingHere('LETTER') ? (
                 <PassOnItemForm
+                  key={writing.item?.id ?? 'new'}
                   kind="LETTER"
                   initial={writing.item}
                   people={people}
@@ -328,7 +366,8 @@ export default function PassOn() {
                 </div>
               )}
 
-              {loaded && letters.length === 0 && !writingHere('LETTER') && (
+              {failed.mine && !writingHere('LETTER') && <LoadFailed onRetry={load} />}
+              {loaded && !failed.mine && letters.length === 0 && !writingHere('LETTER') && (
                 <Empty>{LETTERS.empty}</Empty>
               )}
 
@@ -351,7 +390,8 @@ export default function PassOn() {
               {/* Three states, one at a time: the teaching card before she has
                   decided anything, the three steps while she is deciding, and who
                   holds a key once she has. */}
-              {settingUp && setup && (
+              {settingUp && failed.family && <LoadFailed onRetry={load} />}
+              {settingUp && setup && !failed.family && (
                 <SealedSetup
                   family={family}
                   setup={setup}
@@ -388,7 +428,8 @@ export default function PassOn() {
                 />
               )}
 
-              {!settingUp && !setup?.armed && (
+              {!settingUp && failed.sealed && <LoadFailed onRetry={load} />}
+              {!settingUp && !(failed.sealed && !setup) && !setup?.armed && (
                 <>
                   <SealedBoxTeaching />
                   <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
@@ -402,6 +443,17 @@ export default function PassOn() {
           </BlurFade>
         )}
       </main>
+
+      <ConfirmDialog
+        open={askLeave !== null}
+        danger
+        title={tr('Leave without saving?')}
+        message={tr('What you have written here will be lost.')}
+        confirmLabel={tr('Leave')}
+        cancelLabel={tr('Keep writing')}
+        onConfirm={() => { setAskLeave(null); askLeave(); }}
+        onCancel={() => setAskLeave(null)}
+      />
 
       <ConfirmDialog
         open={askAnyone != null}

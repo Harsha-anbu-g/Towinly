@@ -2,11 +2,13 @@ import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/useAuth';
-import api from '../api/axios';
+import { logInWithPassword } from '../api/auth';
 import SiteFooter from '../components/SiteFooter';
 import SmoothInput from '../components/SmoothInput';
 import DemoAccounts from '../components/DemoAccounts';
+import { friendlyAuthError } from '../lib/authError';
 import { landingPathForRole } from '../lib/landingPath';
+import { markGoogleStart } from '../lib/session';
 import { tr } from '../i18n';
 import emphasize from '../i18n/emphasize';
 import LanguagePicker from '../components/LanguagePicker';
@@ -20,10 +22,7 @@ function HeroPanel() {
       flexDirection: 'column',
       justifyContent: 'flex-start',
       padding: '52px 48px',
-      background:
-        'radial-gradient(ellipse at 25% 15%, rgba(255,255,255,0.55) 0%, transparent 55%),' +
-        'radial-gradient(ellipse at 80% 85%, var(--blue-soft) 0%, transparent 60%),' +
-        'linear-gradient(160deg, var(--blue-wash) 0%, var(--blue-soft) 45%, var(--blue) 100%)',
+      background: 'var(--surface-2)',
     }}>
       {/* Hero photo — handshake between elder and younger hand */}
       <img
@@ -42,7 +41,7 @@ function HeroPanel() {
       <div style={{
         position: 'absolute', inset: 0, zIndex: 1,
         background:
-          'linear-gradient(to top, rgba(20,55,80,0.62) 0%, rgba(20,55,80,0.30) 45%, rgba(20,55,80,0.05) 100%)',
+          'linear-gradient(to bottom, rgba(24,26,25,0.55) 0%, rgba(24,26,25,0.12) 40%, rgba(24,26,25,0.12) 60%, rgba(24,26,25,0.6) 100%)',
       }} />
 
       {/* Tagline: low on the photo, under the hands, so it never sits on them */}
@@ -65,8 +64,7 @@ function HeroPanel() {
         <span style={{
           width: 42, height: 42, borderRadius: '12px', background: '#ffffff',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          border: '1px solid rgba(20,55,80,0.08)',
-          boxShadow: '0 2px 10px rgba(20,55,80,0.22)',
+          border: '1px solid rgba(24,26,25,0.08)',
           flexShrink: 0,
         }}>
           <img src="/tortoise-logo-alpha.png" alt={tr('Towinly logo')} style={{ width: 26, height: 26, objectFit: 'contain' }} />
@@ -88,7 +86,7 @@ function HeroPanel() {
           fontSize: 'var(--text-3xl)', lineHeight: 1.12, color: '#fff',
           marginBottom: '16px', letterSpacing: '-0.02em', fontWeight: 400,
         }}>
-          {tr('Connecting generations,')}<br />{emphasize(tr('building *trust.*'), (part) => <span style={{ color: 'var(--trust-gold)', fontStyle: 'italic', fontWeight: 600, fontSize: '1.08em' }}>{part}</span>)}
+          {tr('Connecting generations,')}<br />{emphasize(tr('building *trust.*'), (part) => <span style={{ color: 'var(--green-line)', fontStyle: 'italic' }}>{part}</span>)}
         </h1>
         <p style={{
           fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif',
@@ -109,6 +107,8 @@ function GoogleButton({ label }) {
   return (
     <a
       href={`${BACKEND_URL}/oauth2/authorization/google`}
+      onClick={markGoogleStart}
+      onAuxClick={markGoogleStart}
       style={{
         display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px',
         width: '100%', height: '48px',
@@ -161,15 +161,11 @@ export default function Login() {
     if (Object.keys(errs).length) { setFieldErrors(errs); setLoading(false); return; }
     setFieldErrors({});
     try {
-      const { data } = await api.post('/auth/login', form);
+      const data = await logInWithPassword(form);
       login(data.token);
       navigate(landingPathForRole(data.role), { replace: true });
     } catch (err) {
-      setError(
-        err?.response?.status === 429
-          ? (err.response.data?.message || tr('Too many attempts. Please try again later.'))
-          : tr('Invalid username or password.')
-      );
+      setError(friendlyAuthError(err, tr('Invalid username or password.')));
     } finally {
       setLoading(false);
     }
@@ -184,8 +180,6 @@ export default function Login() {
         <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', minHeight: 0 }}>
         <div style={{ width: '100%', maxWidth: '420px' }}>
           <LanguagePicker style={{ marginBottom: '16px' }} />
-          {/* Demo, one short row, shown first so nobody misses it */}
-          <DemoAccounts />
 
           {/* Form card */}
           <div className="auth-card" style={{
@@ -195,13 +189,13 @@ export default function Login() {
             border: '1px solid var(--border)',
           }}>
             {/* Log in / Create account switcher */}
-            <div style={{ display: 'flex', gap: '6px', background: 'var(--surface-2)', borderRadius: '9999px', padding: '5px', marginBottom: '24px' }}>
-              <button type="button" style={{
+            <div role="tablist" style={{ display: 'flex', gap: '6px', background: 'var(--surface-2)', borderRadius: '9999px', padding: '5px', marginBottom: '24px' }}>
+              <button type="button" role="tab" aria-selected="true" style={{
                 flex: 1, height: '44px', border: 'none', borderRadius: '9999px',
                 fontSize: 'var(--text-sm)', fontWeight: 600, cursor: 'default', fontFamily: 'inherit',
-                background: 'var(--seg-active)', color: 'var(--blue-deep)', boxShadow: '0 1px 3px rgba(0,0,0,0.12)',
+                background: 'var(--seg-active)', color: 'var(--blue-deep)',
               }}>{tr('Log in')}</button>
-              <button type="button" onClick={() => navigate('/register')} style={{
+              <button type="button" role="tab" aria-selected="false" onClick={() => navigate('/register')} style={{
                 flex: 1, height: '44px', border: 'none', borderRadius: '9999px',
                 fontSize: 'var(--text-sm)', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
                 background: 'transparent', color: 'var(--ink-3)',
@@ -213,13 +207,13 @@ export default function Login() {
 
             {/* Session expired notice — explains why they're back here (H9) */}
             {sessionExpired && (
-              <div style={{
+              <div role="status" style={{
                 background: 'var(--blue-wash)', border: '1px solid var(--blue-soft)',
                 borderRadius: '11px', padding: '12px 16px',
-                fontSize: 'var(--text-sm)', color: 'var(--blue-teal)', marginBottom: '20px',
+                fontSize: 'var(--text-sm)', color: 'var(--blue-deep)', marginBottom: '20px',
                 lineHeight: 1.45,
               }}>
-                {tr('For your safety, you were logged out after a period of inactivity. Please log in again.')}
+                {tr('You were logged out. Please log in again.')}
               </div>
             )}
 
@@ -240,7 +234,7 @@ export default function Login() {
             {/* Divider */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', margin: '16px 0' }}>
               <div style={{ flex: 1, height: '1px', background: 'var(--border)' }} />
-              <span style={{ fontSize: '14px', color: 'var(--ink-4)', fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif' }}>{tr('or log in with username')}</span>
+              <span style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-4)', fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif' }}>{tr('or log in with username')}</span>
               <div style={{ flex: 1, height: '1px', background: 'var(--border)' }} />
             </div>
 
@@ -256,12 +250,14 @@ export default function Login() {
                 <SmoothInput
                   id="login-identifier"
                   type="text" required autoComplete="username"
+                  aria-invalid={!!fieldErrors.identifier}
+                  aria-describedby={fieldErrors.identifier ? 'login-identifier-error' : undefined}
                   className="field"
                   value={form.identifier}
                   onChange={e => { setForm({ ...form, identifier: e.target.value }); setFieldErrors(f => ({ ...f, identifier: '' })); }}
                   style={{ borderColor: fieldErrors.identifier ? 'var(--red-soft)' : undefined }}
                 />
-                {fieldErrors.identifier && <p style={{ fontSize: 'var(--text-xs)', color: 'var(--red-error)', marginTop: '4px', fontFamily: 'inherit' }}>{fieldErrors.identifier}</p>}
+                {fieldErrors.identifier && <p id="login-identifier-error" role="alert" style={{ fontSize: 'var(--text-xs)', color: 'var(--red-error)', marginTop: '4px', fontFamily: 'inherit' }}>{fieldErrors.identifier}</p>}
               </div>
 
               <div>
@@ -276,6 +272,8 @@ export default function Login() {
                   <SmoothInput
                     id="login-password"
                     type={showPwd ? 'text' : 'password'} required autoComplete="current-password"
+                    aria-invalid={!!fieldErrors.password}
+                    aria-describedby={fieldErrors.password ? 'login-password-error' : undefined}
                     className="field"
                     value={form.password}
                     onChange={e => { setForm({ ...form, password: e.target.value }); setFieldErrors(f => ({ ...f, password: '' })); }}
@@ -295,7 +293,7 @@ export default function Login() {
                     {showPwd ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
                 </div>
-                {fieldErrors.password && <p style={{ fontSize: 'var(--text-xs)', color: 'var(--red-error)', marginTop: '4px', fontFamily: 'inherit' }}>{fieldErrors.password}</p>}
+                {fieldErrors.password && <p id="login-password-error" role="alert" style={{ fontSize: 'var(--text-xs)', color: 'var(--red-error)', marginTop: '4px', fontFamily: 'inherit' }}>{fieldErrors.password}</p>}
                 {/* Forgot password */}
                 <div style={{ textAlign: 'right', marginTop: '6px' }}>
                   <Link to="/forgot-password" style={{
@@ -324,10 +322,13 @@ export default function Login() {
                   transition: 'background 0.15s',
                 }}
               >
-                {loading ? tr('Logging in…') : tr('Log In')}
+                {loading ? tr('Logging in…') : tr('Log in')}
               </button>
             </form>
 
+          </div>
+          <div style={{ marginTop: '28px' }}>
+            <DemoAccounts />
           </div>
 
         </div>

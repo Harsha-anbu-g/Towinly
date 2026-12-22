@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
-import api from '../api/axios';
+import { completeSignIn } from '../api/auth';
 import SmoothInput from '../components/SmoothInput';
 import { tr } from '../i18n';
 
@@ -13,6 +13,7 @@ const BORDER = 'var(--blue-soft)';
 const ROLES = [
   { value: 'ELDER', get label() { return tr('Elder'); }, get desc() { return tr('Looking for friends or help'); } },
   { value: 'HELPER', get label() { return tr('Helper'); }, get desc() { return tr('Want to help others'); } },
+  { value: 'FAMILY', get label() { return tr('Family'); }, get desc() { return tr("You'll link to your parent inside the app after you sign up."); } },
 ];
 
 export default function FinishSetup() {
@@ -24,7 +25,7 @@ export default function FinishSetup() {
   const googleEmail = state?.email || '';
   const googleName = state?.name || '';
 
-  const [role, setRole] = useState('ELDER');
+  const [role, setRole] = useState('');
   const [phone, setPhone] = useState('');
   const [username, setUsername] = useState('');
   const [error, setError] = useState('');
@@ -58,6 +59,7 @@ export default function FinishSetup() {
     e.preventDefault();
     setError('');
     const errs = {};
+    if (!role) errs.role = tr('First, who are you joining as?');
     if (!/^[a-z0-9_]{3,20}$/.test(username)) errs.username = tr('Username must be 3-20 characters: lowercase letters, numbers, underscores only');
     const digits = phone.replace(/[\s()-]/g, '');
     if (!/^\+?[0-9]{10,15}$/.test(digits)) errs.phone = tr('Enter a valid phone number (10 to 15 digits)');
@@ -65,7 +67,7 @@ export default function FinishSetup() {
     setFieldErrors({});
     setLoading(true);
     try {
-      const { data } = await api.post('/auth/oauth/complete', {
+      const data = await completeSignIn({
         onboardingToken,
         role,
         phone: digits,
@@ -116,7 +118,7 @@ export default function FinishSetup() {
           <div style={{
             background: 'var(--blue-wash)', border: `1px solid ${BORDER}`,
             borderRadius: '10px', padding: '10px 14px',
-            fontSize: '14px', color: 'var(--blue-teal)', marginBottom: '24px',
+            fontSize: 'var(--text-sm)', color: 'var(--blue-deep)', marginBottom: '24px',
             textAlign: 'center',
           }}>
             {tr('Signing in as')}{' '}<strong>{googleEmail}</strong>
@@ -124,7 +126,7 @@ export default function FinishSetup() {
         )}
 
         {error && (
-          <div style={{
+          <div role="alert" style={{
             background: 'var(--red-tint)', border: '1px solid var(--red-line)',
             borderRadius: '11px', padding: '12px 16px',
             fontSize: 'var(--text-sm)', color: 'var(--red-error)', marginBottom: '20px',
@@ -137,16 +139,16 @@ export default function FinishSetup() {
           {/* Role picker */}
           <div>
             <span id="fs-role-label" style={{
-              display: 'block', fontSize: '14px', fontWeight: 600,
+              display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600,
               color: 'var(--ink)', marginBottom: '10px',
             }}>
               {tr('I am joining as')}
             </span>
-            <div role="group" aria-labelledby="fs-role-label" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+            <div role="group" aria-labelledby="fs-role-label" style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '10px' }}>
               {ROLES.map(({ value, label, desc }) => {
                 const active = role === value;
                 return (
-                  <button key={value} type="button" aria-pressed={active} onClick={() => setRole(value)}
+                  <button key={value} type="button" aria-pressed={active} onClick={() => { setRole(value); setFieldErrors(f => ({ ...f, role: '' })); }}
                     style={{
                       padding: '14px 12px', borderRadius: '11px',
                       border: active ? `2px solid ${BLUE}` : '1.5px solid var(--border)',
@@ -156,22 +158,23 @@ export default function FinishSetup() {
                     }}>
                     <div style={{
                       fontSize: 'var(--text-sm)', fontWeight: 600,
-                      color: active ? BLUE : 'var(--ink)', marginBottom: '4px',
+                      color: active ? 'var(--blue-deep)' : 'var(--ink)', marginBottom: '4px',
                     }}>
                       {label}
                     </div>
-                    <div style={{ fontSize: 'var(--text-xs)', color: active ? 'var(--blue-mid)' : 'var(--ink-4)', lineHeight: 1.3 }}>
+                    <div style={{ fontSize: 'var(--text-xs)', color: active ? 'var(--blue-deep)' : 'var(--ink-4)', lineHeight: 1.3 }}>
                       {desc}
                     </div>
                   </button>
                 );
               })}
             </div>
+            {fieldErrors.role && <p role="alert" style={{ fontSize: 'var(--text-xs)', color: 'var(--red-error)', margin: '8px 0 0' }}>{fieldErrors.role}</p>}
           </div>
 
           {/* Username */}
           <div>
-            <label htmlFor="fs-username" style={{ display: 'block', fontSize: '14px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>
+            <label htmlFor="fs-username" style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>
               {tr('Username')}
             </label>
             <div style={{ position: 'relative' }}>
@@ -182,6 +185,8 @@ export default function FinishSetup() {
               <SmoothInput
                 id="fs-username"
                 type="text" autoComplete="username" required
+                aria-invalid={!!fieldErrors.username}
+                aria-describedby={fieldErrors.username ? 'fs-username-error' : undefined}
                 value={username}
                 onChange={e => { setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '')); setFieldErrors(f => ({ ...f, username: '' })); }}
                 placeholder="your_username"
@@ -189,7 +194,7 @@ export default function FinishSetup() {
                 style={{ borderColor: fieldErrors.username ? 'var(--red-soft)' : undefined, paddingLeft: '28px' }}
               />
             </div>
-            {fieldErrors.username && <p style={{ fontSize: 'var(--text-xs)', color: 'var(--red-error)', marginTop: '4px' }}>{fieldErrors.username}</p>}
+            {fieldErrors.username && <p id="fs-username-error" role="alert" style={{ fontSize: 'var(--text-xs)', color: 'var(--red-error)', marginTop: '4px' }}>{fieldErrors.username}</p>}
             <p style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-4)', marginTop: '4px', lineHeight: 1.4 }}>
               {tr('3-20 characters. Visible to others on your profile.')}
             </p>
@@ -198,7 +203,7 @@ export default function FinishSetup() {
           {/* Phone */}
           <div>
             <label htmlFor="fs-phone" style={{
-              display: 'block', fontSize: '14px', fontWeight: 600,
+              display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600,
               color: 'var(--ink)', marginBottom: '6px',
             }}>
               {tr('Phone number')}
@@ -206,6 +211,8 @@ export default function FinishSetup() {
             <SmoothInput
               id="fs-phone"
               type="tel" autoComplete="tel" required
+              aria-invalid={!!fieldErrors.phone}
+              aria-describedby={fieldErrors.phone ? 'fs-phone-error' : undefined}
               value={phone}
               onChange={e => { setPhone(e.target.value); setFieldErrors(f => ({ ...f, phone: '' })); }}
               placeholder="+1 416 555 0123"
@@ -213,7 +220,7 @@ export default function FinishSetup() {
               style={{ borderColor: fieldErrors.phone ? 'var(--red-soft)' : undefined }}
             />
             {fieldErrors.phone && (
-              <p style={{ fontSize: 'var(--text-xs)', color: 'var(--red-error)', marginTop: '4px' }}>{fieldErrors.phone}</p>
+              <p id="fs-phone-error" role="alert" style={{ fontSize: 'var(--text-xs)', color: 'var(--red-error)', marginTop: '4px' }}>{fieldErrors.phone}</p>
             )}
             <p style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-4)', marginTop: '4px', lineHeight: 1.4 }}>
               {tr('Only shared after both people reach the Phone Ready trust stage.')}

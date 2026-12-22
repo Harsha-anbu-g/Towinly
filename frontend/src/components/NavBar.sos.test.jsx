@@ -16,6 +16,7 @@ vi.mock('../context/useTheme', () => ({
 
 import api from '../api/axios'
 import NavBar from './NavBar'
+import { SosProvider } from '../context/SosContext'
 import { ToastProvider } from '../context/ToastContext'
 import { sosTable, asAxios, WEBSITE_SAYS } from '../test/sosDecisionTable'
 
@@ -28,7 +29,7 @@ const wait = (ms) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
 // The real notice stack is mounted, so what the person reads is on the page.
 const tapSos = (answer) => {
   api.post.mockImplementation(answer)
-  render(<MemoryRouter><ToastProvider><NavBar /></ToastProvider></MemoryRouter>)
+  render(<MemoryRouter><ToastProvider><SosProvider><NavBar /></SosProvider></ToastProvider></MemoryRouter>)
   fireEvent.click(screen.getByRole('button', { name: SOS_BUTTON }))
 }
 

@@ -1,6 +1,6 @@
 import { NO_CAPTURE } from '../lib/analytics';
-import { AUDIENCES, LETTERS } from './passOnLocks';
-import { dateLocale, tr } from '../i18n';
+import { AUDIENCES, LETTERS, onDay } from './passOnLocks';
+import { tr } from '../i18n';
 
 /**
  * One thing she has written, as it sits on her own page.
@@ -67,13 +67,6 @@ export default function PassOnItemCard({ item, onChange, onRemove }) {
   );
 }
 
-/** "3 June" — the way a date is said out loud, not 03/06/2026. */
-function onDay(value) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleDateString(dateLocale('en-GB'), { day: 'numeric', month: 'long' });
-}
-
 const cardStyle = {
   background: 'var(--canvas)',
   borderRadius: '18px',
@@ -83,25 +76,25 @@ const cardStyle = {
 };
 
 const quietChip = {
-  fontSize: '15px',
+  fontSize: 'var(--text-sm)',
   fontWeight: 600,
   color: 'var(--ink-3)',
   background: 'transparent',
   border: '1px solid var(--border)',
   borderRadius: '9999px',
   padding: '4px 12px',
-  whiteSpace: 'nowrap',
+  overflowWrap: 'anywhere',
 };
 
 const greenChip = {
-  fontSize: '15px',
+  fontSize: 'var(--text-sm)',
   fontWeight: 600,
   color: 'var(--green-deep)',
   background: 'transparent',
   border: '1px solid color-mix(in srgb, var(--green-deep) 25%, transparent)',
   borderRadius: '9999px',
   padding: '4px 12px',
-  whiteSpace: 'nowrap',
+  overflowWrap: 'anywhere',
 };
 
 const goldChip = {

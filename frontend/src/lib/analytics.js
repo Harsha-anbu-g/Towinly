@@ -48,7 +48,44 @@ export const PASS_ON_ROUTES = [
   /\/passed-on\//,
 ]
 
+const WEB_ADDRESS = /^https?:\/\//
+const CONTACT_LINK = /^(tel|sms|mailto):/
+
+/** The page without what follows ? or #, where reset links and sign-in codes travel. */
+export function withoutQuery(address) {
+  return address.split(/[?#]/)[0]
+}
+
+function cleanValue(value) {
+  if (typeof value === 'string') {
+    if (CONTACT_LINK.test(value)) return value.split(':')[0]
+    return WEB_ADDRESS.test(value) ? withoutQuery(value) : value
+  }
+  if (Array.isArray(value)) return value.map(cleanValue)
+  if (value && typeof value === 'object') return cleanAll(value)
+  return value
+}
+
+function cleanAll(properties) {
+  return Object.fromEntries(Object.entries(properties).map(([key, value]) => [cleanValue(key), cleanValue(value)]))
+}
+
+/** Runs on every event before it leaves. Replay frames are masked by session_recording below. */
+export function cleanEvent(event) {
+  if (!event || event.event === '$snapshot') return event
+  return {
+    ...event,
+    properties: cleanAll(event.properties ?? {}),
+    ...(event.$set && { $set: cleanAll(event.$set) }),
+    ...(event.$set_once && { $set_once: cleanAll(event.$set_once) }),
+  }
+}
+
 export const posthogOptions = {
+  before_send: cleanEvent,
+  // A click is recorded without the words or the link that was clicked.
+  mask_all_text: true,
+  mask_all_element_attributes: true,
   api_host: import.meta.env.VITE_PUBLIC_POSTHOG_HOST,
   // Auto-captures SPA pageviews on React Router navigation + clicks/forms.
   defaults: '2026-05-30',
@@ -68,12 +105,13 @@ export const posthogOptions = {
   // passwords) — we still see clicks, scrolls and navigation.
   session_recording: {
     maskAllInputs: true,
-    // Both halves of the marker, spelled out rather than left to the library's defaults:
-    // blockClass drops the element from the recording, maskTextSelector replaces its words.
-    // Either alone would do; a control over somebody's last words should not rest on one
-    // option being right.
+    // Every word on the page is masked: chats, names and phone numbers are rendered text.
+    // blockClass also drops the Pass On words from the recording altogether.
     blockClass: NO_CAPTURE,
-    maskTextSelector: `.${NO_CAPTURE}`,
+    maskTextSelector: '*',
+    // Masking covers words only, so pictures and phone links are left out whole.
+    blockSelector: 'img, a[href^="tel:"], a[href^="sms:"], a[href^="mailto:"]',
+    maskCapturedNetworkRequestFn: (request) => ({ ...request, name: withoutQuery(request.name ?? '') }),
     // Stop capturing frames after 2 min of no interaction (default is 5 min),
     // so we don't fill the database with a frozen, blank screen. Must stay
     // lower than session_idle_timeout_seconds * 1000.

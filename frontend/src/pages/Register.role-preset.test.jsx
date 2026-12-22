@@ -24,9 +24,9 @@ describe('Register role preset', () => {
     expect(pressed(/^family$/i)).toBe('true')
   })
 
-  it('falls back to Elder for a missing or unknown role', () => {
+  it('picks no role for a missing or unknown role, so nobody signs up as the wrong one', () => {
     open('/register?role=ADMIN')
-    expect(pressed(/^elder/i)).toBe('true')
+    for (const role of [/^elder/i, /^helper/i, /^family/i]) expect(pressed(role)).toBe('false')
   })
 
   it('keeps the demo off the sign-up page (it lives on the front page and log-in)', () => {

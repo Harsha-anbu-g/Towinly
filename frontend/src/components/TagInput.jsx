@@ -31,15 +31,16 @@ export default function TagInput({ id, value = [], onChange, placeholder = tr('T
 
   return (
     <div
+      className="focus-wrap"
       onClick={() => inputRef.current?.focus()}
       style={{
         display: 'flex',
         flexWrap: 'wrap',
         gap: '6px',
-        padding: '2px 12px',
-        border: '1.5px solid var(--hairline-2)',
-        borderRadius: '12px',
-        background: 'var(--canvas)',
+        padding: '6px 12px',
+        border: '1px solid var(--border)',
+        borderRadius: 'var(--radius-md)',
+        background: 'var(--surface)',
         cursor: 'text',
         minHeight: '46px',
         alignItems: 'center',
@@ -56,7 +57,7 @@ export default function TagInput({ id, value = [], onChange, placeholder = tr('T
           color: 'var(--blue-deep)',
           borderRadius: '9999px',
           padding: '3px 10px 3px 12px',
-          fontSize: '14px',
+          fontSize: 'var(--text-sm)',
           fontWeight: 600,
           whiteSpace: 'nowrap',
         }}>
@@ -79,7 +80,6 @@ export default function TagInput({ id, value = [], onChange, placeholder = tr('T
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              opacity: 0.7,
             }}
             aria-label={tr('Remove {tag}', { tag })}
           >
@@ -102,8 +102,8 @@ export default function TagInput({ id, value = [], onChange, placeholder = tr('T
           color: 'var(--ink)',
           minWidth: '120px',
           flex: 1,
-          minHeight: '44px',
-          padding: '2px 0',
+          minHeight: '32px',
+          padding: 0,
           fontFamily: 'inherit',
         }}
       />

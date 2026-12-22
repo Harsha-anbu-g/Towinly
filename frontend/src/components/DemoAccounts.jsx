@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import api from '../api/axios';
+import { logInWithPassword } from '../api/auth';
 import { useAuth } from '../context/useAuth';
 import { landingPathForRole } from '../lib/landingPath';
 import { tr } from '../i18n';
@@ -25,7 +25,7 @@ export default function DemoAccounts() {
     setGuestLoading(role);
     setError('');
     try {
-      const { data } = await api.post('/auth/login', DEMO[role]);
+      const data = await logInWithPassword(DEMO[role]);
       login(data.token);
       navigate(landingPathForRole(data.role), { replace: true });
     } catch (err) {
@@ -87,7 +87,7 @@ export default function DemoAccounts() {
         ))}
       </div>
       {error && (
-        <p role="alert" style={{ fontSize: '14px', color: 'var(--red-error)', textAlign: 'center', margin: '10px 0 0' }}>
+        <p role="alert" style={{ fontSize: 'var(--text-sm)', color: 'var(--red-error)', textAlign: 'center', margin: '10px 0 0' }}>
           {error}
         </p>
       )}

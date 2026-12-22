@@ -7,8 +7,11 @@ const SF  = `-apple-system, 'SF Pro Display', system-ui, sans-serif`;
 const SFT = `-apple-system, 'SF Pro Text', system-ui, sans-serif`;
 const HEX   = 'polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%)';
 const GREEN = 'var(--green-deep)';
-const SHELL = 'var(--leaf)';
 const SKY   = 'var(--blue)';
+const BODY    = 'var(--peekaboo-body)';
+const SHELL   = 'var(--peekaboo-shell)';
+const FLIPPED = 'var(--peekaboo-flipped)';
+const PUPIL   = 'var(--peekaboo-pupil)';
 const PAIRS = 6;
 const TIME  = 60;
 
@@ -124,7 +127,7 @@ export default function PeekabooGame() {
             </svg>
             <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
               <span style={{ fontFamily: SF, fontSize: 'var(--text-base)', fontWeight: 600, color: timerColor, lineHeight: 1, transition: 'color 0.3s' }}>{timeLeft}</span>
-              <span style={{ fontSize: '9px', color: 'var(--ink-4)' }}>{tr('SEC')}</span>
+              <span style={{ fontSize: '13px', color: 'var(--ink-3)' }}>{tr('SEC')}</span>
             </div>
           </div>
         </div>
@@ -144,31 +147,31 @@ export default function PeekabooGame() {
 
         {/* Tortoise — single SVG */}
         <div style={{ display: 'flex', justifyContent: 'center' }}>
-          <svg width="100%" height="auto" viewBox="0 -28 380 460" style={{ overflow: 'visible', maxWidth: '380px' }}>
+          <svg width="100%" viewBox="0 -28 380 460" style={{ height: 'auto', overflow: 'visible', maxWidth: '380px' }}>
 
             {/* Ground shadow */}
-            <ellipse cx="190" cy="416" rx="118" ry="10" fill={GREEN} opacity="0.07" />
+            <ellipse cx="190" cy="416" rx="118" ry="10" fill={BODY} opacity="0.07" />
 
             {/* Flippers — organic swimming sweeps instead of rigid capsules */}
-            <path d="M 112 84 C 66 72, 30 48, 40 18 C 74 10, 112 38, 126 72 Z" fill={GREEN} />
-            <path d="M 268 84 C 314 72, 350 48, 340 18 C 306 10, 268 38, 254 72 Z" fill={GREEN} />
-            <path d="M 112 294 C 64 308, 30 334, 42 362 C 76 370, 114 340, 126 306 Z" fill={GREEN} />
-            <path d="M 268 294 C 316 308, 350 334, 338 362 C 304 370, 266 340, 254 306 Z" fill={GREEN} />
+            <path d="M 112 84 C 66 72, 30 48, 40 18 C 74 10, 112 38, 126 72 Z" fill={BODY} />
+            <path d="M 268 84 C 314 72, 350 48, 340 18 C 306 10, 268 38, 254 72 Z" fill={BODY} />
+            <path d="M 112 294 C 64 308, 30 334, 42 362 C 76 370, 114 340, 126 306 Z" fill={BODY} />
+            <path d="M 268 294 C 316 308, 350 334, 338 362 C 304 370, 266 340, 254 306 Z" fill={BODY} />
 
             {/* Tail — soft rounded nub */}
-            <path d="M 174 348 C 178 378, 202 378, 206 348 C 196 356, 184 356, 174 348 Z" fill={GREEN} />
+            <path d="M 174 348 C 178 378, 202 378, 206 348 C 196 356, 184 356, 174 348 Z" fill={BODY} />
 
             {/* Neck + head peeking over the shell — calm, zen face */}
-            <ellipse cx="190" cy="40" rx="18" ry="28" fill={GREEN} />
-            <circle cx="190" cy="8" r="30" fill={GREEN} />
+            <ellipse cx="190" cy="40" rx="18" ry="28" fill={BODY} />
+            <circle cx="190" cy="8" r="30" fill={BODY} />
             {/* open, friendly eyes */}
-            <circle cx="178" cy="2" r="5.5" fill="var(--green-wash)" />
-            <circle cx="202" cy="2" r="5.5" fill="var(--green-wash)" />
-            <circle cx="178.5" cy="2.5" r="2.6" fill="var(--ink)" />
-            <circle cx="201.5" cy="2.5" r="2.6" fill="var(--ink)" />
+            <circle cx="178" cy="2" r="5.5" fill={FLIPPED} />
+            <circle cx="202" cy="2" r="5.5" fill={FLIPPED} />
+            <circle cx="178.5" cy="2.5" r="2.6" fill={PUPIL} />
+            <circle cx="201.5" cy="2.5" r="2.6" fill={PUPIL} />
 
             {/* Shell — vertical oval: dark rim, lighter plate, soft top-light + inner rim line */}
-            <ellipse cx="190" cy="189" rx="152" ry="174" fill={GREEN} />
+            <ellipse cx="190" cy="189" rx="152" ry="174" fill={BODY} />
             <ellipse cx="190" cy="189" rx="138" ry="160" fill={SHELL} />
             <ellipse cx="190" cy="189" rx="130" ry="152" fill="none" stroke="#ffffff" strokeWidth="1.5" opacity="0.14" />
             <ellipse cx="150" cy="110" rx="58" ry="72" fill="#ffffff" opacity="0.05" />
@@ -177,7 +180,7 @@ export default function PeekabooGame() {
             {cards.map((card, i) => {
               const [cx, cy] = POSITIONS[i];
               const revealed = card.flipped || card.matched;
-              const fill = card.matched ? SKY : revealed ? 'var(--green-wash)' : GREEN;
+              const fill = card.matched ? SKY : revealed ? FLIPPED : BODY;
               return (
                 <g key={card.id} onClick={() => flip(i)}
                   style={{ cursor: card.matched ? 'default' : 'pointer' }}>
@@ -190,7 +193,7 @@ export default function PeekabooGame() {
                   />
                   {revealed && (
                     <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central"
-                      fill={card.matched ? '#fff' : GREEN}
+                      fill={card.matched ? '#fff' : BODY}
                       fontSize={card.matched ? 16 : 20}
                       fontWeight="800"
                       fontFamily={SF}
@@ -225,7 +228,7 @@ export default function PeekabooGame() {
                 ? tr('All {PAIRS} pairs matched. Your streak keeps going.', { PAIRS })
                 : tr('You got {matchedCount} of {PAIRS}. Streak still counts.', { matchedCount, PAIRS })}
             </p>
-            <button onClick={() => navigate('/dashboard')} style={{ width: '100%', background: GREEN, color: '#fff', border: 'none', borderRadius: '9999px', padding: '16px 0', fontSize: '17px', fontWeight: 600, fontFamily: SFT, cursor: 'pointer' }}>
+            <button onClick={() => navigate('/dashboard')} style={{ width: '100%', background: GREEN, color: 'var(--canvas)', border: 'none', borderRadius: '9999px', padding: '16px 0', fontSize: '17px', fontWeight: 600, fontFamily: SFT, cursor: 'pointer' }}>
               {tr('Continue to Dashboard')}
             </button>
           </div>

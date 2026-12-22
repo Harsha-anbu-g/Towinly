@@ -2,7 +2,7 @@
 // connection that the elder always sees. Reused by the helper card (US-003)
 // and the family/elder views (US-004); only the words around it change.
 import { useEffect, useRef, useState } from 'react';
-import api from '../api/axios';
+import { listMessages, sendMessage } from '../api/messages';
 import { useAuth } from '../context/useAuth';
 import { useToast } from '../context/useToast';
 import { dateLocale, tr } from '../i18n';
@@ -38,10 +38,9 @@ export default function FamilyUpdatesThread({
     let cancelled = false;
     async function load() {
       try {
-        const res = await api.get(`/messages/${connectionId}?channel=FAMILY_UPDATES&size=50`);
+        const res = await listMessages(connectionId, true);
         if (cancelled) return;
-        const ordered = (res.data.content ?? []).slice()
-          .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+        const ordered = res.rows;
         setNotes(prev => {
           const prevLast = prev.length ? prev[prev.length - 1].id : null;
           const nextLast = ordered.length ? ordered[ordered.length - 1].id : null;
@@ -64,11 +63,8 @@ export default function FamilyUpdatesThread({
     if (!text.trim() || sending) return;
     setSending(true);
     try {
-      const res = await api.post(
-        `/messages/${connectionId}/send?channel=FAMILY_UPDATES`,
-        { content: text.trim() },
-      );
-      setNotes(prev => [...prev, res.data]);
+      const res = await sendMessage(connectionId, true, text.trim());
+      setNotes(prev => [...prev, res]);
       setText('');
     } catch (err) {
       toast.error(err?.response?.data?.message || tr('Note not sent. Please try again.'));

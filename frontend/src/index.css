@@ -50,7 +50,7 @@
   --ink:            #1d1d1f;
   --ink-2:          #333333;
   --ink-3:          #676767;  /* ≥4.5:1 on white AND the parchment surface */
-  --ink-4:          #707070;  /* muted text + placeholders — still ≥4.5:1 on --surface */
+  --ink-4:          #6b6b6b;  /* muted text + placeholders — still ≥4.5:1 on --surface */
   --ink-faint:      #c8c8cd;  /* disabled text ONLY (contrast-exempt) — never running text */
   --ink-deep:       #2d3748;  /* heavy slate headings */
   --ink-slate:      #5a6470;  /* common secondary text */
@@ -74,7 +74,7 @@
 
   /* Semantic */
   --red:        #cc0000;
-  --red-error:  #dc2626;   /* form-field errors */
+  --red-error:  #d31f1f;   /* form-field errors */
   --red-tint:   #fef2f2;   /* error background */
   --red-soft:   #fca5a5;   /* error border */
   --red-deep:   #9b3535;   /* destructive (end connection) */
@@ -118,7 +118,7 @@
 
   /* Type scale — base body is 18px for elderly readability; never below 16px */
   --text-xs:   13px;   /* badges / fine print only */
-  --text-sm:   15px;   /* helper text / labels */
+  --text-sm:   16px;   /* helper text / labels; 16px is the reading floor */
   --text-base: 18px;   /* body */
   --text-lg:   22px;
   --text-xl:   28px;
@@ -144,6 +144,10 @@
   --grey-line:    #e5e7eb;   /* neutral chip border */
   --star-gold:    #f5b400;   /* rating stars — stays lit in both themes */
   --tortoise-bed: #ffffff;   /* light circle behind the tortoise PNG — light in BOTH themes */
+  --peekaboo-body: #1a5c2e;
+  --peekaboo-shell: #3d8b5a;
+  --peekaboo-flipped: #ebf6ee;
+  --peekaboo-pupil: #1d1d1f;
   --logo-green:   #025E32;   /* the mark's own stroke, sampled from the artwork — NOT --green-deep */
   --seg-active:   #ffffff;   /* active chip on a segmented-control track */
   --btn-disabled: #94a3b8;   /* disabled filled-button grey */
@@ -218,7 +222,7 @@
   --ink:            #f2f0ec;
   --ink-2:          #ddd9d2;
   --ink-3:          #a8a49c;
-  --ink-4:          #949089;
+  --ink-4:          #a19d96;
   --ink-faint:      #6f6c66;
   --ink-deep:       #ccd3da;
   --ink-slate:      #aeb6bf;
@@ -282,7 +286,7 @@
                                                    blue at night, so the pending half dims instead
                                                    of lightens (light value collides with #7ec0e4) */
   --grey-line-2:    #3f3d38;
-  --grey-text:      #949089;
+  --grey-text:      #aba79f;
   --grey-text-2:    #6f6c66;
   --hairline-3:     #33312d;
   --grey-fill-4:    #33322f;
@@ -467,6 +471,21 @@ button, a, [role="button"], input, textarea, select, label, summary {
   transform: translateX(-101%);
 }
 
+.chain-shell, .chain-line, .chain-head { stroke-dasharray: 1 1; stroke-dashoffset: 1; }
+.chain-shell { animation: intro-draw 1200ms var(--ease-draw) forwards; }
+.chain-cell {
+  opacity: 0;
+  transform: scale(0.9);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: intro-pop 200ms var(--ease-arrive) calc(1200ms + var(--i) * 70ms) forwards;
+}
+.chain-line { animation: intro-draw 300ms var(--ease-arrive) 1650ms forwards; }
+.chain-head { animation: intro-draw 200ms var(--ease-arrive) 1950ms forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .chain-shell, .chain-cell, .chain-line, .chain-head { animation-delay: 0s !important; }
+}
+
 @keyframes intro-draw { to { stroke-dashoffset: 0; } }
 @keyframes intro-pop  { to { opacity: 1; transform: scale(1); } }
 @keyframes intro-recenter { to { transform: translateX(0); } }
@@ -553,11 +572,6 @@ button, a, [role="button"], input, textarea, select, label, summary {
    bar on white); stays bright star-gold in dark, where #f5b400 passes. */
 .star-lit { color: var(--trust-gold); }
 [data-theme="dark"] .star-lit { color: var(--star-gold); }
-
-/* Active nav Trust chip text (US-004): white on light's deep gold, near-black on
-   dark's pale gold — theme must come from CSS, not JS, so both stay in sync. */
-.trust-chip-active { color: #fff; }
-[data-theme="dark"] .trust-chip-active { color: #1d1d1f; }
 
 /* Destructive TEXT (US-012): --red-deep passes as text in light (#9b3535) but its
    dark value (#b45050) is a fill shade — only 2.91:1 on the dark card. Dark-theme
@@ -697,19 +711,17 @@ button, a, [role="button"], input, textarea, select, label, summary {
   text-transform: uppercase;
 }
 
-/* ─── Streaks split layout — hide image panel on mobile ─── */
+/* ─── Streaks check-in on phones ─── */
 @media (max-width: 640px) {
-  .streaks-left  { display: none !important; }
   .streaks-right { padding: 20px 18px calc(20px + env(safe-area-inset-bottom, 0px)) !important; justify-content: flex-start !important; min-height: calc(100svh - 60px); }
 
-  /* Compact the cards so greeting + streak + age + the check-in CTA all land
-     in one thumb-reachable screen (no scrolling to the primary action). */
+  /* Compact the cards so greeting, the check-in and the streak land in one
+     thumb-reachable screen. */
   .streaks-greeting { margin-bottom: 4px !important; }
   .streaks-heading  { margin-bottom: 18px !important; }
   .streak-card      { padding: 24px 20px !important; margin-bottom: 14px !important; }
   .streak-number    { font-size: 64px !important; margin: 10px 0 2px !important; }
   .streak-dot       { width: 30px !important; height: 30px !important; }
-  .age-card         { padding: 16px 18px !important; margin-bottom: 16px !important; }
 }
 
 /* The turtle logo PNG carries its own white background — invisible on light
@@ -728,25 +740,6 @@ button, a, [role="button"], input, textarea, select, label, summary {
   background:
     radial-gradient(ellipse at 82% -8%, rgba(79, 163, 206, 0.10) 0%, transparent 42%),
     linear-gradient(168deg, #201f1d 0%, #262523 100%);
-}
-
-/* Streaks art panel: the top edge melts into the pearl band (light) or the
-   framed print card (dark) so the artwork never shows a hard border. */
-.streaks-fade {
-  background: linear-gradient(to bottom, #fbfaf6 0%, rgba(251, 250, 246, 0) 12%);
-}
-[data-theme="dark"] .streaks-fade {
-  background: linear-gradient(to bottom, #efece5 0%, rgba(239, 236, 229, 0) 12%);
-}
-
-/* Streaks tortoise photo: multiply lets the JPG's white background melt into
-   whatever sits behind it. In night mode the art hangs as a framed print — a
-   pearl card on the dark wall — so multiply keeps working and the illustration
-   keeps its colors. */
-[data-theme="dark"] .streaks-art {
-  background: #efece5;
-  border-radius: var(--radius-xl);
-  margin: 24px 24px 28px;
 }
 
 /* Check-in celebration — the daily "peak". A gentle pop on the streak number.
@@ -785,8 +778,32 @@ button, a, [role="button"], input, textarea, select, label, summary {
   max-width: 860px;
   margin: 0 auto;
   padding: 0 40px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
+.nav-center {
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
+  display: flex;
+  justify-content: center;
+}
+.nav-center .dash-tab-wrap { max-width: none; margin: 0; padding: 0 16px; }
+.nav-center .dash-tab-scroll { flex: 0 1 auto; padding: 0 10px; }
+.nav-center .dash-tab-scroll > button { height: 59px; }
+.dash-ask {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  white-space: nowrap;
+}
+.dash-ask > svg { flex-shrink: 0; stroke: currentColor; }
 .dash-tab-scroll {
+  flex: 1;
+  min-width: 0;
   display: flex;
   /* One row at every width: wrapping stacked the tabs two and three rows deep
      (UI/UX audit 2026-11-17). Below 900px they go compact instead. */
@@ -801,8 +818,8 @@ button, a, [role="button"], input, textarea, select, label, summary {
 
 /* Plain tabs with an underline (owner call 2026-12-18: the boxed tabs and the
    outlined Ask Help read as two different controls). No box, no fill: the open
-   tab is green with a green bar on the strip's bottom line, Ask Help is blue
-   because it is the elder's one action. Frozen layout still holds (2026-12-11):
+   tab is green with a green bar on the strip's bottom line. The elder's one
+   action, Ask Help, is the filled button beside the tabs. Frozen layout still holds (2026-12-11):
    one weight for every state, each tab its natural width, badges absolute. */
 .dash-tab-scroll > button {
   flex: 0 0 auto;
@@ -843,8 +860,6 @@ button, a, [role="button"], input, textarea, select, label, summary {
 .dash-tab-scroll > button[aria-selected="true"] { color: var(--trust-gold); }
 .dash-tab-scroll > button[aria-selected="true"]::after { background: var(--trust-gold); }
 /* The screen's one action keeps the action blue, open or not. */
-.dash-tab-scroll > button.dash-tab-action { color: var(--blue-deep); }
-.dash-tab-scroll > button.dash-tab-action[aria-selected="true"]::after { background: var(--blue-deep); }
 .dash-tab-scroll > button:focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: -4px;
@@ -855,12 +870,12 @@ button, a, [role="button"], input, textarea, select, label, summary {
 .dash-tab-scroll > button:first-child { margin-left: auto; }
 .dash-tab-scroll > button:last-child  { margin-right: auto; }
 
-/* Count badge: a small red dot on the icon's corner, the way iOS marks a tab.
-   Absolute, so a count that loads late never moves a tab. */
+/* Count badge: red, on the tab's top-right corner so it never covers the
+   word. Absolute, so a count that loads late never moves a tab. */
 .dash-tab-badge {
   position: absolute;
-  top: 6px;
-  left: 26px;
+  top: 2px;
+  right: -6px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -875,8 +890,7 @@ button, a, [role="button"], input, textarea, select, label, summary {
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
-/* A tab with no icon carries its badge on the word's top-right corner. */
-.dash-tab-scroll > button:not(:has(> svg)) > .dash-tab-badge { left: auto; right: 2px; }
+.dash-tab-scroll > button:not(:has(> svg)) > .dash-tab-badge { position: static; }
 
 /* Narrow windows: the native tab-bar shape. The tabs share the row evenly with
    the icon over the label. No tab gets narrower than its longest word; when a
@@ -898,7 +912,17 @@ button, a, [role="button"], input, textarea, select, label, summary {
   .dash-tab-scroll > button:first-child,
   .dash-tab-scroll > button:last-child { margin-left: 0; margin-right: 0; }
   .dash-tab-scroll > button:has(> svg) { flex-direction: column; }
-  .dash-tab-scroll > button:has(> svg) > .dash-tab-badge { top: 3px; left: calc(50% + 2px); }
+  .dash-tab-scroll > button:has(> svg) > .dash-tab-badge { top: 3px; right: auto; left: calc(50% + 2px); }
+}
+@media (max-width: 640px) {
+  .dash-tab-wrap { gap: 6px; }
+  .dash-tab-scroll > button { white-space: nowrap; overflow-wrap: normal; }
+  .dash-tab-scroll > button:not(:has(> svg)) { white-space: normal; }
+  .dash-ask {
+    flex-direction: column; justify-content: center; gap: 2px;
+    min-height: 52px; padding: 6px 12px; border-radius: 16px;
+    font-size: 14px;
+  }
 }
 
 .dash-content {
@@ -908,9 +932,17 @@ button, a, [role="button"], input, textarea, select, label, summary {
 }
 
 /* ─── Dashboard segmented sub-filters ─── */
-.seg-tab { font-size: 15px; }
+.seg-tab { font-size: var(--text-sm); }
+.seg-tab-label { min-width: 0; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
 @media (max-width: 640px) {
-  .seg-tab { font-size: 13px; padding: 0 6px; gap: 5px; }
+  .seg-tabs { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+  .seg-tabs::-webkit-scrollbar { display: none; }
+  .seg-tab {
+    flex: 1 1 auto !important; min-width: min-content !important;
+    height: auto !important; min-height: 44px; margin-bottom: 0 !important;
+    font-size: 14px; line-height: 1.2; padding: 4px !important; gap: 5px !important;
+  }
+  .seg-tab-label { overflow-wrap: normal; }
 }
 
 /* ─── Card action buttons — comfortable tap targets on phones ─── */
@@ -923,18 +955,26 @@ button, a, [role="button"], input, textarea, select, label, summary {
 .card-actions > button:active { transform: scale(0.97); }
 
 /* ─── Trust ladder stage labels ─── */
-/* 13px is the fine-print floor (--text-xs); below ~900px seven labels at that
-   size collide, so only the current stage shows — the bar + "Stage x of 7"
+/* 13px is the fine-print floor (--text-xs); in a card under 700px seven labels at
+   that size collide, so only the current stage shows — the bar + "Stage x of 7"
    pill keep the position context. */
+.trust-ladder { container-type: inline-size; }
 .trust-ladder-stages { font-size: 13px; }
-@media (max-width: 900px) {
+@container (max-width: 700px) {
   .tl-stage:not(.tl-stage-active) { display: none; }
+  .tl-stage-active {
+    left: calc(100% * var(--stage)) !important; right: auto !important;
+    transform: translateX(calc(-100% * var(--stage))) !important;
+  }
+}
+@container (max-width: 1000px) {
+  html:not([lang="en"]) .tl-stage:not(.tl-stage-active) { display: none; }
 }
 
 /* ─── ProfileEdit responsive 2-col grid ─── */
 .profile-edit-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
 }
 
@@ -942,7 +982,7 @@ button, a, [role="button"], input, textarea, select, label, summary {
   .dash-tab-wrap  { padding: 0 12px; }
   /* Bottom clearance for the floating buttons comes from .app-scroll-clear */
   .dash-content   { padding: 16px 12px 24px; }
-  .profile-edit-grid { grid-template-columns: 1fr; }
+  .profile-edit-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ─── ProfileEdit — mobile comfort ───
@@ -991,7 +1031,7 @@ button, a, [role="button"], input, textarea, select, label, summary {
   /* Mobile/tablet stacked view: drop the hero photo entirely — the form stands
      on its own soft gradient background (Login & Register both share this). */
   .auth-hero  { display: none !important; }
-  .auth-form  { padding: 32px 20px; }
+  .auth-form  { padding: 32px 20px calc(96px + env(safe-area-inset-bottom, 0px)) !important; }
 }
 
 @media (max-width: 480px) {
@@ -1041,7 +1081,7 @@ img {
   .landing-split  { flex-direction: column !important; gap: 28px !important; }
   .landing-split-text { text-align: center !important; }
   .landing-split-text .landing-title,
-  .landing-split-text .landing-lead { text-align: center !important; }
+  .landing-split-text .landing-lead { text-align: center !important; margin-inline: auto !important; }
 }
 
 /* ── Landing page: one ordinary scrolling page ─────────────────────────────
@@ -1061,6 +1101,7 @@ img {
   border-bottom: 1px solid var(--border);
 }
 [data-theme="dark"] .landing-topbar { background: #201f1d; }
+.landing-auth { display: inline-flex; align-items: center; gap: 16px; }
 
 .landing-hero {
   display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
@@ -1131,6 +1172,11 @@ img {
 }
 @media (max-width: 640px) {
   .landing-topbar { padding: 10px 16px; }
+  .landing-auth { order: 1; margin-left: auto; }
+  .landing-hero-brand { display: none; }
+  .landing-hero { min-height: 0; align-content: start; padding-top: 32px; }
+  .landing-trail { display: none; }
+  .landing-topbar > nav { order: 2; flex-basis: 100%; margin-left: 0 !important; }
   .landing-section { padding: 96px 52px 96px 20px; }
   .landing-trail { right: max(4px, env(safe-area-inset-right)); }
 }
@@ -1155,6 +1201,7 @@ img {
   gap: 12px;
   z-index: var(--z-fab);
 }
+body:has(.pe-savebar) .fab-stack { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 /* Left variant — Give Feedback lives bottom-left near Play Peekaboo. */
 .fab-stack--left {
   right: auto;
@@ -1197,7 +1244,6 @@ img {
   .fab-stack--askai-left {
     right: auto;
     left: calc(28px + env(safe-area-inset-left, 0px));
-    bottom: calc(88px + env(safe-area-inset-bottom, 0px));
     align-items: flex-start;
   }
   .ask-ai-panel--left {
@@ -1207,13 +1253,6 @@ img {
 }
 
 @media (max-width: 640px) {
-  .ask-ai-fab {
-    padding: 0 !important;
-    width: 56px;
-    height: 56px;
-    gap: 0 !important;
-  }
-  .ask-ai-fab-label { display: none; }
   /* On phones the panel becomes a near-full-width bottom sheet. */
   .ask-ai-panel {
     left: calc(8px + env(safe-area-inset-left, 0px));
@@ -1248,19 +1287,12 @@ img {
   bottom: calc(12px + env(safe-area-inset-bottom, 0px));
 }
 
-/* ── Floating-button clearance (phones) ──────────────────────────────────
-   The Ask AI + feedback FABs stack ~140px tall in the bottom-right corner on
-   phones, sitting on top of whatever a page puts last — Post Help, Sign Out,
-   Cancel, Remove… This spacer lives at the end of the app's scroll container
-   so every page's final buttons can always scroll fully clear of the FABs.
-   Pages that pin their own bottom UI (landing, chat, game) opt out via
-   ScrollShell in App.jsx. */
-@media (max-width: 640px) {
-  .app-scroll-clear::after {
-    content: '';
-    display: block;
-    height: calc(140px + env(safe-area-inset-bottom, 0px));
-  }
+/* Room at the end of every scrolling page so its last buttons scroll clear
+   of the Ask AI pill. Landing, chat and game opt out via ScrollShell. */
+.app-scroll-clear::after {
+  content: '';
+  display: block;
+  height: calc(96px + env(safe-area-inset-bottom, 0px));
 }
 
 /* ── Chat header (Messages) — compact on small screens ─────────────────────
@@ -1272,7 +1304,9 @@ img {
   .chat-header { padding: 10px 12px !important; gap: 10px !important; }
   .chat-header .chat-back-label { display: none; }
   .chat-header .chat-avatar { width: 38px !important; height: 38px !important; }
-  .chat-header .chat-trust-pill { white-space: nowrap; }
+  .chat-header .chat-trust-pill { max-width: 100%; border-radius: 14px !important; }
+  .chat-header .chat-trust-pill > span { min-width: 0; overflow-wrap: anywhere; }
+  .chat-header .chat-trust-pill > span:first-child { min-width: 7px; }
   .chat-header .chat-report { padding: 6px 12px !important; }
 
   /* "Enter to send · Shift+Enter for new line" is keyboard advice — phones
@@ -1339,6 +1373,27 @@ img {
   outline-offset: 2px;
 }
 
+/* A box whose inner input has no border of its own shows the ring instead. */
+.focus-wrap:has(input:focus-visible) { outline: 2px solid var(--blue); outline-offset: 2px; }
+.focus-wrap input:focus-visible { outline: none; }
+
+/* The SOS countdown on pages without the top bar, so it can always be stopped. */
+.sos-float {
+  position: fixed; top: 12px; left: 50%; transform: translateX(-50%);
+  z-index: var(--z-modal);
+  max-width: calc(100vw - 24px); min-height: 48px; padding: 10px 24px;
+  border: 2px solid var(--danger-ink); border-radius: 9999px;
+  background: var(--canvas); color: var(--danger-ink);
+  font-family: inherit; font-size: 16px; font-weight: 600; cursor: pointer;
+}
+body:has(.sos-btn) .sos-float { display: none; }
+
+.signed-out-notice {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 20px;
+  padding: 12px 20px; background: var(--canvas); color: var(--ink);
+  border-bottom: 1px solid var(--border); font-size: 16px; line-height: 1.4;
+}
+
 /* Screen-reader-only text: a heading the eye does not need (the auth switcher
    already names the page) but a screen reader still announces. */
 .sr-only {
@@ -1350,5 +1405,6 @@ img {
    every width; useOneLine in Landing.jsx shrinks it to fit (38px at most). */
 .landing-hero-head { grid-column: 1 / -1; min-width: 0; }
 .landing-hero-title { font-size: 38px; white-space: nowrap; width: max-content; max-width: none; }
+.landing-hero-title--wrap { white-space: normal; width: auto; text-wrap: balance; }
 /* Headline row sits close to the text under it; the columns keep their 56px. */
 .landing-hero { row-gap: 28px; }

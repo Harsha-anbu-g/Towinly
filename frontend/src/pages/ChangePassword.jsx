@@ -2,22 +2,25 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import NavBar from '../components/NavBar';
 import BlurFade from '../components/magic/BlurFade';
-import api from '../api/axios';
+import { getMyProfile } from '../api/profile';
+import { setFirstPassword, changePassword } from '../api/auth';
 import SmoothInput from '../components/SmoothInput';
+import { useAuth } from '../context/useAuth';
 import { tr } from '../i18n';
 
 const SF = `-apple-system, 'SF Pro Display', system-ui, sans-serif`;
 const SFText = `-apple-system, 'SF Pro Text', system-ui, sans-serif`;
-const SKY = 'var(--blue)';
+const LINK = 'var(--blue-deep)';
 
 const labelStyle = {
-  display: 'block', fontSize: '14px', fontWeight: 600,
+  display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600,
   color: 'var(--ink-3)', marginBottom: '6px',
 };
 const inputStyle = { width: '100%', boxSizing: 'border-box' };
 
 export default function ChangePassword() {
   const navigate = useNavigate();
+  const { login } = useAuth();
   const [pw, setPw] = useState({ current: '', next: '', confirm: '' });
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
@@ -26,8 +29,8 @@ export default function ChangePassword() {
   const [hasPassword, setHasPassword] = useState(null);
 
   useEffect(() => {
-    api.get('/profile/me')
-      .then(r => setHasPassword(r.data.hasPassword !== false))
+    getMyProfile()
+      .then(r => setHasPassword(r.hasPassword !== false))
       .catch(() => setHasPassword(true));
   }, []);
 
@@ -40,9 +43,10 @@ export default function ChangePassword() {
     setSaving(true);
     try {
       if (settingFirst) {
-        await api.post('/auth/set-password', { newPassword: pw.next });
+        await setFirstPassword({ newPassword: pw.next });
       } else {
-        await api.post('/auth/change-password', { currentPassword: pw.current, newPassword: pw.next });
+        const session = await changePassword({ currentPassword: pw.current, newPassword: pw.next });
+        if (session?.token) login(session.token);
       }
       setDone(true);
       setPw({ current: '', next: '', confirm: '' });
@@ -62,12 +66,12 @@ export default function ChangePassword() {
           style={{
             background: 'none', border: 'none', cursor: 'pointer',
             display: 'flex', alignItems: 'center', gap: '6px',
-            fontFamily: SFText, fontSize: 'var(--text-sm)', color: SKY, fontWeight: 600,
-            marginBottom: '24px', padding: 0,
+            fontFamily: SFText, fontSize: 'var(--text-sm)', color: LINK, fontWeight: 600,
+            marginBottom: '16px', padding: 0, minHeight: '44px',
           }}
         >
           <svg width="10" height="16" viewBox="0 0 10 16" fill="none">
-            <path d="M8.5 1L1.5 8L8.5 15" stroke={SKY} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M8.5 1L1.5 8L8.5 15" stroke={LINK} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
           {tr('Back to profile')}
         </button>
@@ -75,9 +79,9 @@ export default function ChangePassword() {
         {hasPassword !== null && (
         <BlurFade delay={1}>
           <div style={{ background: 'var(--canvas)', borderRadius: '18px', padding: '28px', border: '1px solid var(--border)' }}>
-            <p style={{ fontSize: 'var(--text-lg)', fontWeight: 600, color: 'var(--ink)', fontFamily: SF, letterSpacing: '-0.3px', marginBottom: '6px' }}>
+            <h1 style={{ fontSize: 'var(--text-lg)', marginBottom: '6px' }}>
               {settingFirst ? tr('Set a Password') : tr('Change Password')}
-            </p>
+            </h1>
             <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-3)', marginBottom: '22px' }}>
               {settingFirst
                 ? tr('Choose a password so you can also sign in with your username. Signing in with Google will keep working.')
@@ -118,7 +122,7 @@ export default function ChangePassword() {
                     placeholder={tr('Type it again')} className="field" required style={inputStyle} />
                 </div>
                 {msg && (
-                  <p style={{ fontSize: '14px', color: 'var(--ink-slate)', fontWeight: 500, margin: 0 }}>
+                  <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', fontWeight: 500, margin: 0 }}>
                     {msg}
                   </p>
                 )}

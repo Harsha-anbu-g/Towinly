@@ -15,7 +15,7 @@
 // "read it today", so a form that leaves the field out would quietly hand a held
 // letter to a living person the next time she fixed a typo.
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import PassOn from './PassOn'
@@ -214,6 +214,8 @@ describe('when she has no Keyholders yet', () => {
     await writeALetter(user)
 
     await user.click(screen.getByRole('button', { name: 'Go to my Sealed box' }))
+    expect(screen.getByRole('tab', { name: 'Letter box' })).toHaveAttribute('aria-selected', 'true')
+    await user.click(within(screen.getByRole('dialog', { name: 'Leave without saving?' })).getByRole('button', { name: 'Leave' }))
     expect(await screen.findByRole('tab', { name: 'Sealed box' })).toHaveAttribute('aria-selected', 'true')
   })
 

@@ -81,7 +81,7 @@ export default function PersonPicker({ people, value, onChange, label, emptyMess
                   {person.name}
                 </span>
                 {person.note && (
-                  <span style={{ display: 'block', fontSize: '15px', color: 'var(--ink-3)', marginTop: '1px' }}>
+                  <span style={{ display: 'block', fontSize: 'var(--text-sm)', color: 'var(--ink-3)', marginTop: '1px' }}>
                     {person.note}
                   </span>
                 )}

@@ -66,9 +66,8 @@ export function ToastProvider({ children }) {
 }
 
 function ToastStack({ toasts, dismiss }) {
-  if (!toasts.length) return null;
   return (
-    <div style={{
+    <div role="status" aria-live="polite" aria-atomic="false" style={{
       position: 'fixed', bottom: '28px', left: '50%',
       transform: 'translateX(-50%)',
       zIndex: 9999,
@@ -97,7 +96,7 @@ function ToastItem({ toast: t, dismiss }) {
     }}>
       <span style={{ flexShrink: 0 }}>{ICONS[t.type]}</span>
       <span style={{
-        flex: 1, fontSize: '14px', fontWeight: 400, color: '#f5f5f7',
+        flex: 1, fontSize: 'var(--text-sm)', fontWeight: 400, color: '#f5f5f7',
         fontFamily: `-apple-system, 'SF Pro Text', system-ui, sans-serif`,
         letterSpacing: '-0.2px', lineHeight: 1.4,
       }}>{t.message}</span>
@@ -109,15 +108,14 @@ function ToastItem({ toast: t, dismiss }) {
           padding: '0 4px', flexShrink: 0,
         }}>{tr('Undo')}</button>
       )}
-      <button onClick={() => dismiss(t.id)} style={{
-        width: '18px', height: '18px', borderRadius: '50%',
-        background: 'rgba(255,255,255,0.12)',
-        border: 'none', cursor: 'pointer',
+      <button onClick={() => dismiss(t.id)} aria-label={tr('Close')} style={{
+        width: '44px', height: '44px', margin: '-10px -14px -10px -8px', padding: 0,
+        background: 'none', border: 'none', cursor: 'pointer',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         flexShrink: 0,
       }}>
-        <svg width="8" height="8" viewBox="0 0 8 8" fill="none">
-          <path d="M1.5 1.5L6.5 6.5M6.5 1.5L1.5 6.5" stroke="rgba(255,255,255,0.55)" strokeWidth="1.4" strokeLinecap="round"/>
+        <svg width="12" height="12" viewBox="0 0 8 8" fill="none" aria-hidden="true">
+          <path d="M1.5 1.5L6.5 6.5M6.5 1.5L1.5 6.5" stroke="rgba(255,255,255,0.8)" strokeWidth="1.4" strokeLinecap="round"/>
         </svg>
       </button>
       <style>{`

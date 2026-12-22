@@ -1,7 +1,7 @@
 // Neither upload path checked the file size, so an oversized photo travelled all
 // the way to the server and came back as a raw 500 the user could not read.
 import { describe, it, expect } from 'vitest'
-import { MAX_UPLOAD_BYTES, TOO_BIG_MESSAGE, isTooBig } from './uploads'
+import { MAX_UPLOAD_BYTES, tooBigMessage, isTooBig } from './uploads'
 
 const fileOf = (bytes) => ({ name: 'photo.jpg', size: bytes })
 
@@ -30,6 +30,6 @@ describe('the limit itself', () => {
   })
 
   it('says the size in plain words', () => {
-    expect(TOO_BIG_MESSAGE).toMatch(/5 MB/)
+    expect(tooBigMessage()).toMatch(/5 MB/)
   })
 })

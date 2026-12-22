@@ -23,24 +23,15 @@ vi.mock('../context/useToast', () => ({
 }))
 // NavBar pulls theme/toast/polling machinery, and it carries its own link to the
 // same page — mocking it out keeps this test about the dashboard card alone.
-vi.mock('../components/NavBar', () => ({ default: () => <nav /> }))
+vi.mock('../components/NavBar', () => ({ default: ({ tabs }) => <nav>{tabs}</nav> }))
 
 import api from '../api/axios'
 import ElderDashboard from './ElderDashboard'
-
-const item = (id) => ({ id, title: `Item ${id}` })
+import HelperDashboard from './HelperDashboard'
 
 const inHerBoxes = ({ stories = 0, letters = 0, armed = false } = {}) => {
   api.get.mockImplementation((url) => {
-    if (url === '/passon/mine') {
-      return Promise.resolve({
-        data: {
-          stories: Array.from({ length: stories }, (_, i) => item(`s${i}`)),
-          letters: Array.from({ length: letters }, (_, i) => item(`l${i}`)),
-        },
-      })
-    }
-    if (url === '/passon/setup') return Promise.resolve({ data: { armed } })
+    if (url === '/passon/summary') return Promise.resolve({ data: { stories, letters, shut: armed } })
     if (url === '/needs/mine') return Promise.resolve({ data: { content: [] } })
     return Promise.resolve({ data: [] })
   })
@@ -58,6 +49,25 @@ describe('Elder dashboard — the My boxes card', () => {
     api.put.mockResolvedValue({ data: {} })
     api.delete.mockResolvedValue({ data: {} })
     inHerBoxes()
+  })
+
+  it('loads one connections pair and no item bodies on startup', async () => {
+    renderDash()
+    await screen.findByRole('heading', { name: 'My boxes' })
+    for (const path of ['/connections', '/family/transparency', '/needs/mine', '/passon/summary']) {
+      expect(api.get.mock.calls.filter(([url]) => url === path)).toHaveLength(1)
+    }
+    expect(api.get).not.toHaveBeenCalledWith('/passon/mine')
+    expect(api.get).not.toHaveBeenCalledWith('/passon/setup')
+  })
+
+  it('loads the helper connections and family list once', async () => {
+    authUser.current = { userId: 'h', role: 'HELPER' }
+    render(<MemoryRouter><HelperDashboard /></MemoryRouter>)
+    await vi.waitFor(() => expect(api.get).toHaveBeenCalledWith('/family/behind-me'))
+    for (const path of ['/connections', '/family/behind-me']) {
+      expect(api.get.mock.calls.filter(([url]) => url === path)).toHaveLength(1)
+    }
   })
 
   it('names the page and what is inside it, and opens it', async () => {
@@ -101,13 +111,13 @@ describe('Elder dashboard — the My boxes card', () => {
     expect(screen.queryByText(/\b0 (stories|letters)\b/)).not.toBeInTheDocument()
   })
 
-  it('is a card on the page, never a sixth tab', async () => {
+  it('is a card on the page, never a tab of its own', async () => {
     inHerBoxes({ stories: 1 })
     renderDash()
 
     await screen.findByRole('heading', { name: 'My boxes' })
     expect(screen.queryByRole('tab', { name: /boxes/i })).not.toBeInTheDocument()
-    expect(screen.getAllByRole('tab')).toHaveLength(5)
+    expect(screen.getAllByRole('tab')).toHaveLength(3)
   })
 
   it('is not offered to a helper, whose page it is not', async () => {
@@ -119,6 +129,7 @@ describe('Elder dashboard — the My boxes card', () => {
     // before asserting the card's absence.
     await screen.findByRole('heading', { name: 'My Helpers' })
     expect(boxesLink()).not.toBeInTheDocument()
+    expect(api.get).not.toHaveBeenCalledWith('/passon/summary')
     expect(api.get).not.toHaveBeenCalledWith('/passon/mine')
   })
 })

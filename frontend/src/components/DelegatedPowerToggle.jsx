@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import api from '../api/axios';
+import { saveFamilyPermissions } from '../api/family';
 import { useToast } from '../context/useToast';
 
 const SFT = `-apple-system, 'SF Pro Text', system-ui, sans-serif`;
@@ -37,7 +37,7 @@ export default function DelegatedPowerToggle({ linkId, familyName, powers = [], 
     setGranted(next); // optimistic — rolled back on failure
     setSavingKey(key);
     try {
-      const { data } = await api.put(`/family/links/${linkId}/powers`, { powers: [...next] });
+      const data = await saveFamilyPermissions(linkId, { powers: [...next] });
       // Trust the server's answer over our guess: it is the record that decides.
       setGranted(new Set(data?.delegatedPowers || []));
       onSaved?.(data);
@@ -52,13 +52,7 @@ export default function DelegatedPowerToggle({ linkId, familyName, powers = [], 
   return (
     <div style={{ marginTop: '14px' }}>
       <p style={{
-        fontSize: '16px', fontWeight: 600, color: 'var(--ink)', fontFamily: SFT,
-        margin: '0 0 2px',
-      }}>
-        {tr('Act for me')}
-      </p>
-      <p style={{
-        fontSize: '14px', color: 'var(--ink-slate)', fontFamily: SFT,
+        fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', fontFamily: SFT,
         margin: '0 0 8px', lineHeight: 1.4,
       }}>
         {tr('Sharing lets {name} see. These let {name} act. Each one stays off until you turn it on, and their name is always on whatever they do.', { name })}
@@ -87,7 +81,7 @@ export default function DelegatedPowerToggle({ linkId, familyName, powers = [], 
               <span style={{ display: 'block', fontSize: '16px', fontWeight: 600, color: 'var(--ink)', lineHeight: 1.35 }}>
                 {p.title}
               </span>
-              <span style={{ display: 'block', fontSize: '14px', color: 'var(--ink-slate)', lineHeight: 1.4, marginTop: '2px' }}>
+              <span style={{ display: 'block', fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', lineHeight: 1.4, marginTop: '2px' }}>
                 {isOn ? p.on(name) : p.off(name)}
               </span>
             </span>

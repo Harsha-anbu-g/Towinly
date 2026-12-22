@@ -19,6 +19,15 @@ export const STEP_EXPLAINS = [
   'Everyone was home safe. The story is yours to keep.',
 ];
 
+const organiserExplain = (index) => ({
+  2: tr('You find the people, one by one.'),
+  3: tr('A day, a place, a ride for everyone. The elder approves it.'),
+  6: tr('Everyone was home safe.'),
+}[index]);
+
+export const stepExplain = (index, isElder) =>
+  (!isElder && organiserExplain(index)) || tr(STEP_EXPLAINS[index]);
+
 export const GUEST_STATES = [
   { key: 'REMEMBERED', get label() { return tr('Remembered'); } },
   { key: 'FOUND', get label() { return tr('Found'); } },

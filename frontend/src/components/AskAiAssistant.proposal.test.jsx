@@ -16,6 +16,7 @@ vi.mock('../api/axios', () => ({
   default: { post: vi.fn() },
 }))
 
+import { localToday } from '../lib/localDate'
 import api from '../api/axios'
 
 const PROPOSAL = {
@@ -94,7 +95,7 @@ describe('AskAiAssistant proposals', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Check in today?' })
     await user.click(within(dialog).getByRole('button', { name: 'Yes, check in' }))
 
-    expect(api.post).toHaveBeenCalledWith('/streaks/checkin')
+    expect(api.post).toHaveBeenCalledWith('/streaks/checkin', null, { params: { date: localToday() } })
     expect(await screen.findByText('Done. You are checked in for today.')).toBeInTheDocument()
   })
 })

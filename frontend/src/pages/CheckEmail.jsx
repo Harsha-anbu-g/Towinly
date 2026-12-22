@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useLocation, Link } from 'react-router-dom';
 import { Mail } from 'lucide-react';
 import { useToast } from '../context/useToast';
-import api from '../api/axios';
+import { resendVerification } from '../api/auth';
 import { tr } from '../i18n';
 import emphasize from '../i18n/emphasize';
 
@@ -18,7 +18,7 @@ export default function CheckEmail() {
     if (!email) { toast.error(tr('Please sign up again to get a new link.')); return; }
     setSending(true);
     try {
-      await api.post('/auth/resend-verification', { email });
+      await resendVerification({ email });
       toast.success(tr('Verification email sent. Check your inbox.'));
     } catch {
       toast.error(tr('Could not resend right now. Try again shortly.'));
@@ -39,7 +39,7 @@ export default function CheckEmail() {
 
   return (
     <div style={card}>
-      <div style={{ marginBottom: 16 }}><Mail size={20} strokeWidth={1.75} aria-hidden="true" /></div>
+      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}><Mail size={20} strokeWidth={1.75} aria-hidden="true" /></div>
       <h1 style={{ fontSize: 24, fontWeight: 400, marginBottom: 12 }}>{tr('Confirm your email')}</h1>
       <p style={{ color: 'var(--slate)', marginBottom: 8 }}>
         {email

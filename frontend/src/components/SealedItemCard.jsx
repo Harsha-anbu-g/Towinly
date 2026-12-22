@@ -175,24 +175,24 @@ const nameStyle = {
 };
 
 const quietChip = {
-  fontSize: '15px',
+  fontSize: 'var(--text-sm)',
   fontWeight: 600,
   color: 'var(--ink-3)',
   background: 'transparent',
   border: '1px solid var(--border)',
   borderRadius: '9999px',
   padding: '4px 12px',
-  whiteSpace: 'nowrap',
+  overflowWrap: 'anywhere',
 };
 
 const stateWord = {
   display: 'inline-flex',
   alignItems: 'center',
   gap: '4px',
-  fontSize: '15px',
+  fontSize: 'var(--text-sm)',
   fontWeight: 600,
   color: 'var(--ink-3)',
-  whiteSpace: 'nowrap',
+  overflowWrap: 'anywhere',
 };
 
 const wordsStyle = {
@@ -247,7 +247,7 @@ const problemStyle = {
  */
 const outlineBtn = {
   background: 'transparent',
-  color: 'var(--blue)',
+  color: 'var(--blue-deep)',
   border: '1.5px solid var(--blue)',
   borderRadius: '9999px',
   padding: '10px 20px',

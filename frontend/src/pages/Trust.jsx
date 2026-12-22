@@ -1,12 +1,14 @@
 import { Check } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
 import NavBar from '../components/NavBar';
 import TrustRuleNote from '../components/TrustRuleNote';
-import api from '../api/axios';
+import { getTrustScore } from '../api/profile';
+import Avatar from '../components/ui/Avatar';
 import { tr } from '../i18n';
 import emphasize from '../i18n/emphasize';
+import { profileWords } from '../lib/trustProfileWords';
 
 const SF  = `-apple-system, 'SF Pro Text', system-ui, sans-serif`;
 const SFD = `-apple-system, 'SF Pro Display', system-ui, sans-serif`;
@@ -68,7 +70,7 @@ function ScoreSeal({ score }) {
         {score}
       </span>
       <span style={{ fontFamily: SF, fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--gold-deep)', marginTop: '5px', letterSpacing: '0.02em' }}>
-        {tr('points')}
+        {score === 1 ? tr('point') : tr('points')}
       </span>
     </div>
   );
@@ -94,13 +96,13 @@ function Meter({ label, earned, max, shape }) {
   }
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '7px 0' }}>
-      <span style={{ fontFamily: SF, fontSize: '14px', color: GREY, width: '92px', flexShrink: 0 }}>
+      <span style={{ fontFamily: SF, fontSize: 'var(--text-sm)', color: GREY, width: '92px', flexShrink: 0 }}>
         {label}
       </span>
       <span aria-hidden="true" style={{ display: 'flex', alignItems: 'center', gap: '4px', flex: 1, flexWrap: 'wrap' }}>
         {marks}
       </span>
-      <span aria-label={tr('{earned} of {max}', { earned, max })} style={{ fontFamily: SF, fontSize: '14px', fontWeight: 600, color: earned > 0 ? INK : FAINT, flexShrink: 0 }}>
+      <span aria-label={tr('{earned} of {max}', { earned, max })} style={{ fontFamily: SF, fontSize: 'var(--text-sm)', fontWeight: 600, color: earned > 0 ? INK : FAINT, flexShrink: 0 }}>
         {earned}<span aria-hidden="true" style={{ color: FAINT, fontWeight: 400 }}>/{max}</span>
       </span>
     </div>
@@ -110,16 +112,16 @@ function Meter({ label, earned, max, shape }) {
 /* ── A small overlapping circle (photo or initial) for the helper stack ────── */
 function MiniAvatar({ name, photoUrl }) {
   const [imgFailed, setImgFailed] = useState(false);
-  const ring = { width: '28px', height: '28px', borderRadius: '50%', border: '2px solid #fff', flexShrink: 0 };
+  const ring = { width: '28px', height: '28px', borderRadius: '50%', border: '2px solid var(--canvas)', flexShrink: 0 };
   if (photoUrl && !imgFailed) {
     return <img src={photoUrl} alt="" style={{ ...ring, objectFit: 'cover' }} onError={() => setImgFailed(true)} />;
   }
   const initial = (name || '?').trim().charAt(0).toUpperCase();
   return (
     <div style={{
-      ...ring, background: 'var(--blue-tint)',
+      ...ring, background: 'var(--slate-tint)',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
-      fontFamily: SFD, fontSize: '13px', fontWeight: 600, color: 'var(--blue-deep)',
+      fontFamily: SFD, fontSize: '13px', fontWeight: 600, color: 'var(--ink-slate)',
     }}>{initial}</div>
   );
 }
@@ -143,14 +145,14 @@ function HelperStack({ people }) {
         ))}
         {extra > 0 && (
           <div style={{
-            width: '28px', height: '28px', borderRadius: '50%', border: '2px solid #fff',
+            width: '28px', height: '28px', borderRadius: '50%', border: '2px solid var(--canvas)',
             background: 'var(--grey-fill-4)', marginLeft: '-8px', flexShrink: 0,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontFamily: SF, fontSize: '13px', fontWeight: 600, color: GREY,
           }}>+{extra}</div>
         )}
       </div>
-      <span style={{ fontFamily: SF, fontSize: '13px', color: GREY, lineHeight: 1.4 }}>
+      <span style={{ fontFamily: SF, fontSize: 'var(--text-sm)', color: GREY, lineHeight: 1.4 }}>
         {n === 1 ? tr('1 person helped you reach this') : tr('{count} people helped you reach this', { count: n })}
       </span>
     </div>
@@ -170,7 +172,7 @@ function ScoreSummary({ data }) {
   // sum out loud so the cards below visibly add up; only when it really matches.
   const fromFriends = (data.customers ?? []).reduce((sum, c) => sum + (c.total ?? 0), 0);
   const ownPoints = (data.profile?.earned ?? 0) + (data.family?.earned ?? 0);
-  const showSum = fromFriends > 0 && fromFriends + ownPoints === score;
+  const showSum = score > 1 && fromFriends > 0 && fromFriends + ownPoints === score;
   const sumLine = data.family
     ? tr('{friends} from friends + {own} from your profile and family = {score} points', { friends: fromFriends, own: ownPoints, score })
     : tr('{friends} from friends + {own} from your profile = {score} points', { friends: fromFriends, own: ownPoints, score });
@@ -195,7 +197,7 @@ function ScoreSummary({ data }) {
               ? (toNext === 1 ? tr('1 point to {tier}', { tier: next.name }) : tr('{count} points to {tier}', { count: toNext, tier: next.name }))
               : tr("You've reached the top tier")}
           </h2>
-          <p style={{ fontFamily: SF, fontSize: '14px', color: GREY, margin: 0, lineHeight: 1.55 }}>
+          <p style={{ fontFamily: SF, fontSize: 'var(--text-sm)', color: GREY, margin: 0, lineHeight: 1.55 }}>
             {showSum
               ? sumLine
               : next
@@ -231,7 +233,7 @@ function FamilyCard({ family }) {
           <p style={{ fontFamily: SFD, fontSize: '16px', fontWeight: 600, color: TRUST, margin: '0 0 3px' }}>
             {tr('Family connected')}
           </p>
-          <p style={{ fontFamily: SF, fontSize: '14px', color: GREY, margin: 0, lineHeight: 1.5 }}>
+          <p style={{ fontFamily: SF, fontSize: 'var(--text-sm)', color: GREY, margin: 0, lineHeight: 1.5 }}>
             {tr('One point for having your family connected, however many family members you add.')}
           </p>
         </div>
@@ -239,7 +241,7 @@ function FamilyCard({ family }) {
           {marks}
         </span>
         <span aria-label={tr('+{earned} of {max}', { earned, max })} style={{
-          fontFamily: SF, fontSize: '15px', fontWeight: 600,
+          fontFamily: SF, fontSize: 'var(--text-sm)', fontWeight: 600,
           color: earned > 0 ? TRUST : FAINT, flexShrink: 0, whiteSpace: 'nowrap',
         }}>
           +{earned}<span aria-hidden="true" style={{ color: FAINT, fontWeight: 400 }}>{' '}{tr('of {max}', { max })}</span>
@@ -258,13 +260,13 @@ function ProfileGroup({ group }) {
       background: completed ? BG : 'var(--card-idle)',
       border: `1px solid ${completed ? 'var(--sky-line-4)' : 'var(--hairline)'}`,
     }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '10px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' }}>
         <p style={{ fontFamily: SFD, fontSize: 'var(--text-sm)', fontWeight: 600, color: INK, margin: 0 }}>
-          {label}
+          {profileWords(label)}
         </p>
         <span style={{
           fontFamily: SF, fontSize: 'var(--text-xs)', fontWeight: 600,
-          color: completed ? '#fff' : FAINT,
+          color: completed ? 'var(--canvas)' : FAINT,
           background: completed ? TRUST : 'var(--grey-fill-4)',
           borderRadius: '9999px', padding: '3px 10px', whiteSpace: 'nowrap', flexShrink: 0,
         }}>
@@ -279,12 +281,12 @@ function ProfileGroup({ group }) {
               {it.completed ? <Check size={16} strokeWidth={2} aria-hidden="true" /> : '○'}
             </span>
             <div style={{ flex: 1 }}>
-              <span style={{ fontFamily: SF, fontSize: '14px', fontWeight: it.completed ? 600 : 500, color: it.completed ? TRUST : INK }}>
-                {it.label}
+              <span style={{ fontFamily: SF, fontSize: 'var(--text-sm)', fontWeight: it.completed ? 600 : 500, color: it.completed ? TRUST : INK }}>
+                {profileWords(it.label)}
               </span>
               {!it.completed && it.tip && (
                 <p style={{ fontFamily: SF, fontSize: '13px', color: FAINT, margin: '1px 0 0', lineHeight: 1.4 }}>
-                  {it.tip}
+                  {profileWords(it.tip)}
                 </p>
               )}
             </div>
@@ -311,7 +313,7 @@ function ProfileCard({ profile, onGoToProfile }) {
         </div>
         <div style={{ textAlign: 'right', flexShrink: 0 }}>
           <span style={{ fontFamily: SFD, fontSize: 'var(--text-lg)', fontWeight: 600, color: INK }}>{profile.earned}</span>
-          <span style={{ fontFamily: SF, fontSize: '14px', color: FAINT }}> / {profile.max}</span>
+          <span style={{ fontFamily: SF, fontSize: 'var(--text-sm)', color: FAINT }}> / {profile.max}</span>
         </div>
       </div>
 
@@ -334,23 +336,6 @@ function ProfileCard({ profile, onGoToProfile }) {
   );
 }
 
-/* ── Avatar for a customer ───────────────────────────────────────────────── */
-function Avatar({ name, photoUrl }) {
-  const [imgFailed, setImgFailed] = useState(false);
-  const initial = (name || '?').trim().charAt(0).toUpperCase();
-  if (photoUrl && !imgFailed) {
-    return <img src={photoUrl} alt="" style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} onError={() => setImgFailed(true)} />;
-  }
-  return (
-    <div style={{
-      width: '40px', height: '40px', borderRadius: '50%', flexShrink: 0,
-      background: 'var(--blue-tint)', border: '1px solid var(--sky-line-2)',
-      display: 'flex', alignItems: 'center', justifyContent: 'center',
-      fontFamily: SFD, fontSize: '16px', fontWeight: 600, color: 'var(--blue-deep)',
-    }}>{initial}</div>
-  );
-}
-
 /* A friendship adds points once the elder has ended a help between the two
    (trust tiers step 1). Until then the server sends `counted: false` with every
    point at 0. An older server sends no `counted`, and that card counts as it
@@ -364,17 +349,17 @@ function CustomerCard({ c }) {
     return (
       <div style={{ ...card, padding: '18px 20px', marginBottom: '12px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <Avatar name={c.customerName} photoUrl={c.customerPhotoUrl} />
+          <Avatar name={c.customerName} photoUrl={c.customerPhotoUrl} size={40} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <p style={{ fontFamily: SFD, fontSize: '16px', fontWeight: 600, color: INK, margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {c.customerName}
             </p>
             <p style={{ fontFamily: SF, fontSize: 'var(--text-xs)', color: FAINT, margin: '2px 0 0' }}>
-              {c.currentStageLabel}
+              {tr(c.currentStageLabel)}
             </p>
           </div>
         </div>
-        <p style={{ fontFamily: SF, fontSize: '14px', color: GREY, margin: '10px 0 0', lineHeight: 1.4 }}>
+        <p style={{ fontFamily: SF, fontSize: 'var(--text-sm)', color: GREY, margin: '10px 0 0', lineHeight: 1.4 }}>
           {tr('Counts after a help is finished')}
         </p>
       </div>
@@ -383,20 +368,20 @@ function CustomerCard({ c }) {
   return (
     <div style={{ ...card, padding: '18px 20px', marginBottom: '12px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
-        <Avatar name={c.customerName} photoUrl={c.customerPhotoUrl} />
+        <Avatar name={c.customerName} photoUrl={c.customerPhotoUrl} size={40} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <p style={{ fontFamily: SFD, fontSize: '16px', fontWeight: 600, color: INK, margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {c.customerName}
           </p>
           <p style={{ fontFamily: SF, fontSize: 'var(--text-xs)', color: FAINT, margin: '2px 0 0' }}>
-            {c.currentStageLabel}
+            {tr(c.currentStageLabel)}
           </p>
         </div>
         <div style={{ textAlign: 'right', flexShrink: 0 }}>
           <div style={{ fontFamily: SFD, fontSize: 'var(--text-base)', fontWeight: 600, color: INK, lineHeight: 1 }}>
             {c.total}<span style={{ fontFamily: SF, fontSize: 'var(--text-xs)', color: FAINT, fontWeight: 400 }}> / {c.totalMax}</span>
           </div>
-          <div style={{ fontFamily: SF, fontSize: '13px', color: FAINT, marginTop: '2px' }}>{tr('points')}</div>
+          <div style={{ fontFamily: SF, fontSize: '13px', color: FAINT, marginTop: '2px' }}>{c.total === 1 ? tr('point') : tr('points')}</div>
         </div>
       </div>
 
@@ -421,7 +406,7 @@ function CustomerCard({ c }) {
             trusted but they simply haven't written one. ReviewService enforces
             the same rule server-side. */}
         {!c.hasReview && (
-          <p style={{ fontFamily: SF, fontSize: '14px', color: FAINT, margin: '-4px 0 8px', paddingLeft: '104px', lineHeight: 1.4 }}>
+          <p style={{ fontFamily: SF, fontSize: 'var(--text-sm)', color: FAINT, margin: '-4px 0 8px', paddingLeft: '104px', lineHeight: 1.4 }}>
             {c.stageIndex < FULLY_TRUSTED_STAGE
               ? tr("You can review each other once you're fully trusted friends.")
               : tr("{firstName} hasn't left a review yet.", { firstName: firstName(c.customerName) })}
@@ -444,12 +429,14 @@ export default function Trust() {
   const [loading, setLoading] = useState(true);
   const [error, setError]     = useState('');
 
-  useEffect(() => {
-    api.get('/trust/my-score')
-      .then(r => setData(r.data))
+  const load = useCallback(() => {
+    getTrustScore()
+      .then(setData)
       .catch(() => setError(tr('Could not load your trust score. Please try again.')))
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => { load(); }, [load]);
 
   // Family members are watchers, not earners — no Trust Score page for them.
   if (user?.role === 'FAMILY') return <Navigate to="/family-home" replace />;
@@ -481,6 +468,9 @@ export default function Trust() {
         {error && (
           <div style={{ background: 'var(--red-tint)', border: '1px solid var(--red-line)', borderRadius: '14px', padding: '16px 20px', fontFamily: SF, fontSize: 'var(--text-sm)', color: 'var(--red-error)' }}>
             {error}
+            <div style={{ marginTop: '12px' }}>
+              <button type="button" className="ghost-btn" style={{ minHeight: '44px' }} onClick={() => { setError(''); setLoading(true); load(); }}>{tr('Try again')}</button>
+            </div>
           </div>
         )}
 
@@ -496,7 +486,7 @@ export default function Trust() {
                 {isHelper ? tr('People you help') : tr('Your helpers')}
               </h3>
               {customers.length > 0 && (
-                <span style={{ fontFamily: SF, fontSize: '14px', color: FAINT }}>
+                <span style={{ fontFamily: SF, fontSize: 'var(--text-sm)', color: FAINT }}>
                   {customers.length === 1 ? tr('1 person') : tr('{count} people', { count: customers.length })}
                 </span>
               )}

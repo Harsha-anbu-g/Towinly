@@ -1,28 +1,31 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
-import api from '../api/axios';
+import { exchangeSignInCode } from '../api/auth';
 import { landingPathForRole } from '../lib/landingPath';
+import { clearGoogleStart, startedGoogleHere } from '../lib/session';
 import { tr } from '../i18n';
 
 export default function OAuthCallback() {
   const [searchParams] = useSearchParams();
   const { login } = useAuth();
   const navigate = useNavigate();
+  const [startedHere] = useState(startedGoogleHere);
   // A missing code / provider error is known at mount — derive it as the
   // initial state instead of setting state synchronously inside the effect.
   const [error, setError] = useState(() =>
-    (searchParams.get('error') || !searchParams.get('code'))
+    (searchParams.get('error') || !searchParams.get('code') || !startedHere)
       ? tr('Could not connect with Google. Please try again.')
       : ''
   );
 
   useEffect(() => {
     const code = searchParams.get('code');
-    if (searchParams.get('error') || !code) return; // error already derived above
+    clearGoogleStart();
+    if (searchParams.get('error') || !code || !startedHere) return; // error already derived above
 
-    api.post('/auth/oauth/exchange', { code })
-      .then(({ data }) => {
+    exchangeSignInCode({ code })
+      .then(data => {
         if (data.status === 'READY') {
           login(data.token);
           const role = JSON.parse(atob(data.token.split('.')[1])).role;

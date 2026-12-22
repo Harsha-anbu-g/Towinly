@@ -2,10 +2,17 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import NavBar from '../components/NavBar';
 import BlurFade from '../components/magic/BlurFade';
-import api from '../api/axios';
+import {
+  listFamilyLinks,
+  getFamilyJourney,
+  getFamilyStandings,
+  openFamilyChat,
+  requestFamilyPower,
+} from '../api/family';
 import { useToast } from '../context/useToast';
 import TrustBadge from '../components/TrustBadge';
 import TrustJourney from '../components/TrustJourney';
+import LoadFailed from '../components/LoadFailed';
 import SegmentedTabs from '../components/SegmentedTabs';
 import FamilyHelperUpdates from '../components/FamilyHelperUpdates';
 import FamilyHelperConnect from '../components/FamilyHelperConnect';
@@ -14,24 +21,11 @@ import FamilyTrustAdvance from '../components/FamilyTrustAdvance';
 import FamilyReviewForParent from '../components/FamilyReviewForParent';
 import { POWERS } from '../components/familyPowers';
 import { SHARING_GIVES } from '../components/sharingGives';
+import Avatar from '../components/ui/Avatar';
 import { tr } from '../i18n';
 
 const SF = `-apple-system, 'SF Pro Display', system-ui, sans-serif`;
 const SFText = `-apple-system, 'SF Pro Text', system-ui, sans-serif`;
-
-const DefaultAvatar = ({ color = 'var(--blue)', size = 52 }) => (
-  <div style={{
-    width: `${size}px`, height: `${size}px`, borderRadius: '50%',
-    background: `color-mix(in srgb, ${color} 10%, transparent)`,
-    flexShrink: 0, display: 'flex', alignItems: 'flex-end',
-    justifyContent: 'center', overflow: 'hidden',
-  }}>
-    <svg width={size * 0.75} height={size * 0.75} viewBox="0 0 24 24" fill={color} aria-hidden="true">
-      <circle cx="12" cy="8" r="4" />
-      <path d="M12 14c-4.4 0-8 2.7-8 6v2h16v-2c0-3.3-3.6-6-8-6z" />
-    </svg>
-  </div>
-);
 
 const cardStyle = {
   background: 'var(--canvas)',
@@ -43,16 +37,16 @@ const cardStyle = {
 
 const sectionH = {
   fontSize: 'var(--text-xl)',
-  fontWeight: 600,
+  fontWeight: 400,
   color: 'var(--ink)',
-  fontFamily: SF,
-  letterSpacing: '-0.3px',
+  fontFamily: 'var(--font-display)',
+  letterSpacing: '-0.02em',
   margin: 0,
 };
 
 // One quiet line of context under a tab heading — never more than a sentence.
 const tabLead = {
-  fontSize: '15px',
+  fontSize: 'var(--text-sm)',
   color: 'var(--ink-3)',
   fontFamily: SFText,
   lineHeight: 1.5,
@@ -79,7 +73,7 @@ const ClockIcon = () => (
 const CheckInChip = ({ checkedIn }) => (
   <span style={{
     display: 'inline-flex', alignItems: 'center', gap: '6px',
-    fontSize: '14px', fontWeight: 600,
+    fontSize: 'var(--text-sm)', fontWeight: 600,
     color: checkedIn ? 'var(--green-deep)' : 'var(--ink-3)',
     background: checkedIn ? 'transparent' : 'color-mix(in srgb, var(--ink-3) 7%, transparent)',
     border: checkedIn
@@ -114,6 +108,7 @@ export default function FamilyParent() {
   const [standings, setStandings] = useState([]);
   const [standingsLoaded, setStandingsLoaded] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState({ links: false, journey: false });
   const [openingChat, setOpeningChat] = useState(false);
   const [askingPower, setAskingPower] = useState(null);
   const [tab, setTab] = useState('friendships');
@@ -130,10 +125,14 @@ export default function FamilyParent() {
 
   const load = useCallback(() => {
     return Promise.all([
-      api.get('/family/links').then(r => setFamily(r.data)).catch(() => {}),
-      api.get('/family/journey').then(r => setJourney(r.data?.elders || [])).catch(() => {}),
-      api.get('/family/standings')
-        .then(r => { setStandings(r.data?.standings || []); setStandingsLoaded(true); })
+      listFamilyLinks()
+        .then(r => { setFamily(r); setFailed(f => ({ ...f, links: false })); })
+        .catch(() => setFailed(f => ({ ...f, links: true }))),
+      getFamilyJourney()
+        .then(r => { setJourney(r?.elders || []); setFailed(f => ({ ...f, journey: false })); })
+        .catch(() => setFailed(f => ({ ...f, journey: true }))),
+      getFamilyStandings()
+        .then(r => { setStandings(r?.standings || []); setStandingsLoaded(true); })
         .catch(() => {}),
     ]).finally(() => setLoaded(true));
   }, []);
@@ -146,8 +145,8 @@ export default function FamilyParent() {
     if (openingChat) return;
     setOpeningChat(true);
     try {
-      const r = await api.post(`/family/chat/${elderId}`);
-      navigate(`/messages/${r.data}`);
+      const r = await openFamilyChat(elderId);
+      navigate(`/messages/${r}`);
     } catch (err) {
       toast.error(err?.response?.data?.message || tr('Could not open the chat. Please try again.'));
       setOpeningChat(false);
@@ -170,7 +169,7 @@ export default function FamilyParent() {
     if (!link || askingPower) return;
     setAskingPower(powerKey);
     try {
-      await api.post(`/family/links/${link.id}/power-requests`, { power: powerKey });
+      await requestFamilyPower(link.id, { power: powerKey });
       toast.success(tr('Asked. {elderName} decides on their My Family page.', { elderName }));
       await load();
     } catch (err) {
@@ -196,6 +195,18 @@ export default function FamilyParent() {
       {tr('My Parents')}
     </button>
   );
+
+  if (loaded && !link && failed.links) {
+    return (
+      <div style={{ minHeight: '100svh', background: 'var(--surface-pearl)', fontFamily: SFText }}>
+        <NavBar />
+        <div style={{ maxWidth: '640px', margin: '0 auto', padding: '24px 24px 60px' }}>
+          {backBtn}
+          <LoadFailed onRetry={load} style={{ marginTop: '16px' }} />
+        </div>
+      </div>
+    );
+  }
 
   if (loaded && !link) {
     return (
@@ -226,7 +237,7 @@ export default function FamilyParent() {
           {/* Wraps rather than collides: on a phone the Message button drops to
               its own line instead of sitting on top of the check-in chip. */}
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: '14px', flexWrap: 'wrap', margin: '16px 0 18px' }}>
-            <DefaultAvatar color="var(--blue)" size={52} />
+            <Avatar name={elderName} size={52} />
             <div style={{ flex: '1 1 200px', minWidth: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                 <h1 style={{ ...sectionH }}>{elderName}</h1>
@@ -245,7 +256,7 @@ export default function FamilyParent() {
                 alignSelf: 'center',
                 minHeight: '44px', padding: '9px 16px', background: 'var(--blue)', color: '#fff',
                 border: 'none', borderRadius: '9999px', cursor: openingChat ? 'default' : 'pointer',
-                fontSize: '15px', fontWeight: 600, fontFamily: SFText, opacity: openingChat ? 0.6 : 1,
+                fontSize: 'var(--text-sm)', fontWeight: 600, fontFamily: SFText, opacity: openingChat ? 0.6 : 1,
               }}
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -279,6 +290,7 @@ export default function FamilyParent() {
             has trusted you, what you can do in their name. What sharing gives
             you is explained once — in the empty state, and on the What I can
             do tab — never as a standing preamble above the cards. */}
+        {tab !== 'powers' && failed.journey && !j && <LoadFailed onRetry={load} style={{ marginTop: '18px' }} />}
         {tab === 'friendships' && j && (
           <BlurFade delay={3}>
             <div role="tabpanel" aria-label={tr('Friendships {elderName} shares with you', { elderName })} style={{ marginTop: '18px' }}>
@@ -340,15 +352,7 @@ export default function FamilyParent() {
                           cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit',
                         }}
                       >
-                        {h.helperPhotoUrl ? (
-                          <img
-                            src={h.helperPhotoUrl}
-                            alt=""
-                            style={{ width: '44px', height: '44px', borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
-                          />
-                        ) : (
-                          <DefaultAvatar color="var(--ink-4)" size={44} />
-                        )}
+                        <Avatar name={h.helperName} photoUrl={h.helperPhotoUrl} size={44} />
                         <span style={{
                           flex: 1, minWidth: 0, display: 'flex', alignItems: 'center',
                           gap: '8px', flexWrap: 'wrap',
@@ -376,7 +380,7 @@ export default function FamilyParent() {
                       {h.readyToMeet && (
                         <p style={{
                           display: 'flex', alignItems: 'center', gap: '6px',
-                          fontSize: '14px', fontWeight: 600, color: 'var(--blue-deep)',
+                          fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--blue-deep)',
                           margin: '10px 0 0', lineHeight: 1.4,
                         }}>
                           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -402,7 +406,7 @@ export default function FamilyParent() {
                           you with, right beside the friendship it acts on. */}
                       {canAct && (
                         <div style={{ marginTop: '16px', borderTop: '1px solid var(--border)', paddingTop: '14px' }}>
-                          <p style={{ fontSize: '14px', fontWeight: 600, color: 'var(--gold-deep)', fontFamily: SFText, margin: '0 0 8px', lineHeight: 1.5 }}>
+                          <p style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--gold-deep)', fontFamily: SFText, margin: '0 0 8px', lineHeight: 1.5 }}>
                             {tr('Acting for {firstName}', { firstName })}
                           </p>
                           {canAdvance && (
@@ -486,7 +490,7 @@ export default function FamilyParent() {
                         <p style={{ fontSize: '16px', fontWeight: 600, color: 'var(--ink)', fontFamily: SFText, margin: 0 }}>
                           {p.title}
                         </p>
-                        <p style={{ fontSize: '14px', color: 'var(--ink-3)', margin: '2px 0 0', lineHeight: 1.45 }}>
+                        <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-3)', margin: '2px 0 0', lineHeight: 1.45 }}>
                           {isGranted
                             ? tr('{elderName} lets you do this.', { elderName })
                             : isWaiting
@@ -499,7 +503,7 @@ export default function FamilyParent() {
                       {isGranted ? (
                         <span style={{
                           display: 'inline-flex', alignItems: 'center', gap: '6px', flexShrink: 0,
-                          fontSize: '14px', fontWeight: 600, color: 'var(--green-deep)',
+                          fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--green-deep)',
                           background: 'transparent',
                           border: '1px solid color-mix(in srgb, var(--green-deep) 25%, transparent)',
                           borderRadius: '9999px', padding: '5px 12px', whiteSpace: 'nowrap',
@@ -509,7 +513,7 @@ export default function FamilyParent() {
                         </span>
                       ) : isWaiting ? (
                         <span style={{
-                          flexShrink: 0, fontSize: '14px', fontWeight: 600, color: 'var(--ink-3)',
+                          flexShrink: 0, fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink-3)',
                           background: 'var(--chip-neutral)', border: '1px solid var(--border)',
                           borderRadius: '9999px', padding: '5px 12px', whiteSpace: 'nowrap',
                         }}>
@@ -524,7 +528,7 @@ export default function FamilyParent() {
                             flexShrink: 0, minHeight: '44px', padding: '9px 16px',
                             background: 'none', color: 'var(--blue-deep)',
                             border: '1px solid var(--blue-soft)', borderRadius: '9999px',
-                            fontSize: '15px', fontWeight: 600, fontFamily: SFText,
+                            fontSize: 'var(--text-sm)', fontWeight: 600, fontFamily: SFText,
                             cursor: askingPower ? 'wait' : 'pointer', whiteSpace: 'nowrap',
                           }}
                         >

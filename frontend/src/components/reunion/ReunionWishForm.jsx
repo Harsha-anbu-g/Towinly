@@ -35,7 +35,7 @@ export default function ReunionWishForm({ onSubmit, saving }) {
           aria-describedby={error ? 'reunion-institution-error' : 'reunion-institution-help'}
         />
         {error ? (
-          <p id="reunion-institution-error" role="alert" className="danger-text" style={{ ...help, color: 'var(--red-deep)' }}>{error}</p>
+          <p id="reunion-institution-error" role="alert" className="danger-text" style={{ ...help, color: 'var(--danger-ink)' }}>{error}</p>
         ) : (
           <p id="reunion-institution-help" style={help}>{tr('For example: B.Sc. batch, Presidency College')}</p>
         )}

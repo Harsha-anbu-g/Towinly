@@ -1,11 +1,22 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import NavBar from '../components/NavBar';
 import BlurFade from '../components/magic/BlurFade';
-import api from '../api/axios';
+import {
+  listFamilyLinks,
+  getFamilyAlerts,
+  getFamilyJourney,
+  requestFamilyLink,
+  respondToFamilyInvite,
+  removeFamilyLink,
+} from '../api/family';
 import { useToast } from '../context/useToast';
+import LoadFailed from '../components/LoadFailed';
+import { pollVisible } from '../lib/pollVisible';
 import SmoothInput from '../components/SmoothInput';
 import KeyholderAsk from '../components/KeyholderAsk';
+import Avatar from '../components/ui/Avatar';
+import { parseServerDate } from '../lib/utils';
 import { dateLocale, tr } from '../i18n';
 import emphasize from '../i18n/emphasize';
 // The per-parent detail — trust ladders, guardian actions, the updates thread —
@@ -35,21 +46,6 @@ const ALERT_KINDS = {
     color: 'var(--blue-deep)',
   },
 };
-
-// Simple human-silhouette avatar (matches My Family / Emergency Contacts)
-const DefaultAvatar = ({ color = 'var(--blue)', size = 52 }) => (
-  <div style={{
-    width: `${size}px`, height: `${size}px`, borderRadius: '50%',
-    background: `color-mix(in srgb, ${color} 10%, transparent)`,
-    flexShrink: 0, display: 'flex', alignItems: 'flex-end',
-    justifyContent: 'center', overflow: 'hidden',
-  }}>
-    <svg width={size * 0.75} height={size * 0.75} viewBox="0 0 24 24" fill={color} aria-hidden="true">
-      <circle cx="12" cy="8" r="4" />
-      <path d="M12 14c-4.4 0-8 2.7-8 6v2h16v-2c0-3.3-3.6-6-8-6z" />
-    </svg>
-  </div>
-);
 
 const cardStyle = {
   background: 'var(--canvas)',
@@ -87,10 +83,10 @@ const fillBtn = {
 
 const sectionH = {
   fontSize: 'var(--text-xl)',
-  fontWeight: 600,
+  fontWeight: 400,
   color: 'var(--ink)',
-  fontFamily: SF,
-  letterSpacing: '-0.3px',
+  fontFamily: 'var(--font-display)',
+  letterSpacing: '-0.02em',
   margin: 0,
 };
 
@@ -100,12 +96,13 @@ const sectionH = {
    lingers for days after a parent starts checking in again, and a stale "quiet"
    band beside a green "checked in today" chip would read as a broken page. */
 const QUIET_AFTER_DAYS = 5; // matches the server's inactivity threshold
+const REFRESH_MS = 30000;
 
-function reassuranceFor(elderName, j, alerts, elderId) {
+function reassuranceFor(elderName, j, alerts, elderId, stale) {
   const now = Date.now();
   const sos = (alerts || []).some(a =>
     a.type === 'SOS' && a.elderId === elderId &&
-    now - new Date(a.createdAt).getTime() < 48 * 3600 * 1000);
+    now - (parseServerDate(a.createdAt)?.getTime() ?? 0) < 48 * 3600 * 1000);
   if (sos) {
     return { kind: 'urgent', color: 'var(--red-deep)', text: tr('{elderName} asked for urgent help. See News.', { elderName }) };
   }
@@ -115,6 +112,9 @@ function reassuranceFor(elderName, j, alerts, elderId) {
       return { kind: 'quiet', color: 'var(--gold-deep)', text: tr("It's been quiet. {elderName} hasn't checked in for a few days.", { elderName }) };
     }
   }
+  if (stale) {
+    return { kind: 'unknown', color: 'var(--ink-3)', text: tr("We couldn't check on {elderName} right now.", { elderName }) };
+  }
   if (j?.checkedInToday) {
     return { kind: 'well', color: 'var(--green-deep)', text: tr('All looks well. {elderName} checked in today.', { elderName }) };
   }
@@ -123,8 +123,8 @@ function reassuranceFor(elderName, j, alerts, elderId) {
 
 function friendlyDate(iso) {
   if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
+  const d = parseServerDate(iso);
+  if (!d) return '';
   return tr('{date} at {time}', {
     date: d.toLocaleDateString(dateLocale(), { month: 'long', day: 'numeric' }),
     time: d.toLocaleTimeString(dateLocale(), { hour: 'numeric', minute: '2-digit' }),
@@ -147,15 +147,26 @@ export default function FamilyHome() {
 
   // Guardian powers and trust standings are only ever acted on from a parent's
   // own page, so this list no longer fetches them.
-  const load = useCallback(() => {
-    return Promise.all([
-      api.get('/family/links').then(r => setFamily(r.data)).catch(() => {}),
-      api.get('/family/alerts').then(r => setAlerts(r.data?.alerts || [])).catch(() => {}),
-      api.get('/family/journey').then(r => setJourney(r.data?.elders || [])).catch(() => {}),
-    ]).finally(() => setLoaded(true));
+  const [failed, setFailed] = useState({ links: false, alerts: false, journey: false });
+  const newestLoad = useRef(0);
+  const load = useCallback(async (signal) => {
+    const turn = ++newestLoad.current;
+    const [links, news, progress] = await Promise.allSettled([
+      listFamilyLinks(), getFamilyAlerts(), getFamilyJourney(),
+    ]);
+    if (signal?.aborted || turn !== newestLoad.current) return;
+    if (links.value) setFamily(links.value);
+    if (news.value) setAlerts(news.value.alerts || []);
+    if (progress.value) setJourney(progress.value.elders || []);
+    setFailed({
+      links: links.status === 'rejected',
+      alerts: news.status === 'rejected',
+      journey: progress.status === 'rejected',
+    });
+    setLoaded(true);
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => pollVisible(load, REFRESH_MS), [load]);
 
   // This screen is the FAMILY seat: only show links where I'm the family side.
   const familySide = (list) => (list || []).filter(l => !l.iAmElder);
@@ -167,7 +178,7 @@ export default function FamilyHome() {
     e.preventDefault();
     setSending(true); setFormMsg('');
     try {
-      await api.post('/family/requests', {
+      await requestFamilyLink({
         identifier: form.identifier.trim(),
         relationship: form.relationship.trim(),
         side: 'elder',
@@ -184,7 +195,7 @@ export default function FamilyHome() {
   async function respond(id, accept) {
     setBusyId(id);
     try {
-      await api.post(`/family/requests/${id}/respond`, { accept });
+      await respondToFamilyInvite(id, { accept });
       toast.success(accept ? tr("You're now linked as their family.") : tr('Request declined.'));
       await load();
     } catch (err) {
@@ -195,7 +206,7 @@ export default function FamilyHome() {
   async function cancelRequest(id) {
     setBusyId(id);
     try {
-      await api.delete(`/family/links/${id}`);
+      await removeFamilyLink(id);
       toast.success(tr('Request cancelled.'));
       await load();
     } catch (err) {
@@ -205,35 +216,34 @@ export default function FamilyHome() {
 
   const f = (key) => ({ value: form[key], onChange: e => setForm(p => ({ ...p, [key]: e.target.value })) });
 
+  const tabBar = (
+    <div className="dash-tab-wrap">
+      <div className="dash-tab-scroll" role="tablist" aria-label={tr('Family sections')}>
+        {[['parents', tr('My Parents'), 0], ['add', tr('Add Parent'), 0], ['news', tr('News'), alerts.length]].map(([id, label, badge]) => {
+          const active = tab === id;
+          return (
+            <button
+              key={id}
+              role="tab"
+              aria-selected={active}
+              onClick={() => setTab(id)}
+            >
+              {label}
+              {badge > 0 && (
+                <span className="dash-tab-badge" style={{
+                  background: 'var(--red)', color: 'var(--canvas)',
+                }}>{badge}</span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
   return (
     <div style={{ minHeight: '100svh', background: 'var(--surface-pearl)', fontFamily: SFText }}>
-      <NavBar />
-
-      {/* Section tabs — the same top-of-dashboard pattern elders and helpers get (user call 2026-07-19). */}
-      <div style={{ position: 'sticky', top: '60px', zIndex: 'var(--z-sticky)', background: 'var(--canvas)', borderBottom: '1px solid var(--border)' }}>
-        <div className="dash-tab-wrap">
-          <div className="dash-tab-scroll" role="tablist" aria-label={tr('Family sections')}>
-            {[['parents', tr('My Parents'), 0], ['add', tr('Add Parent'), 0], ['news', tr('News'), alerts.length]].map(([id, label, badge]) => {
-              const active = tab === id;
-              return (
-                <button
-                  key={id}
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setTab(id)}
-                >
-                  {label}
-                  {badge > 0 && (
-                    <span className="dash-tab-badge" style={{
-                      background: 'var(--red)', color: 'var(--canvas)',
-                    }}>{badge}</span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
+      <NavBar tabs={tabBar} />
 
       <div style={{ maxWidth: '640px', margin: '0 auto', padding: '32px 24px 60px' }}>
 
@@ -257,7 +267,7 @@ export default function FamilyHome() {
               {incoming.map(r => (
                 <div key={r.id} style={cardStyle}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                    <DefaultAvatar color="var(--blue)" size={48} />
+                    <Avatar name={r.otherUserName} size={48} />
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <p style={{ fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--ink)', fontFamily: SF, margin: 0 }}>{r.otherUserName}</p>
                       <p style={{ fontSize: '16px', color: 'var(--ink-3)', margin: '2px 0 0', lineHeight: 1.5 }}>
@@ -293,7 +303,7 @@ export default function FamilyHome() {
               {outgoing.map(r => (
                 <div key={r.id} style={cardStyle}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                    <DefaultAvatar color="var(--ink-4)" size={48} />
+                    <Avatar name={r.otherUserName} size={48} />
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <p style={{ fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--ink)', fontFamily: SF, margin: 0 }}>{r.otherUserName}</p>
                       <p style={{ fontSize: '16px', color: 'var(--ink-3)', margin: '4px 0 0', lineHeight: 1.5 }}>
@@ -315,7 +325,8 @@ export default function FamilyHome() {
         {/* Linked elder cards */}
         <BlurFade delay={4}>
           <div>
-            {loaded && elders.length === 0 && (
+            {loaded && failed.links && elders.length === 0 && <LoadFailed onRetry={() => load()} />}
+            {loaded && !failed.links && elders.length === 0 && (
               <div style={{ ...cardStyle, padding: '40px 24px', textAlign: 'center' }}>
                 <p style={{ fontSize: '16px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px', fontFamily: SF }}>
                   {tr('No parent linked yet')}
@@ -329,7 +340,7 @@ export default function FamilyHome() {
             {elders.map(l => {
               const j = journey.find(e => e.elderId === l.elderId);
               const sharedCount = (j?.sharedHelpers || []).length;
-              const band = reassuranceFor(l.otherUserName, j, alerts, l.elderId);
+              const band = reassuranceFor(l.otherUserName, j, alerts, l.elderId, failed.alerts || failed.journey);
               return (
                 <div key={l.id} style={cardStyle}>
                   {/* "Is Mum okay" — the band the whole page leads with. */}
@@ -346,9 +357,9 @@ export default function FamilyHome() {
                       {band.text}
                     </p>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                    <DefaultAvatar color="var(--blue)" size={52} />
-                    <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '14px' }}>
+                    <Avatar name={l.otherUserName} size={52} />
+                    <div style={{ flex: '1 1 130px', minWidth: 0 }}>
                       <p style={{ fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--ink)', fontFamily: SF, margin: 0 }}>
                         {l.otherUserName}
                       </p>
@@ -357,7 +368,7 @@ export default function FamilyHome() {
                       </p>
                     </div>
                     <span style={{
-                      fontSize: '14px', fontWeight: 600, color: 'var(--green-deep)',
+                      fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--green-deep)',
                       background: 'transparent',
                       border: '1px solid color-mix(in srgb, var(--green-deep) 25%, transparent)',
                       borderRadius: '9999px', padding: '6px 14px', whiteSpace: 'nowrap', flexShrink: 0,
@@ -371,7 +382,7 @@ export default function FamilyHome() {
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginTop: '14px' }}>
                       <span style={{
                         display: 'inline-flex', alignItems: 'center', gap: '6px',
-                        fontSize: '14px', fontWeight: 600,
+                        fontSize: 'var(--text-sm)', fontWeight: 600,
                         color: j.checkedInToday ? 'var(--green-deep)' : 'var(--ink-3)',
                         background: j.checkedInToday
                           ? 'transparent'
@@ -379,7 +390,7 @@ export default function FamilyHome() {
                         border: j.checkedInToday
                           ? '1px solid color-mix(in srgb, var(--green-deep) 25%, transparent)'
                           : '1px solid var(--border)',
-                        borderRadius: '9999px', padding: '5px 12px', whiteSpace: 'nowrap',
+                        borderRadius: '9999px', padding: '5px 12px',
                       }}>
                         {j.checkedInToday ? (
                           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -396,7 +407,7 @@ export default function FamilyHome() {
                         {j.checkedInToday ? tr('Checked in today') : tr('No check-in yet today')}
                       </span>
                       {j.openNeedsCount > 0 && (
-                        <span style={{ fontSize: '14px', fontWeight: 500, color: 'var(--ink-3)' }}>
+                        <span style={{ fontSize: 'var(--text-sm)', fontWeight: 500, color: 'var(--ink-3)' }}>
                           {j.openNeedsCount === 1 ? tr('1 help request open') : tr('{count} help requests open', { count: j.openNeedsCount })}
                         </span>
                       )}
@@ -445,13 +456,13 @@ export default function FamilyHome() {
             </p>
             <form onSubmit={sendRequest} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div>
-                <label htmlFor="parent-identifier" style={{ display: 'block', fontSize: '14px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>
+                <label htmlFor="parent-identifier" style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>
                   {tr('Username, email or phone')}
                 </label>
                 <SmoothInput id="parent-identifier" {...f('identifier')} className="field" placeholder={tr('Exactly as they use it on Towinly')} required />
               </div>
               <div>
-                <label htmlFor="parent-relationship" style={{ display: 'block', fontSize: '14px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>
+                <label htmlFor="parent-relationship" style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>
                   {tr('Relationship (what you are to them)')}
                 </label>
                 <SmoothInput id="parent-relationship" {...f('relationship')} className="field" placeholder={tr('Daughter, Son, Niece…')} />
@@ -480,7 +491,8 @@ export default function FamilyHome() {
               {tr('Alerts appear here when something needs your attention. Nothing is sent by text or email.')}
             </p>
 
-            {loaded && alerts.length === 0 && (
+            {loaded && failed.alerts && <LoadFailed onRetry={() => load()} />}
+            {loaded && !failed.alerts && alerts.length === 0 && (
               <div style={{ ...cardStyle, padding: '32px 24px', textAlign: 'center' }}>
                 <p style={{ fontSize: '16px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px', fontFamily: SF }}>
                   {tr('No alerts right now')}
@@ -505,7 +517,7 @@ export default function FamilyHome() {
                 <div key={a.id} style={cardStyle}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                     <span style={{
-                      fontSize: '14px', fontWeight: 600, color: kind.color,
+                      fontSize: 'var(--text-sm)', fontWeight: 600, color: kind.color,
                       border: `1px solid color-mix(in srgb, ${kind.color} 30%, transparent)`,
                       background: `color-mix(in srgb, ${kind.color} 7%, transparent)`,
                       borderRadius: '9999px', padding: '4px 12px', whiteSpace: 'nowrap',
@@ -513,7 +525,7 @@ export default function FamilyHome() {
                       {kind.label}
                     </span>
                     {a.createdAt && (
-                      <span style={{ fontSize: '14px', color: 'var(--ink-4)' }}>{friendlyDate(a.createdAt)}</span>
+                      <span style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-4)' }}>{friendlyDate(a.createdAt)}</span>
                     )}
                   </div>
                   {named && (

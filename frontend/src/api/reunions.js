@@ -75,10 +75,10 @@ export async function setReunionPlan({ reunionId, plannedOn, venue, rides, food,
   return res?.data;
 }
 
-/** One step forward. Finding and the plan are the elder's taps; the day ends by either side. */
-export async function advanceReunion(reunionId) {
+/** One step forward from the step on screen, so a second tap never skips one. */
+export async function advanceReunion(reunionId, from) {
   needId(reunionId, 'reunionId', 'advanceReunion');
-  const res = await api.post(`/reunions/${reunionId}/advance`);
+  const res = await api.post(`/reunions/${reunionId}/advance`, null, { params: { from } });
   return res?.data;
 }
 

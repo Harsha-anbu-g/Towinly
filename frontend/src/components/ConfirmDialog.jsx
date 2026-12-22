@@ -4,6 +4,16 @@ import { tr } from '../i18n';
 const SFD = `-apple-system, 'SF Pro Display', system-ui, sans-serif`;
 const SFT = `-apple-system, 'SF Pro Text', system-ui, sans-serif`;
 
+function keepFocusInside(event, card) {
+  const buttons = [...(card?.querySelectorAll('button:not([disabled])') ?? [])];
+  if (!buttons.length) return;
+  const at = buttons.indexOf(document.activeElement);
+  const next = event.shiftKey ? at - 1 : at + 1;
+  if (at >= 0 && next >= 0 && next < buttons.length) return;
+  event.preventDefault();
+  buttons.at(event.shiftKey ? -1 : 0).focus();
+}
+
 /**
  * One shared confirmation dialog for the whole app.
  *
@@ -11,7 +21,7 @@ const SFT = `-apple-system, 'SF Pro Text', system-ui, sans-serif`;
  *  - Error prevention (H5): confirm before a consequential action.
  *  - User control & freedom (H3): Cancel button, backdrop click, and Esc all back out.
  *  - Consistency & standards (H4): every confirm in Towinly looks and behaves the same.
- *  - Flexibility & efficiency (H7): Esc to cancel, Enter to confirm for keyboard users.
+ *  - Flexibility & efficiency (H7): Esc cancels; Enter presses the button in focus.
  *
  * Controlled component — render it with `open` and handle `onConfirm` / `onCancel`.
  */
@@ -26,15 +36,22 @@ export default function ConfirmDialog({
   onConfirm,
   onCancel,
 }) {
+  const cardRef = useRef(null);
+  const cancelRef = useRef(null);
   const confirmRef = useRef(null);
 
   useEffect(() => {
     if (!open) return;
-    // Move focus to the confirm button so keyboard users land in the dialog.
-    confirmRef.current?.focus();
+    const cameFrom = document.activeElement;
+    (danger ? cancelRef : confirmRef).current?.focus();
+    return () => cameFrom?.focus?.();
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!open) return;
     const onKey = (e) => {
       if (e.key === 'Escape') { e.preventDefault(); if (!loading) onCancel?.(); }
-      if (e.key === 'Enter')  { e.preventDefault(); if (!loading) onConfirm?.(); }
+      if (e.key === 'Tab') keepFocusInside(e, cardRef.current);
     };
     window.addEventListener('keydown', onKey);
     // Lock background scroll while the dialog is up.
@@ -63,6 +80,7 @@ export default function ConfirmDialog({
       }}
     >
       <div
+        ref={cardRef}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
@@ -93,6 +111,7 @@ export default function ConfirmDialog({
           padding: '0 26px 24px',
         }}>
           <button
+            ref={cancelRef}
             onClick={() => { if (!loading) onCancel?.(); }}
             disabled={loading}
             style={{

@@ -18,7 +18,7 @@ vi.mock('../context/useToast', () => ({
 }))
 
 // NavBar pulls theme/toast/api/polling machinery — not under test here.
-vi.mock('../components/NavBar', () => ({ default: () => <nav /> }))
+vi.mock('../components/NavBar', () => ({ default: ({ tabs }) => <nav>{tabs}</nav> }))
 
 import api from '../api/axios'
 

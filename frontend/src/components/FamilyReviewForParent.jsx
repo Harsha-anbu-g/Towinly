@@ -7,7 +7,7 @@
 // of the ladder, so this only appears on a fully trusted friendship, exactly as
 // it does for the parent themselves.
 import { useState } from 'react';
-import api from '../api/axios';
+import { submitReview } from '../api/connections';
 import { useToast } from '../context/useToast';
 import { tr } from '../i18n';
 
@@ -61,7 +61,7 @@ export default function FamilyReviewForParent({ helper, elderId, elderName }) {
     setSaving(true);
     setErrMsg('');
     try {
-      await api.post('/reviews', {
+      await submitReview({
         revieweeId: helper.helperUserId,
         rating,
         comment: comment.trim() || null,
@@ -80,7 +80,7 @@ export default function FamilyReviewForParent({ helper, elderId, elderName }) {
 
   if (done) {
     return (
-      <p style={{ fontSize: '15px', fontWeight: 600, color: 'var(--gold-deep)', fontFamily: SFText, margin: '12px 0 0', lineHeight: 1.5 }}>
+      <p style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--gold-deep)', fontFamily: SFText, margin: '12px 0 0', lineHeight: 1.5 }}>
         {tr('Review saved for {parent}, with your name on it.', { parent })}
       </p>
     );
@@ -144,7 +144,7 @@ export default function FamilyReviewForParent({ helper, elderId, elderName }) {
         <p className="danger-text" style={{ fontSize: '16px', fontWeight: 500, margin: 0, lineHeight: 1.4 }}>{errMsg}</p>
       )}
 
-      <p style={{ fontSize: '15px', color: 'var(--gold-deep)', fontFamily: SFText, margin: 0, lineHeight: 1.5 }}>
+      <p style={{ fontSize: 'var(--text-sm)', color: 'var(--gold-deep)', fontFamily: SFText, margin: 0, lineHeight: 1.5 }}>
         {tr("This is saved as {parent}'s review, with your name on it as the person who wrote it.", { parent })}
       </p>
 

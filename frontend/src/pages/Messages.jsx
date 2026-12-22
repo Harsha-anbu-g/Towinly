@@ -1,10 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
-import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import api from '../api/axios';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { listMyConnections } from '../api/connections';
+import { getFamilyJourney } from '../api/family';
+import { getUserProfile, listMessages, markMessagesSeen, reportUser, sendMessage } from '../api/messages';
+import { pollVisible } from '../lib/pollVisible';
+import { parseServerDate } from '../lib/utils';
+import LoadFailed from '../components/LoadFailed';
+import { ResumeButton } from '../components/PausedCard';
+import Avatar from '../components/ui/Avatar';
+import TrustShell from '../components/TrustShell';
 import { useToast } from '../context/useToast';
 import { useAuth } from '../context/useAuth';
 import { dateLocale, tr } from '../i18n';
-import emphasize from '../i18n/emphasize';
 
 const TRUST_LABELS = {
   get DISCOVERED() { return tr('Just Connected'); },
@@ -24,28 +31,35 @@ const TRUST_BANNERS = {
   TRUSTED:     { get text() { return tr('Fully trusted connection. Enjoy your friendship.'); } },
 };
 
-const initials = (name) => name ? name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() : '?';
 
 const SF = `-apple-system, 'SF Pro Display', system-ui, sans-serif`;
 const SFText = `-apple-system, 'SF Pro Text', system-ui, sans-serif`;
 
 export default function Messages() {
   const { connectionId } = useParams();
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   // The family updates thread rides this same page as a small group chat
   // (user call 2026-07-19): elder, helper and family all read the same notes.
   const isFamilyThread = searchParams.get('channel') === 'family';
-  const channelQuery = isFamilyThread ? '&channel=FAMILY_UPDATES' : '';
   const { user } = useAuth();
   const myUserId = user?.userId;
+  return <Thread key={`${myUserId}/${connectionId}/${isFamilyThread}`}
+    connectionId={connectionId} isFamilyThread={isFamilyThread} myUserId={myUserId} />;
+}
+
+function Thread({ connectionId, isFamilyThread, myUserId }) {
+  const navigate = useNavigate();
   const { toast } = useToast();
+  const sendVersion = useRef(0);
 
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
-  const [loadError, setLoadError] = useState('');
+  const [loadState, setLoadState] = useState('loading');
+  const [friendship, setFriendship] = useState(undefined);
+  const [friendsFailed, setFriendsFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [otherName, setOtherName] = useState('');
   // Guardian mode: set only when this chat belongs to a parent I write for.
   const [otherContext, setOtherContext] = useState('');
@@ -60,9 +74,11 @@ export default function Messages() {
   const bottomRef = useRef(null);
   const lastMsgIdRef = useRef(null);
 
-  useEffect(() => {
-    api.get('/connections').then(r => {
-      const conn = r.data.find(c => c.id === connectionId);
+  const loadFriendship = useCallback(() => {
+    return listMyConnections().then(rows => {
+      const conn = rows.find(c => c.id === connectionId);
+      setFriendship(conn ?? null);
+      setFriendsFailed(false);
       if (conn) {
         setOtherName(conn.otherUserName || tr('User'));
         // A helper sees whose family this person is: "Sarah (Margaret's family)".
@@ -75,16 +91,16 @@ export default function Messages() {
         // have no trust ladder at all, so no stage pill or banner either.
         if (!isFamilyLink && conn.type !== 'PEER') setTrustLevel(conn.currentTrustLevel);
         if (conn.otherUserId) {
-          api.get(`/profile/${conn.otherUserId}`).then(p => {
-            setOtherPhotoUrl(p.data.photoUrl || null);
-            setOtherTrustScore(p.data.trustScore ?? null);
+          getUserProfile(conn.otherUserId).then(p => {
+            setOtherPhotoUrl(p.photoUrl || null);
+            setOtherTrustScore(p.trustScore ?? null);
           }).catch(() => {});
         }
       } else {
         // Family viewers aren't participants of the underlying connection — resolve
         // the family updates thread's names through the journey instead.
-        api.get('/family/journey').then(j => {
-          for (const e of (j.data?.elders || [])) {
+        getFamilyJourney().then(j => {
+          for (const e of (j?.elders || [])) {
             const h = (e.sharedHelpers || []).find(s => s.connectionId === connectionId);
             if (!h) continue;
             setOtherPhotoUrl(h.helperPhotoUrl || null);
@@ -95,14 +111,37 @@ export default function Messages() {
           }
         }).catch(() => {});
       }
-    }).catch(() => {});
-    loadMessages();
-    const interval = setInterval(loadMessages, 5000);
-    return () => clearInterval(interval);
-  // Keyed to the conversation only: loadMessages is component-scoped and
-  // re-created each render; listing it would tear down the poll every render.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [connectionId]);
+    }).catch(() => setFriendsFailed(true));
+  }, [connectionId, isFamilyThread]);
+
+  useEffect(() => { loadFriendship(); }, [loadFriendship, attempt]);
+
+  useEffect(() => {
+    let previous;
+    let acknowledged;
+    const stop = pollVisible(async signal => {
+      const version = sendVersion.current;
+      try {
+        const page = await listMessages(connectionId, isFamilyThread, previous, signal);
+        if (signal.aborted || document.hidden || sendVersion.current !== version) return;
+        if (previous !== page) setMessages(page.rows);
+        previous = page;
+        setLoadState('ready');
+        if (isFamilyThread || !myUserId) return;
+        const incoming = page.rows.findLast(m => m.senderId !== myUserId && !m.seenAt);
+        if (!incoming || incoming.id === acknowledged) return;
+        await markMessagesSeen(connectionId);
+        acknowledged = incoming.id;
+      } catch (err) {
+        if (signal.aborted) return;
+        const status = err?.response?.status;
+        if (status === 404) { setLoadState('gone'); stop(); return; }
+        setLoadState(prev => (status === 409 ? 'closed' : prev === 'ready' ? prev : 'failed'));
+        // A failed receipt stays unacknowledged and retries on the next visible read.
+      }
+    }, 5000);
+    return stop;
+  }, [connectionId, isFamilyThread, myUserId, attempt]);
 
   useEffect(() => {
     // Only auto-scroll when a genuinely new message arrives — never yank the
@@ -114,41 +153,16 @@ export default function Messages() {
     }
   }, [messages]);
 
-  async function loadMessages() {
-    try {
-      // Ask for 50 messages; the newest-first backend returns the latest 50.
-      // Sort by timestamp client-side so display is correct regardless of the
-      // server's ordering (robust across the asc→desc backend change).
-      const res = await api.get(`/messages/${connectionId}?size=50${channelQuery}`);
-      const ordered = (res.data.content ?? []).slice()
-        .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
-      setMessages(prev => {
-        const prevLast = prev.length ? prev[prev.length - 1].id : null;
-        const nextLast = ordered.length ? ordered[ordered.length - 1].id : null;
-        // Skip the state update when nothing changed, so identical polls don't
-        // re-render or retrigger effects.
-        if (prev.length === ordered.length && prevLast === nextLast) return prev;
-        return ordered;
-      });
-      setLoadError('');
-      // Seen-stamping is a private-chat concept; family notes have no unread badge.
-      if (!isFamilyThread) await api.post(`/messages/${connectionId}/seen`).catch(() => {});
-    } catch (err) {
-      const msg = err?.response?.data?.message || '';
-      if (msg.toLowerCase().includes('trust')) {
-        setLoadError('trust');
-      }
-    }
-  }
-
   async function send(e) {
     e.preventDefault();
-    if (!text.trim()) return;
+    const words = text;
+    if (!words.trim()) return;
     setSending(true);
     try {
-      const res = await api.post(`/messages/${connectionId}/send${isFamilyThread ? '?channel=FAMILY_UPDATES' : ''}`, { content: text.trim() });
-      setMessages(prev => [...prev, res.data]);
-      setText('');
+      const saved = await sendMessage(connectionId, isFamilyThread, words.trim());
+      sendVersion.current += 1;
+      setMessages(prev => prev.some(m => m.id === saved.id) ? prev : [...prev, saved]);
+      setText(now => (now === words ? '' : now));
       setSent(true);
       setTimeout(() => setSent(false), 1200);
     } catch (err) {
@@ -162,7 +176,7 @@ export default function Messages() {
     setReporting(true);
     setReportMsg('');
     try {
-      await api.post('/reports', { reportedUserId: otherUserId, ...reportForm });
+      await reportUser(otherUserId, reportForm);
       setReportMsg(tr('Report submitted. Thank you.'));
       setReportForm({ reason: 'Inappropriate Behavior', description: '' });
     } catch (err) {
@@ -170,7 +184,15 @@ export default function Messages() {
     } finally { setReporting(false); }
   }
 
-  const fmtTime = (iso) => new Date(iso).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' });
+  const fmtTime = (iso) => parseServerDate(iso)?.toLocaleTimeString(dateLocale(), { hour: 'numeric', minute: '2-digit' });
+  const earnsTrust = friendship && !['FAMILY', 'PEER'].includes(friendship.type) && friendship.otherUserRole !== 'FAMILY';
+  const lock = loadState === 'gone' || (friendship === null && !isFamilyThread) ? 'gone'
+    : loadState === 'closed' ? 'closed'
+      : friendship?.status === 'PAUSED' ? 'paused'
+        : friendship && friendship.status !== 'ACTIVE' ? 'closed'
+        : earnsTrust && !isFamilyThread && friendship.currentTrustLevel === 'DISCOVERED' ? 'trust'
+          : null;
+  const failed = loadState === 'failed' || (friendsFailed && !friendship && !isFamilyThread);
   const banner = trustLevel ? TRUST_BANNERS[trustLevel] : null;
 
   return (
@@ -203,7 +225,7 @@ export default function Messages() {
         top: 0,
         zIndex: 10,
       }}>
-        <button onClick={() => navigate(-1)} style={{
+        <button onClick={() => navigate(-1)} aria-label={tr('Back')} style={{
           background: 'none',
           border: 'none',
           cursor: 'pointer',
@@ -212,8 +234,11 @@ export default function Messages() {
           fontFamily: SFText,
           fontWeight: 500,
           padding: '0 4px',
+          minWidth: '44px',
+          minHeight: '44px',
           display: 'flex',
           alignItems: 'center',
+          justifyContent: 'center',
           gap: '4px',
         }}>
           <svg width="10" height="16" viewBox="0 0 10 16" fill="none">
@@ -229,14 +254,8 @@ export default function Messages() {
           <div className="chat-avatar" style={{ width: '44px', height: '44px', borderRadius: '50%', background: 'var(--sky-ghost)', border: '1px solid var(--sky-hairline)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           </div>
-        ) : otherPhotoUrl ? (
-          <div className="chat-avatar" style={{ width: '44px', height: '44px', borderRadius: '50%', overflow: 'hidden', flexShrink: 0, border: '1px solid var(--border)' }}>
-            <img src={otherPhotoUrl} alt={otherName} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-          </div>
         ) : (
-          <div className="chat-avatar" style={{ width: '44px', height: '44px', borderRadius: '50%', background: 'var(--slate-tint)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontSize: '16px', fontWeight: 600, color: 'var(--ink-slate)', fontFamily: SF }}>
-            {initials(otherName)}
-          </div>
+          <Avatar key={otherPhotoUrl} className="chat-avatar" name={otherName} photoUrl={otherPhotoUrl} size={44} />
         )}
 
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -256,20 +275,20 @@ export default function Messages() {
           )}
         </div>
 
-        <button
+        {otherUserId && <button
           className="chat-report"
           onClick={() => { setShowReport(r => !r); setReportMsg(''); }}
-          style={{ fontSize: '14px', color: 'var(--ink-3)', background: 'transparent', border: '1px solid var(--border)', borderRadius: '9999px', padding: '6px 14px', minHeight: '44px', cursor: 'pointer', fontFamily: SFText, fontWeight: 500 }}
+          style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-3)', background: 'transparent', border: '1px solid var(--border)', borderRadius: '9999px', padding: '6px 14px', minHeight: '44px', cursor: 'pointer', fontFamily: SFText, fontWeight: 500 }}
         >
           {tr('Report')}
-        </button>
+        </button>}
       </header>
 
       {/* Family thread: everyone reads the same notes — say so plainly. */}
       {isFamilyThread && (
         <div style={{ background: 'var(--sky-ghost)', borderBottom: '1px solid var(--sky-hairline)', padding: '12px 20px', display: 'flex', alignItems: 'center', gap: '10px' }}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }} aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          <p style={{ fontSize: '14px', color: 'var(--ink-slate)', fontWeight: 500, fontFamily: SFText, margin: 0 }}>
+          <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', fontWeight: 500, fontFamily: SFText, margin: 0 }}>
             {tr('Family updates: the elder, the helper and the family all read the same notes.')}
           </p>
         </div>
@@ -278,8 +297,8 @@ export default function Messages() {
       {/* One consolidated trust hint (replaces the two stacked strips) */}
       {!isFamilyThread && trustLevel && (
         <div style={{ background: 'var(--sky-ghost)', borderBottom: '1px solid var(--sky-hairline)', padding: '12px 20px', display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-          <p style={{ fontSize: '14px', color: 'var(--ink-slate)', fontWeight: 500, fontFamily: SFText, margin: 0 }}>
+          <TrustShell size={18} color="var(--trust-gold)" style={{ flexShrink: 0 }} aria-hidden="true" />
+          <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', fontWeight: 500, fontFamily: SFText, margin: 0 }}>
             {banner ? banner.text : tr("You're at the {stage} stage with {otherName}.", { stage: TRUST_LABELS[trustLevel] || trustLevel.replace(/_/g, ' '), otherName })}
           </p>
         </div>
@@ -297,6 +316,7 @@ export default function Messages() {
           </p>
           <form onSubmit={submitReport} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
             <select
+              aria-label={tr('Reason')}
               value={reportForm.reason}
               onChange={e => setReportForm(f => ({ ...f, reason: e.target.value }))}
               className="field"
@@ -310,13 +330,14 @@ export default function Messages() {
             <textarea
               value={reportForm.description}
               onChange={e => setReportForm(f => ({ ...f, description: e.target.value }))}
+              aria-label={tr('Describe what happened (optional)...')}
               placeholder={tr('Describe what happened (optional)...')}
               rows={2}
               className="field"
               style={{ borderColor: 'var(--red-line)', resize: 'none' }}
             />
             {reportMsg && (
-              <p style={{ fontSize: '14px', color: reportMsg === tr('Report submitted. Thank you.') ? 'var(--blue)' : 'var(--red-mid)' }}>
+              <p role="alert" style={{ fontSize: 'var(--text-sm)', color: reportMsg === tr('Report submitted. Thank you.') ? 'var(--blue-deep)' : 'var(--red-mid)' }}>
                 {reportMsg}
               </p>
             )}
@@ -325,7 +346,7 @@ export default function Messages() {
                 type="submit"
                 disabled={reporting}
                 className="btn-danger"
-                style={{ fontSize: '14px', padding: '7px 16px' }}
+                style={{ fontSize: 'var(--text-sm)', padding: '7px 16px' }}
               >
                 {reporting ? tr('Submitting...') : tr('Submit Report')}
               </button>
@@ -347,25 +368,25 @@ export default function Messages() {
         gap: '4px',
         background: 'var(--canvas)',
       }}>
-        {messages.length === 0 && (
+        {messages.length === 0 && !lock && failed && <LoadFailed onRetry={() => setAttempt(n => n + 1)} style={{ marginTop: '40px' }} />}
+        {messages.length === 0 && !lock && !failed && loadState === 'loading' && (
+          <p style={{ textAlign: 'center', marginTop: '64px', color: 'var(--ink-slate)' }}>{tr('Loading…')}</p>
+        )}
+        {messages.length === 0 && (lock || (loadState === 'ready' && !failed)) && (
           <div style={{ textAlign: 'center', marginTop: '64px' }}>
             {isFamilyThread ? (
               <div style={{ width: '80px', height: '80px', borderRadius: '50%', background: 'var(--sky-ghost)', border: '1px solid var(--sky-hairline)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
                 <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
               </div>
-            ) : otherPhotoUrl ? (
-              <div style={{ width: '80px', height: '80px', borderRadius: '50%', overflow: 'hidden', margin: '0 auto 20px', border: '1px solid var(--border)' }}>
-                <img src={otherPhotoUrl} alt={otherName} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-              </div>
             ) : (
-              <div style={{ width: '80px', height: '80px', borderRadius: '50%', background: 'var(--avatar-grey)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px', fontSize: 'var(--text-xl)', fontWeight: 600, color: 'var(--ink-slate)', fontFamily: SF }}>
-                {initials(otherName)}
+              <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '20px' }}>
+                <Avatar key={otherPhotoUrl} name={otherName} photoUrl={otherPhotoUrl} size={80} />
               </div>
             )}
             <p style={{ fontWeight: 600, fontSize: '17px', color: 'var(--ink)', marginBottom: '6px', fontFamily: SF }}>
               {otherName}
             </p>
-            {loadError !== 'trust' && (
+            {!lock && (
               <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-4)' }}>{tr('No messages yet. Send the first message to {otherName}.', { otherName })}</p>
             )}
           </div>
@@ -376,7 +397,7 @@ export default function Messages() {
           // own screen, even though it was sent from their seat.
           const isMe = m.senderId === myUserId || m.actedByUserId === myUserId;
           const prevMsg = messages[idx - 1];
-          const showDateSep = !prevMsg || new Date(m.createdAt).toDateString() !== new Date(prevMsg.createdAt).toDateString();
+          const showDateSep = !prevMsg || parseServerDate(m.createdAt)?.toDateString() !== parseServerDate(prevMsg.createdAt)?.toDateString();
           // Group style (family thread): name the speaker above their bubble,
           // WhatsApp-group style, whenever the speaker changes.
           const groupName = isFamilyThread && !isMe ? (m.senderLabel || m.senderName) : null;
@@ -417,7 +438,7 @@ export default function Messages() {
                     fontFamily: SFText,
                     fontWeight: 500,
                   }}>
-                    {new Date(m.createdAt).toLocaleDateString(dateLocale(), { weekday: 'long', month: 'short', day: 'numeric' })}
+                    {parseServerDate(m.createdAt)?.toLocaleDateString(dateLocale(), { weekday: 'long', month: 'short', day: 'numeric' })}
                   </span>
                 </div>
               )}
@@ -428,17 +449,7 @@ export default function Messages() {
                 gap: '8px',
                 marginBottom: '2px',
               }}>
-                {!isMe && (
-                  bubblePhotoUrl ? (
-                    <div style={{ width: '28px', height: '28px', borderRadius: '50%', overflow: 'hidden', flexShrink: 0 }}>
-                      <img src={bubblePhotoUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                    </div>
-                  ) : (
-                    <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: 'var(--slate-tint)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontSize: '13px', fontWeight: 600, color: 'var(--ink-slate)', fontFamily: SF }}>
-                      {initials(bubbleName)}
-                    </div>
-                  )
-                )}
+                {!isMe && <Avatar name={bubbleName} photoUrl={bubblePhotoUrl} size={28} />}
                 <div style={{
                   maxWidth: '68%',
                   padding: '10px 14px',
@@ -453,7 +464,7 @@ export default function Messages() {
                   <p style={{
                     fontSize: '13px',
                     marginTop: '4px',
-                    color: isMe ? 'var(--ink-3)' : 'var(--ink-4)',
+                    color: 'var(--ink-3)',
                   }}>
                     {fmtTime(m.createdAt)}{isMe && m.seenAt && ' · ' + tr('Seen')}
                   </p>
@@ -465,20 +476,29 @@ export default function Messages() {
         <div ref={bottomRef} />
       </div>
 
-      {/* Trust-level lock notice */}
-      {loadError === 'trust' && (
+      {lock && (
         <div style={{
           background: 'var(--amber-wash)', borderTop: '1px solid var(--gold-line)',
-          padding: '12px 20px', textAlign: 'center',
+          padding: '16px 20px', textAlign: 'center',
         }}>
-          <p style={{ fontSize: 'var(--text-sm)', color: 'var(--amber-deep)', fontFamily: SFText, margin: 0 }}>
-            {emphasize(tr('Messaging is locked. Both of you need to click *Confirm Trust* on the dashboard to unlock messages.'), (part) => <strong>{part}</strong>)}
+          <p style={{ fontSize: '16px', color: 'var(--amber-deep)', fontFamily: SFText, margin: 0 }}>
+            {lock === 'gone' && tr('This friendship is not here any more.')}
+            {lock === 'closed' && tr('This chat is closed right now.')}
+            {lock === 'paused' && tr('You two are on a break. Messages are paused.')}
+            {lock === 'trust' && tr("You're connected. Messages unlock at the next trust step.")}
           </p>
+          <div style={{ marginTop: '12px' }}>
+            {lock === 'paused' && <ResumeButton connectionId={connectionId} onResumed={loadFriendship} />}
+            {lock === 'trust' && (
+              <Link to="/dashboard" className="ghost-btn" style={{ minHeight: '44px', display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}>
+                {tr('Go to Dashboard')}
+              </Link>
+            )}
+          </div>
         </div>
       )}
 
-      {/* Input bar */}
-      <form onSubmit={send} style={{
+      {!lock && <form onSubmit={send} style={{
         background: 'var(--canvas)',
         borderTop: '1px solid var(--border)',
         padding: '12px 16px',
@@ -488,6 +508,7 @@ export default function Messages() {
       }}>
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
           <textarea
+            aria-label={tr('Message')}
             value={text}
             onChange={e => setText(e.target.value)}
             onKeyDown={(e) => {
@@ -496,8 +517,7 @@ export default function Messages() {
                 if (text.trim() && !sending) send(e);
               }
             }}
-            placeholder={loadError === 'trust' ? tr('Confirm trust on dashboard first…') : tr('Type a message…')}
-            disabled={loadError === 'trust'}
+            placeholder={tr('Type a message…')}
             rows={2}
             className="field"
             style={{
@@ -509,7 +529,6 @@ export default function Messages() {
               fontSize: '16px',
               fontFamily: SFText,
               color: 'var(--ink)',
-              outline: 'none',
               resize: 'none',
             }}
           />
@@ -519,12 +538,12 @@ export default function Messages() {
         </div>
         <button
           type="submit"
-          disabled={sending || !text.trim() || loadError === 'trust'}
+          disabled={sending || !text.trim()}
           title={tr('Send message (Enter)')}
           aria-label={tr('Send message')}
           className="chat-send-btn"
           style={{
-            background: text.trim() && loadError !== 'trust' ? 'var(--blue)' : 'var(--border)',
+            background: text.trim() ? 'var(--blue)' : 'var(--border)',
             color: '#fff',
             border: 'none',
             borderRadius: '50%',
@@ -550,7 +569,7 @@ export default function Messages() {
             </svg>
           )}
         </button>
-      </form>
+      </form>}
      </div>
     </div>
   );

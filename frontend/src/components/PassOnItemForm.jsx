@@ -279,7 +279,7 @@ function NeedsKeyholders({ onGoToSealedBox }) {
           display: 'inline-flex', alignItems: 'center', minHeight: '44px',
           background: 'transparent', border: 'none', padding: 0, marginTop: '4px',
           fontFamily: 'inherit', fontSize: '16px', fontWeight: 600,
-          color: 'var(--blue)', cursor: 'pointer', textDecoration: 'underline',
+          color: 'var(--blue-deep)', cursor: 'pointer', textDecoration: 'underline',
         }}
       >
         {LETTERS.needsKeyholdersLink}

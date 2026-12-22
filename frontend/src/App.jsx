@@ -4,15 +4,15 @@ import { useAuth } from './context/useAuth';
 import { lazy, Suspense, useEffect } from 'react';
 import PageLoadBoundary from './components/PageLoadBoundary';
 import { ToastProvider } from './context/ToastContext';
+import { SosProvider } from './context/SosContext';
 import { ThemeProvider } from './context/ThemeContext';
 import Register from './pages/Register';
 import Login from './pages/Login';
 import Landing from './pages/Landing';
 import AdminRoute from './components/AdminRoute';
 import { PrivateRoute, PublicRoute, ElderOnly } from './routes/guards';
+import SignedOutNotice from './components/SignedOutNotice';
 import PhoneAppRedirect from './components/PhoneAppRedirect';
-import FeedbackWidget from './components/FeedbackWidget';
-import AskAiAssistant from './components/AskAiAssistant';
 import { tr } from './i18n';
 
 // Pages load when first opened (audit 2026-11-17: every page sat in one
@@ -67,6 +67,11 @@ function SkipLink() {
   );
 }
 
+const OPEN_TO_ALL = [
+  '/feedback', '/how-it-works', '/privacy', '/terms',
+  '/verify-email', '/check-email', '/forgot-password', '/reset-password',
+];
+
 function BfCacheGuard() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -76,7 +81,7 @@ function BfCacheGuard() {
       if (!e.persisted) return;
       const path = window.location.pathname;
       const isPublic = ['/', '/login', '/register', '/auth/callback', '/auth/setup'].includes(path);
-      const isProtected = !isPublic && path !== '/feedback' && path !== '/how-it-works';
+      const isProtected = !isPublic && !OPEN_TO_ALL.includes(path);
       if (isPublic && user) {
         // Login page restored from bfcache while logged in → log out
         // so pressing forward to a protected page requires re-login
@@ -105,11 +110,12 @@ function DashboardRouter() {
 function ScrollShell({ children }) {
   const { pathname } = useLocation();
   // Pages that pin their own bottom UI (landing footer, chat composer, game
-  // board) manage their own space; everywhere else, phones get extra scroll
-  // room at the bottom so the floating helpers (Ask AI / feedback / peekaboo)
-  // never sit on top of the page's last buttons — see .app-scroll-clear.
+  // board, the full-height log-in and sign-up split) manage their own space;
+  // everywhere else gets scroll room at the bottom so the Ask AI pill never
+  // sits on a page's last buttons.
   const pinsOwnBottom =
-    pathname === '/' || pathname === '/game' || pathname.startsWith('/messages/');
+    pathname === '/' || pathname === '/game' || pathname.startsWith('/messages/')
+    || pathname === '/login' || pathname === '/register';
   return (
     <div
       className={pinsOwnBottom ? 'app-scroll' : 'app-scroll app-scroll-clear'}
@@ -121,14 +127,17 @@ function ScrollShell({ children }) {
 }
 
 // The Ask AI pill keeps its "Ask AI" label everywhere. On /login the
-// bottom-right corner belongs to the form column (the pill was covering the
-// username field on laptop heights), so the helper docks bottom-left above
-// Give Feedback, over the hero photo — never over the login screen.
+// bottom-right corner belongs to the form column, so the helper docks
+// bottom-left over the hero photo.
+const AskAiAssistant = lazy(() => import('./components/AskAiAssistant').catch(() => ({ default: () => null })));
+
 function AskAiDock() {
   const { pathname } = useLocation();
   return (
     <div className={pathname === '/login' || pathname === '/register' ? 'fab-stack fab-stack--askai-left' : 'fab-stack'}>
-      <AskAiAssistant />
+      <Suspense fallback={null}>
+        <AskAiAssistant />
+      </Suspense>
     </div>
   );
 }
@@ -138,6 +147,7 @@ function App() {
     <AuthProvider>
     <ThemeProvider>
     <ToastProvider>
+    <SosProvider>
         <BrowserRouter>
           {/* App shell: any bar above the routes takes its own height and the
               routed content fills whatever viewport space is left, so 100svh
@@ -145,6 +155,7 @@ function App() {
           <div style={{ display: 'flex', flexDirection: 'column', height: '100svh' }}>
           <SkipLink />
           <BfCacheGuard />
+          <SignedOutNotice />
           <PhoneAppRedirect />
           <ScrollShell>
           <PageLoadBoundary>
@@ -195,12 +206,10 @@ function App() {
           </Suspense>
           </PageLoadBoundary>
           </ScrollShell>
-          <div className="fab-stack fab-stack--left">
-            <FeedbackWidget />
-          </div>
           <AskAiDock />
           </div>
         </BrowserRouter>
+    </SosProvider>
     </ToastProvider>
     </ThemeProvider>
     </AuthProvider>

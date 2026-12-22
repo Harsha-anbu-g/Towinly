@@ -1,13 +1,14 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
-import api from '../api/axios';
+import { registerAccount } from '../api/auth';
 import SiteFooter from '../components/SiteFooter';
 import SmoothInput from '../components/SmoothInput';
 import LegalDraftNotice from '../components/LegalDraftNotice';
 import LegalSections from '../components/LegalSections';
 import { termsSections, privacySections } from '../lib/legalCopy';
 import { legalContactEmail } from '../lib/legalContact';
+import { markGoogleStart } from '../lib/session';
 import { tr } from '../i18n';
 import emphasize from '../i18n/emphasize';
 import LanguagePicker from '../components/LanguagePicker';
@@ -74,7 +75,7 @@ function LegalModal({ title, sections, onClose }) {
               height: '44px', padding: '0 22px',
               background: 'var(--action-fill)', color: 'var(--action-ink)',
               border: 'none', borderRadius: '9999px',
-              fontSize: '14px', fontWeight: 600, cursor: 'pointer',
+              fontSize: 'var(--text-sm)', fontWeight: 600, cursor: 'pointer',
               fontFamily: 'inherit',
             }}
           >
@@ -95,10 +96,7 @@ function HeroPanel() {
       flexDirection: 'column',
       justifyContent: 'flex-start',
       padding: '52px 48px',
-      background:
-        'radial-gradient(ellipse at 25% 15%, rgba(255,255,255,0.55) 0%, transparent 55%),' +
-        'radial-gradient(ellipse at 80% 85%, var(--blue-soft) 0%, transparent 60%),' +
-        'linear-gradient(160deg, var(--blue-wash) 0%, var(--blue-soft) 45%, var(--blue) 100%)',
+      background: 'var(--surface-2)',
     }}>
       {/* Hero photo: the same handshake as Login, so both pages share one picture */}
       <img
@@ -117,7 +115,7 @@ function HeroPanel() {
       <div style={{
         position: 'absolute', inset: 0, zIndex: 1,
         background:
-          'linear-gradient(to top, rgba(20,55,80,0.62) 0%, rgba(20,55,80,0.30) 45%, rgba(20,55,80,0.05) 100%)',
+          'linear-gradient(to bottom, rgba(24,26,25,0.55) 0%, rgba(24,26,25,0.12) 40%, rgba(24,26,25,0.12) 60%, rgba(24,26,25,0.6) 100%)',
       }} />
 
       {/* Turtle logo + wordmark top-left — back to the landing story */}
@@ -130,8 +128,7 @@ function HeroPanel() {
         <span style={{
           width: 42, height: 42, borderRadius: '12px', background: '#ffffff',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          border: '1px solid rgba(20,55,80,0.08)',
-          boxShadow: '0 2px 10px rgba(20,55,80,0.22)',
+          border: '1px solid rgba(24,26,25,0.08)',
           flexShrink: 0,
         }}>
           <img src="/tortoise-logo-alpha.png" alt={tr('Towinly logo')} style={{ width: 26, height: 26, objectFit: 'contain' }} />
@@ -147,8 +144,7 @@ function HeroPanel() {
       <div style={{ position: 'relative', zIndex: 2, marginTop: '44px' }}>
         <span style={{
           display: 'inline-block', marginBottom: '14px',
-          background: 'rgba(255,255,255,0.16)', backdropFilter: 'blur(8px)',
-          WebkitBackdropFilter: 'blur(8px)',
+          background: 'rgba(255,255,255,0.16)',
           border: '1px solid rgba(255,255,255,0.35)', borderRadius: '9999px',
           padding: '7px 18px', fontSize: 'var(--text-xs)', fontWeight: 600,
           letterSpacing: '0.4px', color: '#fff',
@@ -206,6 +202,8 @@ function GoogleButton() {
   return (
     <a
       href={`${BACKEND_URL}/oauth2/authorization/google`}
+      onClick={markGoogleStart}
+      onAuxClick={markGoogleStart}
       style={{
         display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px',
         width: '100%', height: '48px',
@@ -248,7 +246,7 @@ export default function Register() {
   const presetRole = searchParams.get('role');
   const [form, setForm] = useState({
     username: '', email: '', password: '',
-    role: PRESET_ROLES.includes(presetRole) ? presetRole : 'ELDER',
+    role: PRESET_ROLES.includes(presetRole) ? presetRole : '',
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -280,13 +278,14 @@ export default function Register() {
     if (!/^[a-z0-9_]{3,20}$/.test(form.username)) errs.username = tr('Username must be 3-20 characters: lowercase letters, numbers, underscores only');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) errs.email = tr('Enter a valid email address');
     if (form.password.length < 8) errs.password = tr('Password must be at least 8 characters');
+    if (!form.role) errs.role = tr('First, who are you joining as?');
     if (Object.keys(errs).length) { setFieldErrors(errs); setLoading(false); return; }
     setFieldErrors({});
     try {
       const { username, email, password, role } = form;
       // No account is created yet — the backend holds the signup until the user
       // opens the email link. So we don't log in here; we send them to check email.
-      await api.post('/auth/register', { username, email, password, role });
+      await registerAccount({ username, email, password, role });
       navigate('/check-email', { replace: true, state: { email } });
     } catch (err) {
       setError(err.response?.data?.message || tr('Registration failed. Please try again.'));
@@ -307,28 +306,28 @@ export default function Register() {
 
       {/* Right panel */}
       <div className="auth-form" style={{ flexDirection: 'column', paddingBottom: 0 }}>
-        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', minHeight: 0, padding: '32px 0' }}>
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', minHeight: 0 }}>
         <div style={{ width: '100%', maxWidth: '420px' }}>
-          <LanguagePicker style={{ marginBottom: '16px' }} />
+          <LanguagePicker style={{ marginBottom: '8px' }} />
 
           {/* Form card — same shell as Login */}
           <div className="auth-card" style={{
             background: 'var(--canvas)',
             borderRadius: '18px',
-            padding: '28px 28px',
+            padding: '24px 28px',
             border: '1px solid var(--border)',
           }}>
             {/* Log in / Create account switcher */}
-            <div style={{ display: 'flex', gap: '6px', background: 'var(--surface-2)', borderRadius: '9999px', padding: '5px', marginBottom: '24px' }}>
-              <button type="button" onClick={() => navigate('/login')} style={{
+            <div role="tablist" style={{ display: 'flex', gap: '6px', background: 'var(--surface-2)', borderRadius: '9999px', padding: '5px', marginBottom: '16px' }}>
+              <button type="button" role="tab" aria-selected="false" onClick={() => navigate('/login')} style={{
                 flex: 1, height: '44px', border: 'none', borderRadius: '9999px',
                 fontSize: 'var(--text-sm)', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
                 background: 'transparent', color: 'var(--ink-3)',
               }}>{tr('Log in')}</button>
-              <button type="button" style={{
+              <button type="button" role="tab" aria-selected="true" style={{
                 flex: 1, height: '44px', border: 'none', borderRadius: '9999px',
                 fontSize: 'var(--text-sm)', fontWeight: 600, cursor: 'default', fontFamily: 'inherit',
-                background: 'var(--seg-active)', color: 'var(--blue-deep)', boxShadow: '0 1px 3px rgba(0,0,0,0.12)',
+                background: 'var(--seg-active)', color: 'var(--blue-deep)',
               }}>{tr('Create account')}</button>
             </div>
 
@@ -341,7 +340,7 @@ export default function Register() {
             {/* Divider */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', margin: '16px 0' }}>
               <div style={{ flex: 1, height: '1px', background: 'var(--border)' }} />
-              <span style={{ fontSize: '14px', color: 'var(--ink-4)', fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif' }}>{tr('or sign up with username')}</span>
+              <span style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-4)', fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif' }}>{tr('or sign up with username')}</span>
               <div style={{ flex: 1, height: '1px', background: 'var(--border)' }} />
             </div>
 
@@ -373,6 +372,7 @@ export default function Register() {
                   );
                 })}
               </div>
+              {fieldErrors.role && <p role="alert" style={{ fontSize: 'var(--text-xs)', color: 'var(--red-error)', margin: '8px 0 0', fontFamily: 'inherit' }}>{fieldErrors.role}</p>}
               {form.role === 'FAMILY' && (
                 <p style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-slate)', margin: '8px 0 0', lineHeight: 1.4, fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif' }}>
                   {tr("You'll link to your parent inside the app after you sign up.")}
@@ -382,7 +382,7 @@ export default function Register() {
 
             {/* Error state */}
             {error && (
-              <div style={{
+              <div role="alert" style={{
                 background: 'var(--red-tint)', border: '1px solid var(--red-line)',
                 borderRadius: '11px', padding: '12px 16px',
                 fontSize: 'var(--text-sm)', color: 'var(--red-error)', marginBottom: '20px',
@@ -405,12 +405,14 @@ export default function Register() {
                 <SmoothInput
                   id="register-username"
                   type="text" autoComplete="username" required
+                  aria-invalid={!!fieldErrors.username}
+                  aria-describedby={fieldErrors.username ? 'register-username-error' : undefined}
                   className="field"
                   value={form.username}
                   onChange={e => { setForm({ ...form, username: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '') }); setFieldErrors(f => ({ ...f, username: '' })); }}
                   style={{ borderColor: fieldErrors.username ? 'var(--red-soft)' : undefined }}
                 />
-                {fieldErrors.username && <p style={{ fontSize: 'var(--text-xs)', color: 'var(--red-error)', marginTop: '4px', fontFamily: 'inherit' }}>{fieldErrors.username}</p>}
+                {fieldErrors.username && <p id="register-username-error" role="alert" style={{ fontSize: 'var(--text-xs)', color: 'var(--red-error)', marginTop: '4px', fontFamily: 'inherit' }}>{fieldErrors.username}</p>}
               </div>
 
               {/* Email */}
@@ -425,12 +427,14 @@ export default function Register() {
                 <SmoothInput
                   id="register-email"
                   type="email" autoComplete="email" required
+                  aria-invalid={!!fieldErrors.email}
+                  aria-describedby={fieldErrors.email ? 'register-email-error' : undefined}
                   className="field"
                   value={form.email}
                   onChange={e => { setForm({ ...form, email: e.target.value }); setFieldErrors(f => ({ ...f, email: '' })); }}
                   style={{ borderColor: fieldErrors.email ? 'var(--red-soft)' : undefined }}
                 />
-                {fieldErrors.email && <p style={{ fontSize: 'var(--text-xs)', color: 'var(--red-error)', marginTop: '4px', fontFamily: 'inherit' }}>{fieldErrors.email}</p>}
+                {fieldErrors.email && <p id="register-email-error" role="alert" style={{ fontSize: 'var(--text-xs)', color: 'var(--red-error)', marginTop: '4px', fontFamily: 'inherit' }}>{fieldErrors.email}</p>}
               </div>
 
               {/* Password */}
@@ -446,6 +450,8 @@ export default function Register() {
                   <SmoothInput
                     id="register-password"
                     type={showPwd ? 'text' : 'password'} autoComplete="new-password" required
+                    aria-invalid={!!fieldErrors.password}
+                    aria-describedby={fieldErrors.password ? 'register-password-error' : undefined}
                     className="field"
                     value={form.password}
                     onChange={e => { setForm({ ...form, password: e.target.value }); setFieldErrors(f => ({ ...f, password: '' })); }}
@@ -456,7 +462,7 @@ export default function Register() {
                     {showPwd ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
                 </div>
-                {fieldErrors.password && <p style={{ fontSize: 'var(--text-xs)', color: 'var(--red-error)', marginTop: '4px', fontFamily: 'inherit' }}>{fieldErrors.password}</p>}
+                {fieldErrors.password && <p id="register-password-error" role="alert" style={{ fontSize: 'var(--text-xs)', color: 'var(--red-error)', marginTop: '4px', fontFamily: 'inherit' }}>{fieldErrors.password}</p>}
                 {form.password && (
                   <div style={{ marginTop: '6px', display: 'flex', gap: '4px', alignItems: 'center' }}>
                     {[1,2,3,4].map(i => (
@@ -487,7 +493,7 @@ export default function Register() {
                   style={{ width: '22px', height: '22px', accentColor: 'var(--blue)', flexShrink: 0 }}
                 />
                 <span style={{
-                  fontSize: '14px', color: 'var(--ink-3)', lineHeight: 1.5,
+                  fontSize: 'var(--text-sm)', color: 'var(--ink-3)', lineHeight: 1.5,
                   fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif',
                 }}>
                   {emphasize(tr('I agree to the *Terms of Service* and the *Privacy Policy*'), (part, i) => (

@@ -5,12 +5,26 @@ import { useAuth } from '../context/useAuth';
 import NavBar from '../components/NavBar';
 import Avatar from '../components/ui/Avatar';
 import TrustBadge from '../components/TrustBadge';
+import TrustShell from '../components/TrustShell';
 import BlurFade from '../components/magic/BlurFade';
 import ConfirmDialog from '../components/ConfirmDialog';
-import api from '../api/axios';
+import {
+  listMyReviews,
+  getMyProfile,
+  savePhoneNumber,
+  findLocation,
+  saveProfileLocation,
+  uploadProfilePhoto,
+  saveElderProfile,
+  saveHelperProfile,
+} from '../api/profile';
+import { listEmergencyContacts, addEmergencyContact, deleteEmergencyContact } from '../api/emergency';
+import { submitIdentityDocument } from '../api/auth';
+import LoadFailed from '../components/LoadFailed';
 import SmoothInput from '../components/SmoothInput';
 import TagInput from '../components/TagInput';
-import { isTooBig, TOO_BIG_MESSAGE } from '../lib/uploads';
+import { isTooBig, tooBigMessage } from '../lib/uploads';
+import { parseServerDate } from '../lib/utils';
 import { dateLocale, tr } from '../i18n';
 
 const MUTED = 'var(--ink-4)';
@@ -20,7 +34,7 @@ const STAR_GOLD = 'var(--star-gold)';
 
 function computeAge(dobStr) {
   if (!dobStr) return null;
-  const dob = new Date(dobStr);
+  const dob = new Date(`${dobStr.slice(0, 10)}T00:00:00`);
   const now = new Date();
   const totalDays = Math.floor((now - dob) / (1000 * 60 * 60 * 24));
   let years = now.getFullYear() - dob.getFullYear();
@@ -64,7 +78,7 @@ function FieldRow({ label, children }) {
 }
 
 export default function ProfileEdit() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const isElder = user?.role === 'ELDER' || user?.role === 'BOTH';
   const navigate = useNavigate();
 
@@ -76,10 +90,11 @@ export default function ProfileEdit() {
   });
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
-  const [confirmSignOut, setConfirmSignOut] = useState(false);
   const [reviews, setReviews] = useState([]);
   const [profileData, setProfileData] = useState(null);
+  const [profileState, setProfileState] = useState('loading');
   const [emContacts, setEmContacts] = useState([]);
+  const [emLoadState, setEmLoadState] = useState('loading');
   const [emShowAdd, setEmShowAdd] = useState(false);
   const [emForm, setEmForm] = useState({ name: '', phone: '', relationship: '', inactivityDays: 5 });
   const [emAdding, setEmAdding] = useState(false);
@@ -89,6 +104,8 @@ export default function ProfileEdit() {
 
   const [editingPhone, setEditingPhone] = useState(false);
   const [newPhone, setNewPhone] = useState('');
+  const [phoneMsg, setPhoneMsg] = useState('');
+  const [savingPhone, setSavingPhone] = useState(false);
   const [idFile, setIdFile] = useState(null);
   const [uploadingId, setUploadingId] = useState(false);
   const [idMsg, setIdMsg] = useState('');
@@ -107,11 +124,12 @@ export default function ProfileEdit() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => {
-    api.get('/reviews/mine').then(r => setReviews(r.data)).catch(() => {});
-    if (isElder) api.get('/emergency/contacts').then(r => setEmContacts(r.data)).catch(() => {});
-    api.get('/profile/me').then(r => {
-      const p = r.data;
+  const loadEmContacts = () => listEmergencyContacts()
+    .then(rows => { setEmContacts(rows); setEmLoadState('ready'); })
+    .catch(() => setEmLoadState('failed'));
+
+  const loadProfile = () => getMyProfile()
+    .then(p => {
       setProfileData(p);
       if (p.city) setLocationQuery(p.city);
       setForm({
@@ -129,7 +147,14 @@ export default function ProfileEdit() {
         instagramUrl: p.instagramUrl || '',
         dateOfBirth: p.dateOfBirth || '',
       });
-    }).catch(() => {});
+      setProfileState('ready');
+    })
+    .catch(() => setProfileState('failed'));
+
+  useEffect(() => {
+    listMyReviews().then(setReviews).catch(() => {});
+    if (isElder) loadEmContacts();
+    loadProfile();
   // Mount-only load; isElder comes from the signed JWT and cannot change
   // without a login round-trip that remounts the page.
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -141,14 +166,17 @@ export default function ProfileEdit() {
     className: 'field',
   });
   async function savePhone() {
+    const phone = newPhone.trim();
+    if (!phone) { setPhoneMsg(tr('Please check the phone number.')); return; }
+    setSavingPhone(true); setPhoneMsg('');
     try {
-      const digits = newPhone.replace(/\s|-/g, '');
-      const normalized = digits.startsWith('+') ? digits : '+1' + digits;
-      await api.put('/profile/phone', { phone: normalized });
-      const r = await api.get('/profile/me');
-      setProfileData(r.data);
+      await savePhoneNumber({ phone });
+      setProfileData(p => ({ ...p, phone, phoneVerified: false }));
       setEditingPhone(false);
-    } catch (err) { console.error('Could not update number.', err); }
+      getMyProfile().then(setProfileData).catch(() => {});
+    } catch (err) {
+      setPhoneMsg(err?.response?.data?.message || tr('Could not save the phone number. Please try again.'));
+    } finally { setSavingPhone(false); }
   }
 
   // Turn a typed town/postcode into coordinates (backend Nominatim) and save them,
@@ -158,8 +186,8 @@ export default function ProfileEdit() {
     if (!q) return;
     setSavingLocation(true); setLocationMsg(''); setLocationSaved(false);
     try {
-      const { data } = await api.get(`/geocode/search?q=${encodeURIComponent(q)}`);
-      await api.put('/profile/location', { locationLat: data.lat, locationLng: data.lng, city: data.city });
+      const data = await findLocation(q);
+      await saveProfileLocation(data);
       const resolved = data.city || q;
       setProfileData(p => ({ ...(p || {}), city: resolved }));
       setLocationQuery(resolved);
@@ -178,7 +206,7 @@ export default function ProfileEdit() {
     if (!idFile) return;
     setUploadingId(true);
     const fd = new FormData(); fd.append('file', idFile);
-    try { await api.post('/auth/verify-id', fd, { headers: { 'Content-Type': 'multipart/form-data' } }); setIdMsg(tr('ID uploaded. Verification pending review.')); }
+    try { await submitIdentityDocument(fd); setIdMsg(tr('ID uploaded. Verification pending review.')); setIdFile(null); setProfileData(p => ({ ...p, verificationStatus: 'PENDING' })); }
     catch (err) { setIdMsg(err?.response?.data?.message || tr('Upload failed.')); }
     finally { setUploadingId(false); }
   }
@@ -186,7 +214,7 @@ export default function ProfileEdit() {
   function handleIdSelect(e) {
     const file = e.target.files[0];
     if (!file) return;
-    if (isTooBig(file)) { setIdFile(null); setIdMsg(TOO_BIG_MESSAGE); return; }
+    if (isTooBig(file)) { setIdFile(null); setIdMsg(tooBigMessage()); return; }
     setIdMsg('');
     setIdFile(file);
   }
@@ -195,7 +223,7 @@ export default function ProfileEdit() {
     const file = e.target.files[0];
     if (!file) return;
     // Stop it here rather than let the server answer 500 with nothing readable.
-    if (isTooBig(file)) { setPhotoFile(null); setPhotoMsg(TOO_BIG_MESSAGE); return; }
+    if (isTooBig(file)) { setPhotoFile(null); setPhotoMsg(tooBigMessage()); return; }
     if (localPhotoPreview) URL.revokeObjectURL(localPhotoPreview);
     setLocalPhotoPreview(URL.createObjectURL(file));
     setPhotoFile(file);
@@ -207,8 +235,8 @@ export default function ProfileEdit() {
     setUploadingPhoto(true);
     const data = new FormData(); data.append('file', photoFile);
     try {
-      const r = await api.put('/profile/photo', data, { headers: { 'Content-Type': 'multipart/form-data' } });
-      setProfileData(p => ({ ...p, photoUrl: r.data.photoUrl }));
+      const r = await uploadProfilePhoto(data);
+      setProfileData(p => ({ ...p, photoUrl: r.photoUrl }));
       // Keep localPhotoPreview showing — it's the same bytes as the S3 file,
       // so the avatar stays instant without waiting for the S3 round-trip.
       setPhotoMsg(tr('Photo updated.')); setPhotoFile(null);
@@ -225,8 +253,8 @@ export default function ProfileEdit() {
     e.preventDefault();
     setEmAdding(true); setEmMsg('');
     try {
-      const res = await api.post('/emergency/contacts', { ...emForm, inactivityDays: Number(emForm.inactivityDays) });
-      setEmContacts(prev => [...prev, res.data]);
+      const res = await addEmergencyContact({ ...emForm, inactivityDays: Number(emForm.inactivityDays) });
+      setEmContacts(prev => [...prev, res]);
       setEmForm({ name: '', phone: '', relationship: '', inactivityDays: 5 });
       setEmShowAdd(false);
       setEmMsg(tr('Contact added.'));
@@ -236,9 +264,9 @@ export default function ProfileEdit() {
   }
 
   async function removeEmContact(id) {
-    setEmRemoving(true);
+    setEmRemoving(true); setEmMsg('');
     try {
-      await api.delete(`/emergency/contacts/${id}`);
+      await deleteEmergencyContact(id);
       setEmContacts(prev => prev.filter(c => c.id !== id));
       setEmPendingRemove(null);
     } catch {
@@ -253,7 +281,7 @@ export default function ProfileEdit() {
       : Number(form.age);
     try {
       if (isElder) {
-        await api.put('/profile/elder', {
+        await saveElderProfile({
           name: form.name, age: computedAge, bio: form.bio,
           interests: form.interests, languages: form.languages, lookingFor: form.lookingFor,
           facebookUrl: form.facebookUrl || null,
@@ -263,7 +291,7 @@ export default function ProfileEdit() {
           dateOfBirth: form.dateOfBirth || null,
         });
       } else {
-        await api.put('/profile/helper', {
+        await saveHelperProfile({
           name: form.name, age: computedAge, bio: form.bio,
           skillsOffered: form.skillsOffered, languages: form.languages,
           hobbies: form.hobbies,
@@ -278,6 +306,8 @@ export default function ProfileEdit() {
     } catch (err) { setMsg(err?.response?.data?.message || tr('Failed to save. Try again.')); }
     finally { setSaving(false); }
   }
+
+  const idRejected = profileData?.verificationStatus === 'REJECTED';
 
   // One badge, no points: phone and ID together earn ONE point (the
   // "Verify yourself" group in TrustScoreService), so a per-item number lied.
@@ -304,6 +334,19 @@ export default function ProfileEdit() {
     </h2>
   );
 
+  if (profileState !== 'ready') {
+    return (
+      <div style={{ minHeight: '100svh', background: 'var(--surface-pearl)' }}>
+        <NavBar />
+        <main style={{ maxWidth: '1000px', margin: '0 auto', padding: '32px 24px 80px' }}>
+          {profileState === 'failed'
+            ? <LoadFailed onRetry={() => { setProfileState('loading'); loadProfile(); }} />
+            : <p style={{ color: 'var(--ink-slate)' }}>{tr('Loading…')}</p>}
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div style={{ minHeight: '100svh', background: 'var(--surface-pearl)' }}>
       <NavBar />
@@ -320,7 +363,7 @@ export default function ProfileEdit() {
                   {form.name || tr('Your Name')}
                 </h1>
                 <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', margin: '6px 0 0' }}>
-                  {[isElder ? tr('Elder') : tr('Helper'), profileData?.username && `@${profileData.username}`].filter(Boolean).join(' · ')}
+                  {[user?.role === 'FAMILY' ? tr('Family') : isElder ? tr('Elder') : tr('Helper'), profileData?.username && `@${profileData.username}`].filter(Boolean).join(' · ')}
                 </p>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '12px' }}>
                   <input type="file" accept="image/*" id="photo-upload" onChange={handlePhotoSelect}
@@ -335,14 +378,14 @@ export default function ProfileEdit() {
                       {uploadingPhoto ? tr('Uploading…') : tr('Upload')}
                     </button>
                   )}
-                  {photoMsg && <p style={{ fontSize: '14px', color: 'var(--blue-deep)', margin: 0 }}>{photoMsg}</p>}
+                  {photoMsg && <p style={{ fontSize: 'var(--text-sm)', color: 'var(--blue-deep)', margin: 0 }}>{photoMsg}</p>}
                 </div>
               </div>
               {profileData && (profileData.trustScore != null || profileData.trustTier) && (
                 <div className="pe-idtrust" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                   <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink)', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                    <span aria-hidden className="star-lit">★</span>
-                    {profileData.trustScore ?? 0}{' '}{tr('points')}
+                    <TrustShell size={16} color="var(--trust-gold)" aria-hidden="true" />
+                    {profileData.trustScore ?? 0}{' '}{profileData.trustScore === 1 ? tr('point') : tr('points')}
                   </span>
                   <TrustBadge tier={profileData.trustTier} />
                 </div>
@@ -364,47 +407,22 @@ export default function ProfileEdit() {
                     {id => <SmoothInput id={id} {...f('name')} placeholder={tr('Your name')} required style={{ width: '100%', boxSizing: 'border-box' }} />}
                   </FieldRow>
                   <Divider />
-                  <FieldRow label={tr('Age')}>
-                    {form.dateOfBirth ? (() => {
-                      const age = computeAge(form.dateOfBirth);
-                      return age ? (
-                        <div style={{
-                          padding: '10px 14px', borderRadius: '12px',
-                          background: 'var(--surface)', border: '1.5px solid var(--border)',
-                          fontSize: 'var(--text-sm)', color: 'var(--ink)', lineHeight: 1.6,
-                        }}>
-                          <span style={{ fontWeight: 600, fontSize: '20px', color: 'var(--ink)' }}>
-                            {age.years}
-                          </span>
-                          <span style={{ color: 'var(--ink-3)' }}>{' '}{tr('years old')}</span>
-                          <br />
-                          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-4)' }}>
-                            {tr('{total} days · {months} mo {days} d', { total: age.totalDays.toLocaleString(dateLocale()), months: age.months, days: age.days })}
-                          </span>
-                        </div>
-                      ) : null;
-                    })() : (id => (
-                      <SmoothInput id={id} {...f('age')} type="number"
-                        placeholder={tr('Your age')}
-                        min={1} max={150}
-                        style={{ width: '100%', boxSizing: 'border-box' }} />
-                    ))}
-                  </FieldRow>
-                  <Divider />
+                  {!form.dateOfBirth && (
+                    <>
+                      <FieldRow label={tr('Age')}>
+                        {id => (
+                          <SmoothInput id={id} {...f('age')} type="number"
+                            placeholder={tr('Your age')}
+                            min={1} max={150}
+                            style={{ width: '100%', boxSizing: 'border-box' }} />
+                        )}
+                      </FieldRow>
+                      <Divider />
+                    </>
+                  )}
                   <FieldRow label={tr('Bio')}>
                     {id => <textarea id={id} {...f('bio')} rows={3}
-                      style={{
-                        width: '100%',
-                        border: '1.5px solid var(--border)',
-                        borderRadius: '12px',
-                        padding: '12px 16px',
-                        fontSize: '16px',
-                        color: 'var(--ink)',
-                        background: 'var(--canvas)',
-                        outline: 'none',
-                        resize: 'vertical',
-                        boxSizing: 'border-box',
-                      }}
+                      style={{ resize: 'vertical' }}
                       placeholder={tr('Tell us a bit about yourself...')} />}
                   </FieldRow>
                   <Divider />
@@ -440,6 +458,7 @@ export default function ProfileEdit() {
                           <select id={id} {...f('lookingFor')} className="field" style={{ width: '100%', boxSizing: 'border-box' }}>
                             <option value="FRIENDSHIP">{tr('Friendship')}</option>
                             <option value="HELP">{tr('Help')}</option>
+                            <option value="BOTH">{tr('Both')}</option>
                           </select>
                         )}
                       </FieldRow>
@@ -518,7 +537,7 @@ export default function ProfileEdit() {
                             wrapperStyle={{ flex: 1 }}
                           />
                           <button type="button" onClick={saveLocation} disabled={savingLocation || locationSaved} className="ghost-btn"
-                            style={{ fontSize: '14px', whiteSpace: 'nowrap', color: locationSaved ? 'var(--green-deep)' : undefined, borderColor: locationSaved ? 'var(--green-deep)' : undefined }}>
+                            style={{ fontSize: 'var(--text-sm)', whiteSpace: 'nowrap', color: locationSaved ? 'var(--green-deep)' : undefined, borderColor: locationSaved ? 'var(--green-deep)' : undefined }}>
                             {savingLocation ? tr('Saving…') : locationSaved ? tr('Saved ✓') : tr('Save')}
                           </button>
                         </div>
@@ -532,16 +551,22 @@ export default function ProfileEdit() {
                   </FieldRow>
 
                   {msg && (
-                    <p style={{ fontSize: 'var(--text-sm)', color: msg === tr('Profile saved.') ? 'var(--blue)' : 'var(--ink-slate)', fontWeight: 500, marginTop: '8px' }}>
+                    <p role="alert" style={{ fontSize: 'var(--text-sm)', color: msg === tr('Profile saved.') ? 'var(--blue-deep)' : 'var(--red-error)', fontWeight: 500, marginTop: '8px' }}>
                       {msg}
                     </p>
                   )}
 
+                  <div className="pe-savebar" style={{
+                    position: 'sticky', bottom: 0, zIndex: 1,
+                    marginTop: '20px',
+                    padding: '12px 0 16px',
+                    background: 'var(--canvas)',
+                    borderTop: '1px solid var(--hairline)',
+                  }}>
                   <button
                     type="submit"
                     disabled={saving}
                     style={{
-                      marginTop: '20px',
                       width: '100%',
                       background: 'var(--action-fill)',
                       color: 'var(--action-ink)',
@@ -556,6 +581,7 @@ export default function ProfileEdit() {
                   >
                     {saving ? tr('Saving…') : tr('Save Profile')}
                   </button>
+                  </div>
                 </form>
               </div>
             </BlurFade>
@@ -574,7 +600,7 @@ export default function ProfileEdit() {
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <div style={{ minWidth: 0 }}>
                       <p style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink)' }}>{tr('Phone number')}</p>
-                      <p style={{ fontSize: '14px', color: 'var(--ink-3)', margin: '2px 0 0' }}>{profileData?.phone || tr('No number on file')}</p>
+                      <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-3)', margin: '2px 0 0' }}>{profileData?.phone || tr('No number on file')}</p>
                     </div>
                     {profileData?.phoneVerified
                       ? verBadge(true)
@@ -583,15 +609,18 @@ export default function ProfileEdit() {
                   </div>
 
                   {!editingPhone ? (
-                    <button onClick={() => { setEditingPhone(true); setNewPhone(profileData?.phone || ''); }}
+                    <button onClick={() => { setEditingPhone(true); setPhoneMsg(''); setNewPhone(profileData?.phone || ''); }}
                       className="ghost-btn" style={{ alignSelf: 'flex-start', fontSize: 'var(--text-xs)', padding: '5px 14px' }}>
                       {tr('Change number')}
                     </button>
                   ) : (
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                      <SmoothInput value={newPhone} onChange={e => setNewPhone(e.target.value)} placeholder="416 555 0123" className="field" wrapperStyle={{ flex: 1 }} />
-                      <button onClick={savePhone} className="primary-btn" style={{ fontSize: '14px' }}>{tr('Save')}</button>
-                      <button onClick={() => setEditingPhone(false)} className="ghost-btn" style={{ fontSize: '14px' }}>{tr('Cancel')}</button>
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                      <SmoothInput value={newPhone} onChange={e => { setNewPhone(e.target.value); setPhoneMsg(''); }} type="tel" autoComplete="tel"
+                        aria-label={tr('Phone number')} aria-invalid={!!phoneMsg} aria-describedby={phoneMsg ? 'profile-phone-error' : undefined}
+                        placeholder="+1 416 555 0123" className="field" wrapperStyle={{ flex: '1 1 160px', width: 'auto' }} />
+                      <button onClick={savePhone} disabled={savingPhone} className="primary-btn" style={{ fontSize: 'var(--text-sm)' }}>{savingPhone ? tr('Saving…') : tr('Save')}</button>
+                      <button onClick={() => setEditingPhone(false)} className="ghost-btn" style={{ fontSize: 'var(--text-sm)' }}>{tr('Cancel')}</button>
+                      {phoneMsg && <p id="profile-phone-error" role="alert" style={{ flexBasis: '100%', fontSize: 'var(--text-sm)', color: 'var(--red-error)', margin: 0 }}>{phoneMsg}</p>}
                     </div>
                   )}
 
@@ -602,27 +631,32 @@ export default function ProfileEdit() {
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <div style={{ minWidth: 0 }}>
                       <p style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink)' }}>{tr('ID document')}</p>
-                      <p style={{ fontSize: '14px', color: 'var(--ink-3)', margin: '2px 0 0' }}>{tr("Driver's licence or passport")}</p>
+                      <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-3)', margin: '2px 0 0' }}>{tr("Driver's licence or passport")}</p>
                     </div>
                     {profileData?.verificationStatus === 'VERIFIED'
                       ? verBadge(true)
                       : profileData?.verificationStatus === 'PENDING'
                       ? <span style={{ fontSize: 'var(--text-sm)', color: 'var(--blue-deep)', fontWeight: 600, whiteSpace: 'nowrap' }}>{tr('Under review')}</span>
-                      : <span style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-4)', fontWeight: 600, whiteSpace: 'nowrap' }}>{tr('Not submitted')}</span>
+                      : <span style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-4)', fontWeight: 600, whiteSpace: 'nowrap' }}>{idRejected ? tr('Not accepted') : tr('Not submitted')}</span>
                     }
                   </div>
-                  {(profileData?.verificationStatus === 'NONE' || !profileData?.verificationStatus) && (
+                  {idRejected && (
+                    <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', margin: 0, lineHeight: 1.5 }}>
+                      {tr('We could not confirm your last document. Please upload a clear photo of the whole ID.')}
+                    </p>
+                  )}
+                  {(idRejected || profileData?.verificationStatus === 'NONE' || !profileData?.verificationStatus) && (
                     <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-                      <input type="file" accept="image/*,.pdf" onChange={handleIdSelect}
-                        style={{ fontSize: '14px', color: 'var(--ink-3)', flex: 1 }} />
+                      <input type="file" accept="image/*,.pdf" aria-label={tr('ID document')} onChange={handleIdSelect}
+                        style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-3)', flex: 1, minWidth: 0 }} />
                       {idFile && (
-                        <button onClick={uploadId} disabled={uploadingId} className="primary-btn" style={{ fontSize: '14px' }}>
+                        <button onClick={uploadId} disabled={uploadingId} className="primary-btn" style={{ fontSize: 'var(--text-sm)' }}>
                           {uploadingId ? tr('Uploading…') : tr('Upload')}
                         </button>
                       )}
                     </div>
                   )}
-                  {idMsg && <p style={{ fontSize: '14px', color: idMsg === tr('ID uploaded. Verification pending review.') ? 'var(--blue-deep)' : MUTED, fontWeight: 500 }}>{idMsg}</p>}
+                  {idMsg && <p style={{ fontSize: 'var(--text-sm)', color: idMsg === tr('ID uploaded. Verification pending review.') ? 'var(--blue-deep)' : MUTED, fontWeight: 500 }}>{idMsg}</p>}
                 </div>
               </div>
             </BlurFade>
@@ -633,15 +667,21 @@ export default function ProfileEdit() {
                 <div className="pe-card" style={card}>
                   <h2 style={{ fontSize: 'var(--text-lg)', margin: '0 0 6px' }}>
                     {tr('Emergency Contacts')}
-                    <span style={{ fontSize: '16px', color: 'var(--ink-4)', marginLeft: '8px' }}>
-                      ({emContacts.length}/3)
-                    </span>
+                    {emLoadState === 'ready' && (
+                      <span style={{ fontSize: '16px', color: 'var(--ink-4)', marginLeft: '8px' }}>
+                        ({emContacts.length}/3)
+                      </span>
+                    )}
                   </h2>
                   <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-3)', marginBottom: '16px', lineHeight: 1.5 }}>
                     {tr("People we'll alert if you don't check in for several days, or when you press SOS.")}
                   </p>
 
-                  {emContacts.length === 0 ? (
+                  {emLoadState === 'loading' ? (
+                    <p style={{ color: 'var(--ink-slate)' }}>{tr('Loading…')}</p>
+                  ) : emLoadState === 'failed' ? (
+                    <LoadFailed onRetry={loadEmContacts} style={{ border: 'none', padding: 0, margin: 0 }} />
+                  ) : emContacts.length === 0 ? (
                     <div style={{ border: '1.5px solid var(--border)', borderRadius: '14px', padding: '20px', textAlign: 'center' }}>
                       <p style={{ fontSize: 'var(--text-sm)', color: MUTED, margin: 0 }}>
                         {tr('No emergency contacts yet. Add up to 3 people who care about you.')}
@@ -653,14 +693,14 @@ export default function ProfileEdit() {
                         <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', border: '1px solid var(--border)', borderRadius: '12px', padding: '12px 14px' }}>
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <p style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink)', margin: 0 }}>{c.name}</p>
-                            <p style={{ fontSize: '14px', color: 'var(--ink-3)', margin: '1px 0 0' }}>
+                            <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-3)', margin: '1px 0 0' }}>
                               {c.relationship ? `${c.relationship} · ` : ''}{c.phone}
                             </p>
                           </div>
                           <button type="button" onClick={() => setEmPendingRemove(c)} className="danger-text" style={{
                             flexShrink: 0, background: 'transparent',
                             border: '1.5px solid var(--border)', borderRadius: '9999px',
-                            padding: '6px 14px', fontSize: '14px', fontWeight: 600,
+                            padding: '6px 14px', fontSize: 'var(--text-sm)', fontWeight: 600,
                             minHeight: '44px',
                             fontFamily: 'inherit', cursor: 'pointer',
                           }}>
@@ -672,32 +712,32 @@ export default function ProfileEdit() {
                   )}
 
                   {emMsg && (
-                    <p className={emMsg === tr('Contact added.') ? undefined : 'danger-text'} style={{ fontSize: '14px', fontWeight: 500, marginTop: '12px', color: emMsg === tr('Contact added.') ? 'var(--blue-teal)' : undefined }}>
+                    <p role="alert" className={emMsg === tr('Contact added.') ? undefined : 'danger-text'} style={{ fontSize: 'var(--text-sm)', fontWeight: 500, marginTop: '12px', color: emMsg === tr('Contact added.') ? 'var(--blue-deep)' : undefined }}>
                       {emMsg}
                     </p>
                   )}
 
                   {/* Add form — appears inline, no page change */}
-                  {emContacts.length < 3 && (
+                  {emLoadState === 'ready' && emContacts.length < 3 && (
                     emShowAdd ? (
                       <form onSubmit={addEmContact} style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '16px', borderTop: '1px solid var(--hairline)', paddingTop: '16px' }}>
                         <div className="two-col-grid" style={{ gap: '12px' }}>
                           <div>
-                            <label htmlFor="profile-ec-name" style={{ display: 'block', fontSize: '14px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>{tr('Name')}</label>
+                            <label htmlFor="profile-ec-name" style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>{tr('Name')}</label>
                             <SmoothInput id="profile-ec-name" {...emF('name')} className="field" placeholder={tr('Contact name')} required />
                           </div>
                           <div>
-                            <label htmlFor="profile-ec-phone" style={{ display: 'block', fontSize: '14px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>{tr('Phone')}</label>
-                            <SmoothInput id="profile-ec-phone" {...emF('phone')} className="field" placeholder="+1 555 000 0000" required />
+                            <label htmlFor="profile-ec-phone" style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>{tr('Phone')}</label>
+                            <SmoothInput id="profile-ec-phone" type="tel" {...emF('phone')} className="field" placeholder="+1 555 000 0000" required />
                           </div>
                         </div>
                         <div className="two-col-grid" style={{ gap: '12px' }}>
                           <div>
-                            <label htmlFor="profile-ec-relationship" style={{ display: 'block', fontSize: '14px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>{tr('Relationship')}</label>
+                            <label htmlFor="profile-ec-relationship" style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>{tr('Relationship')}</label>
                             <SmoothInput id="profile-ec-relationship" {...emF('relationship')} className="field" placeholder={tr('Daughter, Doctor…')} />
                           </div>
                           <div>
-                            <label htmlFor="profile-ec-inactivity-days" style={{ display: 'block', fontSize: '14px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>{tr('Alert after (days)')}</label>
+                            <label htmlFor="profile-ec-inactivity-days" style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>{tr('Alert after (days)')}</label>
                             <SmoothInput id="profile-ec-inactivity-days" {...emF('inactivityDays')} type="number" min={1} max={30} className="field" />
                           </div>
                         </div>
@@ -775,12 +815,12 @@ export default function ProfileEdit() {
                       {r.tags?.length > 0 && (
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
                           {r.tags.map(t => (
-                            <span key={t} style={{ fontSize: 'var(--text-xs)', fontWeight: 600, background: 'var(--surface-2)', color: 'var(--ink-slate)', padding: '4px 11px', borderRadius: '9999px' }}>{t}</span>
+                            <span key={t} style={{ fontSize: 'var(--text-xs)', fontWeight: 600, background: 'var(--surface-2)', color: 'var(--ink-slate)', padding: '4px 11px', borderRadius: '9999px' }}>{tr(t)}</span>
                           ))}
                         </div>
                       )}
                       {r.comment && <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-3)', lineHeight: 1.6 }}>{r.comment}</p>}
-                      <p style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-4)' }}>{new Date(r.createdAt).toLocaleDateString(dateLocale())}</p>
+                      <p style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-4)' }}>{parseServerDate(r.createdAt)?.toLocaleDateString(dateLocale())}</p>
                     </div>
                   ))}
                 </div>
@@ -835,17 +875,6 @@ export default function ProfileEdit() {
                     {profileData.hasPassword ? tr('Change Password') : tr('Set a Password')}
                   </button>
                 )}
-
-                <div style={{ display: 'flex', gap: '10px' }}>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmSignOut(true)}
-                    className="ghost-btn"
-                    style={{ flex: 1, fontSize: 'var(--text-sm)' }}
-                  >
-                    {tr('Sign Out')}
-                  </button>
-                </div>
               </div>
             </BlurFade>
 
@@ -853,15 +882,6 @@ export default function ProfileEdit() {
         </div>
       </div>
 
-      <ConfirmDialog
-        open={confirmSignOut}
-        title={tr('Sign out of Towinly?')}
-        message={tr('You can sign back in any time with your username and password.')}
-        confirmLabel={tr('Sign Out')}
-        cancelLabel={tr('Stay Signed In')}
-        onConfirm={() => { setConfirmSignOut(false); logout(); navigate('/login'); }}
-        onCancel={() => setConfirmSignOut(false)}
-      />
 
       <ConfirmDialog
         open={!!emPendingRemove}

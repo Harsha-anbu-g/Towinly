@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import api from '../api/axios';
+import { previewAccountDeletion, deleteAdminUser } from '../api/admin';
 import ConfirmDialog from './ConfirmDialog';
 import { tr } from '../i18n';
 
@@ -30,7 +30,7 @@ export default function DeleteUserButton({ userId, style, onDeleted }) {
     setBusy(true);
     setMessage(tr('Checking what this account holds…'));
     try {
-      const { data } = await api.get(`/admin/users/${userId}/delete-preview`);
+      const data = await previewAccountDeletion(userId);
       setMessage([data?.summary, data?.keyholderNote].filter(Boolean).join(' '));
     } catch {
       setMessage(tr('Could not check what this account holds, so this may delete stories, letters or a Sealed box without saying so.'));
@@ -42,7 +42,7 @@ export default function DeleteUserButton({ userId, style, onDeleted }) {
   async function confirm() {
     setBusy(true);
     try {
-      await api.delete(`/admin/users/${userId}`);
+      await deleteAdminUser(userId);
       setOpen(false);
       onDeleted?.();
     } catch {

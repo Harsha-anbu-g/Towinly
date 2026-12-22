@@ -61,8 +61,18 @@ export default defineConfig([
     files: ['src/**/*.jsx'],
     ignores: ['**/*.test.jsx'],
     rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [{
+          group: ['axios', '**/api/axios', '**/api/axios.js'],
+          message: 'Call a named action from src/api so every screen shares its request logic.',
+        }],
+      }],
       'no-restricted-syntax': [
         'error',
+        {
+          selector: "CallExpression[callee.name='fetch']",
+          message: 'Move the request into a named function in src/api.',
+        },
         {
           selector: `Literal[value=/${HEX_GUARD}/i]`,
           message: 'Raw hex color breaks night mode — use a var(--token) from src/index.css (or add an audited exception to ALLOWED_HEX + scripts/check-tokens.mjs).',

@@ -212,14 +212,14 @@ describe('MyFamily — Controls', () => {
     expect(screen.getByText('Priya')).toBeInTheDocument()
     // An ended friendship is not something you can share.
     expect(screen.queryByText('Gone')).not.toBeInTheDocument()
-    expect(screen.getAllByRole('switch', { name: /let my family see this friendship/i })).toHaveLength(2)
+    expect(screen.getAllByRole('switch', { name: /^(harsha|priya)/i })).toHaveLength(2)
   })
 
   it('flips a friendship to watched through the visibility endpoint', async () => {
     const user = userEvent.setup()
     renderPage()
     await openControls(user)
-    const switches = screen.getAllByRole('switch', { name: /let my family see this friendship/i })
+    const switches = screen.getAllByRole('switch', { name: /^(harsha|priya)/i })
     await user.click(switches[0])
     await waitFor(() => {
       expect(api.post).toHaveBeenCalledWith('/connections/c1/family-visibility', { shared: true })

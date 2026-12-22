@@ -12,6 +12,6 @@ import api from './axios';
  */
 export async function askAssistant({ message, history = [] } = {}) {
   if (!message || !String(message).trim()) throw new Error('askAssistant needs a message');
-  const res = await api.post('/assistant/chat', { message, history });
+  const res = await api.post('/assistant/chat', { message, history }, { timeout: 30000 });
   return res?.data;
 }

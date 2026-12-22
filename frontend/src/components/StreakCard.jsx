@@ -3,16 +3,14 @@ const SFT = `-apple-system, 'SF Pro Text', system-ui, sans-serif`;
 // Kept days are trust green since 2026-11-15 (owner pick: match the app).
 const SKY = 'var(--trust-gold)';
 
-// Build the Monday–Sunday week containing today, marking which days fall inside
-// the current consecutive streak. Derived from currentStreak + lastCheckinDate
-// since the backend keeps no per-day history.
+// The last seven days, ending today, marking which fall inside the current
+// run. Derived from currentStreak + lastCheckinDate since the backend keeps no
+// per-day history. A rolling window keeps a 7-day run looking like seven days
+// whatever weekday it is.
 function buildWeek(streak) {
   const labels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  const mondayOffset = (today.getDay() + 6) % 7; // days since Monday
-  const monday = new Date(today);
-  monday.setDate(today.getDate() - mondayOffset);
 
   const current = streak?.currentStreak ?? 0;
   const last = streak?.lastCheckinDate ? new Date(`${streak.lastCheckinDate}T00:00:00`) : null;
@@ -22,13 +20,12 @@ function buildWeek(streak) {
     runStart.setDate(last.getDate() - (current - 1));
   }
 
-  return labels.map((label, i) => {
-    const d = new Date(monday);
-    d.setDate(monday.getDate() + i);
-    const isFuture = d > today;
-    const isToday = d.getTime() === today.getTime();
-    const done = !!(runStart && last && d >= runStart && d <= last && !isFuture);
-    return { label, done, today: isToday && !done, future: isFuture };
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(today);
+    d.setDate(today.getDate() - (6 - i));
+    const isToday = i === 6;
+    const done = !!(runStart && last && d >= runStart && d <= last);
+    return { label: labels[(d.getDay() + 6) % 7], done, today: isToday && !done };
   });
 }
 
@@ -68,11 +65,11 @@ export default function StreakCard({ streak, loading, justCheckedIn }) {
             fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--ink-3)',
             fontFamily: SFT, marginBottom: '16px',
           }}>
-            {tr('days in a row')}
+            {streak?.currentStreak === 1 ? tr('day in a row') : tr('days in a row')}
           </p>
 
           {/* Week tracker */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 'clamp(4px, 1.5vw, 8px)' }}>
             {week.map((d, i) => (
               <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', flex: 1 }}>
                 <span style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--ink-4)', fontFamily: SFT }}>{d.label}</span>
@@ -81,7 +78,6 @@ export default function StreakCard({ streak, loading, justCheckedIn }) {
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                   background: d.done ? SKY : 'var(--canvas)',
                   border: d.done ? 'none' : d.today ? `2px solid ${SKY}` : '1px solid var(--line-idle)',
-                  opacity: d.future ? 0.6 : 1,
                 }}>
                   {d.done && (
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">

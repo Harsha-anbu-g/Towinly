@@ -1,12 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import NavBar from '../components/NavBar';
+import LoadFailed from '../components/LoadFailed';
 import Avatar from '../components/ui/Avatar';
 import TrustBadge from '../components/TrustBadge';
-import api from '../api/axios';
-import { listMyConnections, sendConnectionRequest, findLiveConnectionWith } from '../api/connections';
+import TrustShell from '../components/TrustShell';
+import { getUserProfile } from '../api/messages';
+import { listUserReviews } from '../api/profile';
+import { listMyConnections, sendConnectionRequest, findLiveConnectionWith, respondToConnection } from '../api/connections';
 import { useAuth } from '../context/useAuth';
 import { FROM_PAGE } from '../components/passOnLocks';
+import { parseServerDate } from '../lib/utils';
 import { tr } from '../i18n';
 
 const CARD = {
@@ -114,24 +118,29 @@ function PassOnLink({ id, name }) {
 function ProfileAction({ id, profileRole }) {
   const { user } = useAuth() || {};
   const [connection, setConnection] = useState(undefined); // undefined = still loading
+  const [failed, setFailed] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const canAct = !!user && user.userId !== id && user.role !== 'FAMILY' && profileRole !== 'FAMILY';
 
-  useEffect(() => {
+  const load = useCallback(() => {
     if (!canAct) return;
     listMyConnections()
-      .then((list) => setConnection(findLiveConnectionWith(list, id)))
-      .catch(() => setConnection(null));
+      .then((list) => { setConnection(findLiveConnectionWith(list, id)); setFailed(false); })
+      .catch(() => setFailed(true));
   }, [canAct, id]);
 
-  if (!canAct || connection === undefined) return null;
+  useEffect(() => { load(); }, [load]);
+
+  if (!canAct) return null;
+  if (failed) return <LoadFailed onRetry={load} style={{ marginTop: '20px' }} />;
+  if (connection === undefined) return null;
 
   const ask = async () => {
     setSending(true);
     setError('');
     try {
-      setConnection(await sendConnectionRequest(id));
+      setConnection({ ...(await sendConnectionRequest(id)), initiatedByMe: true });
     } catch (err) {
       setError(err?.response?.data?.message || tr('Could not send the request. Please try again.'));
     } finally {
@@ -140,7 +149,7 @@ function ProfileAction({ id, profileRole }) {
   };
 
   const box = { marginTop: '20px', display: 'flex', flexDirection: 'column', gap: '8px' };
-  if (connection?.status === 'ACTIVE') {
+  if (['ACTIVE', 'PAUSED'].includes(connection?.status)) {
     return (
       <div style={box}>
         <Link to={`/messages/${connection.id}`} className="btn-confirm" style={{
@@ -148,6 +157,31 @@ function ProfileAction({ id, profileRole }) {
         }}>
           {tr('Message')}
         </Link>
+      </div>
+    );
+  }
+  const accept = async () => {
+    setSending(true);
+    setError('');
+    try {
+      await respondToConnection(connection.id, true);
+      setConnection({ ...connection, status: 'ACTIVE' });
+    } catch (err) {
+      setError(err?.response?.data?.message || tr('Could not respond to request.'));
+    } finally {
+      setSending(false);
+    }
+  };
+
+  if (connection?.status === 'PENDING' && connection.initiatedByMe === false) {
+    return (
+      <div style={box}>
+        <button type="button" className="btn-confirm" onClick={accept} disabled={sending} style={{ minHeight: '44px' }}>
+          {tr('Accept')}
+        </button>
+        {error && (
+          <p role="alert" style={{ fontSize: 'var(--text-sm)', color: 'var(--red-error)', margin: 0 }}>{error}</p>
+        )}
       </div>
     );
   }
@@ -171,7 +205,7 @@ function ProfileAction({ id, profileRole }) {
 }
 
 function timeAgo(isoString) {
-  const secs = Math.floor((Date.now() - new Date(isoString)) / 1000);
+  const secs = Math.floor((Date.now() - parseServerDate(isoString)) / 1000);
   if (secs < 60)   return tr('just now');
   if (secs < 3600) return tr('{n}m ago', { n: Math.floor(secs / 60) });
   if (secs < 86400) return tr('{n}h ago', { n: Math.floor(secs / 3600) });
@@ -207,18 +241,20 @@ export default function UserProfile() {
   const [loading, setLoading]   = useState(true);
   const [error, setError]       = useState('');
 
-  useEffect(() => {
+  const load = useCallback(() => {
     Promise.all([
-      api.get(`/profile/${id}`),
-      api.get(`/reviews/user/${id}`),
+      getUserProfile(id),
+      listUserReviews(id),
     ])
-      .then(([p, r]) => { setProfile(p.data); setReviews(r.data || []); })
+      .then(([p, r]) => { setProfile(p); setReviews(r || []); })
       .catch(() => setError(tr('Could not load this profile.')))
       .finally(() => setLoading(false));
   }, [id]);
 
+  useEffect(() => { load(); }, [load]);
+
   const roleLabel = profile?.role
-    ? ({ ELDER: tr('Elder'), HELPER: tr('Helper'), BOTH: tr('Both') }[profile.role] || profile.role.charAt(0) + profile.role.slice(1).toLowerCase())
+    ? ({ ELDER: tr('Elder'), HELPER: tr('Helper'), BOTH: tr('Both'), FAMILY: tr('Family') }[profile.role] || profile.role.charAt(0) + profile.role.slice(1).toLowerCase())
     : null;
   const metaLine = profile
     ? [roleLabel, profile.occupation, profile.age ? tr('Age {age}', { age: profile.age }) : null, profile.city]
@@ -269,6 +305,9 @@ export default function UserProfile() {
             fontSize: 'var(--text-sm)', color: 'var(--red-error)',
           }}>
             {error}
+            <div style={{ marginTop: '12px' }}>
+              <button type="button" className="ghost-btn" style={{ minHeight: '44px' }} onClick={() => { setError(''); setLoading(true); load(); }}>{tr('Try again')}</button>
+            </div>
           </div>
         )}
 
@@ -304,8 +343,8 @@ export default function UserProfile() {
                   {hasTrust && (
                     <>
                       <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink)', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                        <span aria-hidden className="star-lit">★</span>
-                        {profile.trustScore ?? 0}{' '}{tr('points')}
+                        <TrustShell size={16} color="var(--trust-gold)" aria-hidden="true" />
+                        {profile.trustScore ?? 0}{' '}{profile.trustScore === 1 ? tr('point') : tr('points')}
                       </span>
                       <TrustBadge tier={profile.trustTier} />
                     </>
@@ -380,7 +419,7 @@ export default function UserProfile() {
                               anonymous — the server sends no name for those, so there
                               is simply nothing here to show. */}
                           {rv.actedByName && (
-                            <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--gold-deep)', overflowWrap: 'anywhere' }}>
+                            <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--gold-deep)', overflowWrap: 'anywhere' }}>
                               {tr('written by {actedByName}', { actedByName: rv.actedByName })}
                             </span>
                           )}
@@ -392,7 +431,7 @@ export default function UserProfile() {
                       </div>
                       {rv.tags?.length > 0 && (
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginBottom: '6px' }}>
-                          {rv.tags.map(t => <Chip key={t} label={t} />)}
+                          {rv.tags.map(t => <Chip key={t} label={tr(t)} />)}
                         </div>
                       )}
                       {rv.comment && (

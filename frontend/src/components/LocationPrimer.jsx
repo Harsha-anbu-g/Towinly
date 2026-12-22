@@ -24,7 +24,7 @@ export default function LocationPrimer({ onEnable, onManual }) {
         </p>
       </div>
       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-        <button onClick={onEnable} className="btn-primary" style={{ height: '44px', padding: '0 18px', fontSize: 'var(--text-sm)' }}>
+        <button onClick={onEnable} style={{ height: '44px', padding: '0 18px', background: 'var(--blue-wash)', color: 'var(--blue-deep)', border: '1px solid var(--blue-soft)', borderRadius: '9999px', fontSize: 'var(--text-sm)', fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>
           {tr('Enable location')}
         </button>
         <button onClick={onManual} className="btn-ghost" style={{ height: '44px', padding: '0 14px', fontSize: 'var(--text-sm)' }}>

@@ -12,7 +12,7 @@ import PlanCard from '../components/reunion/PlanCard';
 import ReunionLadder from '../components/reunion/ReunionLadder';
 import { advanceReunion, closeReunion, getReunion, reunionErrorLine, stepDownFromReunion, stopReunion } from '../api/reunions';
 import { useToast } from '../context/useToast';
-import { STEP_EXPLAINS, STEP_NAMES, nextAction, stepIndex } from '../lib/reunionSteps';
+import { STEP_NAMES, nextAction, stepExplain, stepIndex } from '../lib/reunionSteps';
 import { tr } from '../i18n';
 
 const SFText = `-apple-system, 'SF Pro Text', system-ui, sans-serif`;
@@ -80,7 +80,7 @@ export default function ReunionDetail() {
 
   const onNext = () => (action.closes
     ? run(() => closeReunion({ reunionId, thankYou: thankYou.trim() }), tr('Could not do that right now. Please try again.'))
-    : run(() => advanceReunion(reunionId), tr('Could not do that right now. Please try again.')));
+    : run(() => advanceReunion(reunionId, reunion.step), tr('Could not do that right now. Please try again.')));
   const onStop = () => run(() => stopReunion(reunionId), tr('Could not do that right now. Please try again.'), (fresh) => { setReunion(fresh); setAsk(null); });
   const onStepDown = () => run(() => stepDownFromReunion(reunionId), tr('Could not do that right now. Please try again.'), () => {
     setAsk(null);
@@ -105,7 +105,7 @@ export default function ReunionDetail() {
           </p>
           <div style={{ marginTop: 10 }}><ReunionLadder stepIndex={idx} done={done} /></div>
           <p style={{ fontSize: 17, color: 'var(--ink-slate)', lineHeight: 1.55, margin: '12px 0 0' }}>
-            {stopped ? tr('This reunion was stopped.') : tr(STEP_EXPLAINS[idx])}
+            {stopped ? tr('This reunion was stopped.') : stepExplain(idx, isElder)}
           </p>
         </section>
 

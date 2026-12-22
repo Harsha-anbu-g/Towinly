@@ -3,7 +3,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { Mail } from 'lucide-react';
 import { useAuth } from '../context/useAuth';
 import { useToast } from '../context/useToast';
-import api from '../api/axios';
+import { resendVerification } from '../api/auth';
 import { tr } from '../i18n';
 import emphasize from '../i18n/emphasize';
 
@@ -27,7 +27,7 @@ export default function VerifyPending() {
   const resend = async () => {
     setSending(true);
     try {
-      await api.post('/auth/resend-verification');
+      await resendVerification();
       toast.success(tr('Verification email sent. Check your inbox.'));
     } catch (e) {
       toast.error(e?.response?.data?.message || tr('Could not send the email. Try again shortly.'));

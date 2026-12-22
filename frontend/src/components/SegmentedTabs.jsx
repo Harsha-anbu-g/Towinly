@@ -10,7 +10,7 @@
 //   segment:   flex:1, height 44. active = bold ink label + 3px accent
 //              underline (the label stays ink for contrast; the accent lives
 //              in the underline); inactive = var(--ink-slate), no underline
-//   badge:     shown ONLY when a segment opts in with notify:true and has
+//   badge:     red, like every count badge; shown ONLY when a segment opts in with notify:true and has
 //              count > 0 — so status tabs (Active, Building Trust, In
 //              Progress, Completed) stay quiet, and only actionable ones
 //              (New Invites, Pending Request) draw the eye.
@@ -36,7 +36,7 @@ export default function SegmentedTabs({ segments, value, onChange, label = tr('F
     }
   };
   return (
-    <div role="tablist" aria-label={label} style={{ display: 'flex', gap: '4px', borderBottom: '1px solid var(--rail-line)' }}>
+    <div role="tablist" aria-label={label} className="seg-tabs" style={{ display: 'flex', gap: '4px', borderBottom: '1px solid var(--rail-line)' }}>
       {segments.map(seg => {
         const active = value === seg.id;
         const accent = seg.color || 'var(--trust-gold)';
@@ -55,7 +55,7 @@ export default function SegmentedTabs({ segments, value, onChange, label = tr('F
             style={{
               flex: 1, minWidth: 0,
               display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
-              height: '44px', padding: '0 10px',
+              minHeight: '44px', padding: '4px 10px',
               border: 'none', background: 'transparent', cursor: 'pointer', fontFamily: 'inherit',
               fontWeight: active ? 700 : 600,
               color: active ? 'var(--ink)' : 'var(--ink-slate)',
@@ -64,14 +64,14 @@ export default function SegmentedTabs({ segments, value, onChange, label = tr('F
               transition: 'color 0.15s, border-color 0.15s',
             }}
           >
-            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{seg.label}</span>
+            <span className="seg-tab-label">{seg.label}</span>
             {seg.notify && seg.count > 0 && (
               <span aria-hidden="true" style={{
                 display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                 minWidth: '22px', height: '22px', padding: '0 7px', boxSizing: 'border-box',
                 borderRadius: '9999px', fontSize: 'var(--text-xs)', fontWeight: 600, lineHeight: 1, flexShrink: 0,
-                color: 'var(--action-ink)',
-                background: 'var(--action-fill)',
+                color: 'var(--canvas)',
+                background: 'var(--red)',
               }}>{seg.count}</span>
             )}
           </button>

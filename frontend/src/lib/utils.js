@@ -11,6 +11,6 @@ export function cn(...inputs) {
 export function parseServerDate(iso) {
   if (!iso) return null;
   const hasZone = /[zZ]$|[+-]\d\d:?\d\d$/.test(iso);
-  const d = new Date(hasZone ? iso : `${iso}Z`);
+  const d = new Date(hasZone || !iso.includes('T') ? iso : `${iso}Z`);
   return isNaN(d.getTime()) ? null : d;
 }

@@ -1,12 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import NavBar from '../components/NavBar';
 import BlurFade from '../components/magic/BlurFade';
-import api from '../api/axios';
+import { listMyConnections } from '../api/connections';
+import { getFamilyJourney } from '../api/family';
+import LoadFailed from '../components/LoadFailed';
 import SmoothInput from '../components/SmoothInput';
 import SegmentedTabs, { SegmentEmpty } from '../components/SegmentedTabs';
 import { useAuth } from '../context/useAuth';
 import { parseServerDate } from '../lib/utils';
+import { toInitials } from '../lib/initials';
 import { tr } from '../i18n';
 
 const SF = `-apple-system, 'SF Pro Display', system-ui, sans-serif`;
@@ -26,16 +29,15 @@ function timeAgo(iso) {
   const date = parseServerDate(iso);
   if (!date) return '';
   const secs = Math.floor((Date.now() - date.getTime()) / 1000);
-  if (secs < 60)   return 'now';
-  if (secs < 3600) return `${Math.floor(secs / 60)}m`;
-  if (secs < 86400) return `${Math.floor(secs / 3600)}h`;
+  if (secs < 60)   return tr('now');
+  if (secs < 3600) return tr('{mins}m', { mins: Math.floor(secs / 60) });
+  if (secs < 86400) return tr('{hours}h', { hours: Math.floor(secs / 3600) });
   const d = Math.floor(secs / 86400);
-  if (d < 7)  return `${d}d`;
-  if (d < 30) return `${Math.floor(d / 7)}w`;
-  return `${Math.floor(d / 30)}mo`;
+  if (d < 7)  return tr('{days}d', { days: d });
+  if (d < 30) return tr('{weeks}w', { weeks: Math.floor(d / 7) });
+  return tr('{months}mo', { months: Math.floor(d / 30) });
 }
 
-const initials = (name) => name ? name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() : '?';
 
 const Avatar = ({ name, size = 52 }) => (
   <div style={{
@@ -53,7 +55,7 @@ const Avatar = ({ name, size = 52 }) => (
     fontWeight: 600,
     fontFamily: SF,
   }}>
-    {initials(name)}
+    {toInitials(name)}
   </div>
 );
 
@@ -101,20 +103,21 @@ export default function MessagesInbox() {
   const { user } = useAuth();
   const [connections, setConnections] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState('');
   const [journeyThreads, setJourneyThreads] = useState([]);
   const [tab, setTab] = useState(null);
 
-  useEffect(() => {
-    api.get('/connections')
-      .then(r => setConnections(r.data || []))
-      .catch(() => setConnections([]))
+  const load = useCallback(() => {
+    listMyConnections()
+      .then(r => { setConnections(r); setFailed(false); })
+      .catch(() => setFailed(true))
       .finally(() => setLoading(false));
     // Family updates threads a linked family member can read (their parents'
     // shared friendships at Ready to Meet or beyond).
-    api.get('/family/journey').then(r => {
+    getFamilyJourney().then(r => {
       const rows = [];
-      for (const e of (r.data?.elders || [])) {
+      for (const e of (r?.elders || [])) {
         for (const h of (e.sharedHelpers || [])) {
           if (h.stageIndex >= 5) {
             rows.push({ id: h.connectionId, title: `${e.elderName} & ${h.helperName}`, photo: h.helperPhotoUrl || null });
@@ -124,6 +127,8 @@ export default function MessagesInbox() {
       setJourneyThreads(rows);
     }).catch(() => {});
   }, []);
+
+  useEffect(() => { load(); }, [load]);
 
   // As a participant, my own shared friendships carry the same group thread.
   const participantThreads = connections
@@ -136,7 +141,7 @@ export default function MessagesInbox() {
   ];
 
   const active = connections
-    .filter(c => c.status === 'ACTIVE')
+    .filter(c => c.status === 'ACTIVE' || c.status === 'PAUSED')
     .sort((a, b) => {
       const ta = a.lastMessageAt ? new Date(a.lastMessageAt) : new Date(a.createdAt);
       const tb = b.lastMessageAt ? new Date(b.lastMessageAt) : new Date(b.createdAt);
@@ -174,7 +179,7 @@ export default function MessagesInbox() {
         <span style={{ display: 'block', fontSize: '16px', fontWeight: 600, color: 'var(--ink)' }}>
           {tr('Family updates')}
         </span>
-        <span style={{ display: 'block', fontSize: '14px', color: 'var(--ink-3)', marginTop: '2px' }}>
+        <span style={{ display: 'block', fontSize: 'var(--text-sm)', color: 'var(--ink-3)', marginTop: '2px' }}>
           {tr('{title}: everyone reads the same notes', { title: t.title })}
         </span>
       </span>
@@ -214,7 +219,7 @@ export default function MessagesInbox() {
               {trustLabel && (
                 <span className="inbox-trust-pill" style={{
                   fontSize: '13px', fontWeight: 600, fontFamily: SFText,
-                  color: 'var(--blue-deep)', background: 'var(--surface)',
+                  color: 'var(--trust-gold)', background: 'var(--surface)',
                   border: '1px solid var(--border)', borderRadius: '9999px',
                   padding: '1px 8px', whiteSpace: 'nowrap', flexShrink: 0,
                   letterSpacing: '0.1px',
@@ -229,7 +234,7 @@ export default function MessagesInbox() {
           </div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
             <p style={{
-              fontSize: '14px', margin: 0,
+              fontSize: 'var(--text-sm)', margin: 0,
               color: c.unreadCount > 0 ? 'var(--ink)' : 'var(--ink-3)',
               fontWeight: c.unreadCount > 0 ? 500 : 400,
               whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
@@ -238,7 +243,7 @@ export default function MessagesInbox() {
             </p>
             {c.unreadCount > 0 && (
               <span style={{
-                background: 'var(--action-fill)', color: 'var(--action-ink)',
+                background: 'var(--red)', color: 'var(--canvas)',
                 fontSize: '13px', fontWeight: 600, fontFamily: SFText,
                 borderRadius: '9999px', padding: '2px 7px',
                 flexShrink: 0, minWidth: '20px', textAlign: 'center',
@@ -275,19 +280,19 @@ export default function MessagesInbox() {
 
       <BlurFade delay={1}>
         <div style={{
-          padding: 'clamp(28px, 6vw, 48px) 20px clamp(20px, 4vw, 32px)',
-          textAlign: 'center',
+          maxWidth: '640px', margin: '0 auto',
+          padding: '32px 16px 0',
         }}>
           <h1 style={{
-            fontSize: 'clamp(28px, 7vw, 40px)',            fontWeight: 400,
+            fontSize: 'var(--text-lg)', fontWeight: 400,
             color: 'var(--ink)',
             fontFamily: 'var(--font-display)',
             letterSpacing: '-0.02em',
-            marginBottom: '8px',
+            margin: '0 0 6px',
           }}>
             {tr('Messages')}
           </h1>
-          <p style={{ fontSize: '16px', color: 'var(--ink-slate-2)', maxWidth: '420px', margin: '0 auto', lineHeight: 1.5 }}>
+          <p style={{ fontSize: '16px', color: 'var(--ink-slate-2)', margin: 0, lineHeight: 1.5 }}>
             {tr('Your conversations with trusted connections.')}
           </p>
         </div>
@@ -306,7 +311,9 @@ export default function MessagesInbox() {
           </div>
         )}
 
-        {!loading && !hasAnyConversation && (
+        {!loading && failed && <LoadFailed onRetry={load} />}
+
+        {!loading && !failed && !hasAnyConversation && (
           <BlurFade delay={2}>
             <div style={{
               background: 'var(--canvas)',
@@ -363,7 +370,7 @@ export default function MessagesInbox() {
                     width: '100%', boxSizing: 'border-box', height: '48px',
                     border: '1.5px solid var(--border)', borderRadius: '9999px',
                     padding: '0 18px 0 44px', fontSize: '16px', fontFamily: SFText,
-                    color: 'var(--ink)', background: 'var(--canvas)', outline: 'none',
+                    color: 'var(--ink)', background: 'var(--canvas)',
                     transition: 'border-color 0.15s',
                   }}
                   onFocus={e => e.currentTarget.style.borderColor = 'var(--blue)'}

@@ -11,9 +11,11 @@ vi.mock('../api/axios', () => ({ default: { get: vi.fn(), post: vi.fn(), delete:
 vi.mock('../context/useToast', () => ({
   useToast: () => ({ toast: { success: vi.fn(), error: vi.fn() } }),
 }))
+vi.mock('../context/useAuth', () => ({ useAuth: () => ({ user: { userId: 'me', role: 'ELDER' } }) }))
 vi.mock('../components/NavBar', () => ({ default: () => <nav /> }))
 
 import api from '../api/axios'
+import { SosProvider } from '../context/SosContext'
 import EmergencyContacts from './EmergencyContacts'
 import { sosTable, asAxios, WEBSITE_SAYS } from '../test/sosDecisionTable'
 
@@ -25,12 +27,12 @@ const CALL = 'Could not send SOS. Please call your emergency contact directly.'
 const pressSos = async (answer) => {
   api.get.mockResolvedValue({ data: [] })
   api.post.mockImplementation(answer)
-  render(<EmergencyContacts />)
+  render(<SosProvider><EmergencyContacts /></SosProvider>)
   await userEvent.click(screen.getByRole('button', { name: SOS }))
 }
 
 describe('the SOS button on the Emergency Contacts page', () => {
-  beforeEach(() => vi.clearAllMocks())
+  beforeEach(() => { vi.clearAllMocks(); sessionStorage.clear() })
 
   it('is checked against all twelve boxes of the decision table', () => {
     // it.each over an empty table would pass by running nothing.
@@ -59,7 +61,7 @@ describe('the SOS button on the Emergency Contacts page', () => {
       Promise.reject(Object.assign(new Error('timeout of 15000ms exceeded'), { code: 'ECONNABORTED' }))
     )
 
-    expect(await screen.findByText(CALL)).toBeInTheDocument()
+    expect(await screen.findByText('Your SOS may already have been sent. Please call your emergency contact to be sure.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: SOS_SENT })).not.toBeInTheDocument()
   })
 

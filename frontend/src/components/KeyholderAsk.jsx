@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import api from '../api/axios';
+import { listKeyholderInvitations, respondToKeyholderInvitation } from '../api/passon';
 import { KEYHOLDER_ASK } from './passOnLocks';
 
 /**
@@ -33,8 +33,8 @@ export default function KeyholderAsk() {
 
   useEffect(() => {
     let live = true;
-    api.get('/passon/keyholders/asked-of-me')
-      .then(r => { if (live) setAsks(Array.isArray(r.data) ? r.data : []); })
+    listKeyholderInvitations()
+      .then(r => { if (live) setAsks(Array.isArray(r) ? r : []); })
       // Quiet on purpose. This sits on a screen whose real job is "is Mum okay", and an
       // error banner about a feature most people have never heard of would only alarm.
       .catch(() => {});
@@ -45,7 +45,7 @@ export default function KeyholderAsk() {
     setSendingId(ask.id);
     setErrors(prev => ({ ...prev, [ask.id]: null }));
     try {
-      await api.post(`/passon/keyholders/${ask.id}/respond`, { accept });
+      await respondToKeyholderInvitation(ask.id, { accept });
       setAnswered(prev => ({ ...prev, [ask.id]: accept ? 'accepted' : 'declined' }));
     } catch (err) {
       setErrors(prev => ({

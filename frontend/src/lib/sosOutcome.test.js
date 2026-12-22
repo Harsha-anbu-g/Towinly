@@ -1,6 +1,6 @@
 // An SOS used to answer "sent" whether or not it reached anyone. The server now
 // reports who was reached, and these sentences must never claim more than that.
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { sosSentMessage, sosFailedMessage } from './sosOutcome'
 
 describe('sosSentMessage', () => {
@@ -111,13 +111,26 @@ describe('sosFailedMessage', () => {
   it('lets no other answer replace the instruction to call', () => {
     expect(sosFailedMessage(refused({ message: 'Something went wrong.' }, 500))).toBe(CALL)
     expect(sosFailedMessage(refused({ message: 'Sign in to continue.' }, 403))).toBe(CALL)
-    expect(sosFailedMessage(refused('<html>Bad gateway</html>', 502))).toBe(CALL)
   })
 
   it('shows only a short plain sentence from the server, never anything else', () => {
     expect(sosFailedMessage(refused({ message: { nested: true } }, 429))).toBe(CALL)
     expect(sosFailedMessage(refused({ message: '   ' }, 429))).toBe(CALL)
     expect(sosFailedMessage(refused({ message: 'x'.repeat(5000) }, 429)).length).toBeLessThanOrEqual(200)
+  })
+
+  it('says it may be out when the answer was lost on the way', () => {
+    const MAYBE = 'Your SOS may already have been sent. Please call your emergency contact to be sure.'
+    expect(sosFailedMessage(refused('<html>Bad gateway</html>', 502))).toBe(MAYBE)
+    expect(sosFailedMessage(refused('', 504))).toBe(MAYBE)
+    expect(sosFailedMessage({ code: 'ECONNABORTED' })).toBe(MAYBE)
+    expect(sosFailedMessage({ code: 'ERR_NETWORK' })).toBe(MAYBE)
+  })
+
+  it('says it was not sent when this computer is offline', () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    expect(sosFailedMessage({ code: 'ERR_NETWORK' })).toBe(CALL)
+    online.mockRestore()
   })
 
   it('says to call the contact when nothing came back at all', () => {

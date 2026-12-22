@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import NavBar from '../components/NavBar';
 import BlurFade from '../components/magic/BlurFade';
-import api from '../api/axios';
+import { getKeySheet, confirmKeySheetSaved } from '../api/passon';
 import { useToast } from '../context/useToast';
 import { NO_CAPTURE } from '../lib/analytics';
 import { SHEET, onDayInFull } from '../components/passOnLocks';
@@ -37,10 +37,10 @@ export default function PassOnSheet() {
   const [savedAt, setSavedAt] = useState(null);
 
   const load = useCallback(() => {
-    api.get('/passon/sheet')
+    getKeySheet()
       .then((response) => {
-        setData(response.data);
-        setSavedAt(response.data?.lastSavedAt || null);
+        setData(response);
+        setSavedAt(response?.lastSavedAt || null);
       })
       .catch(() => setFailed(true));
   }, []);
@@ -75,7 +75,7 @@ export default function PassOnSheet() {
     }
 
     try {
-      await api.post('/passon/sheet/saved');
+      await confirmKeySheetSaved();
       setSavedAt(new Date().toISOString());
     } catch {
       // She has the file. Whether we managed to write down that she has it is our problem,
@@ -189,7 +189,7 @@ const backLink = {
   gap: '6px',
   minHeight: '44px',
   fontSize: '16px',
-  color: 'var(--blue)',
+  color: 'var(--blue-deep)',
   textDecoration: 'none',
 };
 
@@ -216,7 +216,7 @@ const savedLine = {
 };
 
 const previewHeading = {
-  fontSize: '15px',
+  fontSize: 'var(--text-sm)',
   fontWeight: 600,
   fontFamily: SF,
   color: 'var(--ink-3)',
@@ -245,7 +245,7 @@ const sheetTitle = {
 };
 
 const madeOn = {
-  fontSize: '15px',
+  fontSize: 'var(--text-sm)',
   color: 'var(--ink-3)',
   lineHeight: 1.5,
   margin: '6px 0 0',

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import api from '../api/axios';
+import { findLocation, saveProfileLocation } from '../api/profile';
 import SmoothInput from './SmoothInput';
 import { tr } from '../i18n';
 
@@ -23,9 +23,9 @@ export default function LocationPrompt({ onResolved }) {
     if (!q) return;
     setStatus('loading');
     try {
-      const { data } = await api.get(`/geocode/search?q=${encodeURIComponent(q)}`);
+      const data = await findLocation(q);
       const loc = { lat: data.lat, lng: data.lng };
-      await api.put('/profile/location', { locationLat: loc.lat, locationLng: loc.lng }).catch(() => {});
+      await saveProfileLocation(loc).catch(() => {});
       setCity(data.city);
       setStatus('idle');
       onResolved({ ...loc, city: data.city });
@@ -47,7 +47,7 @@ export default function LocationPrompt({ onResolved }) {
           aria-label={tr('Town or postcode')}
           placeholder={tr('e.g. Scarborough or M1B 1A1')}
           wrapperStyle={{ flex: 1 }}
-          style={{ width: '100%', boxSizing: 'border-box', height: '40px', padding: '0 14px', fontSize: '15px', color: 'var(--ink-slate)', border: '1px solid var(--line-idle-2)', borderRadius: '9999px', outline: 'none', fontFamily: 'inherit' }}
+          style={{ width: '100%', boxSizing: 'border-box', height: '40px', padding: '0 14px', fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', border: '1px solid var(--line-idle-2)', borderRadius: '9999px', fontFamily: 'inherit' }}
         />
         <button type="submit" disabled={status === 'loading'} className="btn-primary" style={{ padding: '0 22px', fontSize: 'var(--text-sm)', whiteSpace: 'nowrap' }}>
           {status === 'loading' ? tr('Finding…') : tr('Find')}

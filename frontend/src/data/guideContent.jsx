@@ -1,14 +1,11 @@
 // Guide page content — all copy for the /how-it-works walkthrough lives here.
-// Guide.jsx renders STEPS[stepIndex].render(ctx) inside a white card.
+// Guide.jsx renders every step in order, each inside a white card.
 import { tr } from '../i18n';
 import emphasize from '../i18n/emphasize';
 
 const SFD = `-apple-system, 'SF Pro Display', system-ui, sans-serif`;
 const SF = `-apple-system, 'SF Pro Text', system-ui, sans-serif`;
 const SKY = 'var(--blue)';
-const BLUE = 'var(--blue-teal)';
-const WASH = 'var(--blue-wash)';
-const BORDER = 'var(--blue-soft)';
 
 // ── Presentational helpers ───────────────────────────────────────────────
 
@@ -49,11 +46,11 @@ function Bullets({ items }) {
         }}>
           <span style={{
             flexShrink: 0, width: '22px', height: '22px', borderRadius: '50%',
-            background: WASH, border: `1px solid ${BORDER}`,
+            border: '1px solid var(--border)',
             display: 'flex', alignItems: 'center', justifyContent: 'center', marginTop: '1px',
           }}>
             <svg width="10" height="8" viewBox="0 0 10 8" fill="none">
-              <path d="M1 4L3.6 6.5L9 1" stroke={BLUE} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M1 4L3.6 6.5L9 1" stroke="var(--ink-3)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </span>
           <span>{it}</span>
@@ -66,13 +63,13 @@ function Bullets({ items }) {
 function MiniCard({ title, children }) {
   return (
     <div style={{
-      background: WASH, border: `1px solid ${BORDER}`, borderRadius: '14px',
+      border: '1px solid var(--border)', borderRadius: '14px',
       padding: '16px 18px',
     }}>
-      <p style={{ fontFamily: SFD, fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--blue-deep)', margin: '0 0 5px' }}>
+      <p style={{ fontFamily: SFD, fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink)', margin: '0 0 5px' }}>
         {title}
       </p>
-      <p style={{ fontFamily: SF, fontSize: '14px', color: 'var(--ink-slate)', lineHeight: 1.55, margin: 0 }}>
+      <p style={{ fontFamily: SF, fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', lineHeight: 1.55, margin: 0 }}>
         {children}
       </p>
     </div>
@@ -92,19 +89,18 @@ function NoteBox({ children }) {
     <div style={{
       marginTop: '18px', background: 'var(--surface-pearl)', border: '1px solid var(--avatar-grey)',
       borderRadius: '14px', padding: '14px 16px',
-      fontFamily: SF, fontSize: '14px', color: 'var(--ink-slate)', lineHeight: 1.6,
+      fontFamily: SF, fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', lineHeight: 1.6,
     }}>{children}</div>
   );
 }
 
 // ── The 7 steps ──────────────────────────────────────────────────────────
-// Each step: { id, navLabel, render(ctx) }
-// ctx = { role: 'ELDER'|'HELPER', isLoggedIn: boolean, navigate, restart }
+// Each step: { id, render(ctx) }
+// ctx = { role: 'ELDER'|'HELPER'|'FAMILY', isLoggedIn: boolean, navigate }
 
 export const STEPS = [
   {
     id: 'welcome',
-    get navLabel() { return tr('Welcome'); },
     render: () => (
       <>
         <StepTitle>{tr('Welcome to Towinly')}</StepTitle>
@@ -129,7 +125,6 @@ export const STEPS = [
   },
   {
     id: 'features',
-    get navLabel() { return tr('What you can do'); },
     render: ({ role }) => (
       role === 'FAMILY' ? (
         <>
@@ -182,7 +177,6 @@ export const STEPS = [
   },
   {
     id: 'journey',
-    get navLabel() { return tr('Trust Journey'); },
     render: () => (
       <>
         <StepTitle>{tr('The Trust Journey')}</StepTitle>
@@ -206,12 +200,11 @@ export const STEPS = [
   },
   {
     id: 'score',
-    get navLabel() { return tr('Trust Score'); },
     render: () => (
       <>
         <StepTitle>{tr('Your Trust Score')}</StepTitle>
         <Lead>
-          {tr('Trust is earned, not given. Each person you help can earn you up to 15 points, and your score is simply those points added up across everyone you help.')}
+          {tr('Each person you help can earn you up to 15 points, and your score is simply those points added up across everyone you help.')}
         </Lead>
         <SubHead>{tr('Each person earns you up to 15 points')}</SubHead>
         <CardGrid>
@@ -244,7 +237,6 @@ export const STEPS = [
   },
   {
     id: 'streaks',
-    get navLabel() { return tr('Daily check-in'); },
     render: () => (
       <>
         <StepTitle>{tr('Your daily check-in')}</StepTitle>
@@ -266,7 +258,6 @@ export const STEPS = [
   },
   {
     id: 'askai',
-    get navLabel() { return tr('Ask AI'); },
     render: () => (
       <>
         <StepTitle>{tr('Ask AI, your tortoise helper')}</StepTitle>
@@ -289,7 +280,6 @@ export const STEPS = [
   },
   {
     id: 'feel',
-    get navLabel() { return tr('The Towinly feel'); },
     render: () => (
       <>
         <StepTitle>{tr('The Towinly feel')}</StepTitle>
@@ -307,8 +297,7 @@ export const STEPS = [
   },
   {
     id: 'start',
-    get navLabel() { return tr('Get started'); },
-    render: ({ isLoggedIn, navigate, restart }) => (
+    render: ({ isLoggedIn, navigate }) => (
       <>
         <StepTitle>{tr("You're ready")}</StepTitle>
         <Lead>
@@ -323,16 +312,6 @@ export const STEPS = [
           }}
         >
           {isLoggedIn ? tr('Go to my dashboard') : tr('Create your account')}
-        </button>
-        <button
-          onClick={restart}
-          style={{
-            width: '100%', background: 'none', border: 'none', cursor: 'pointer',
-            fontFamily: SF, fontSize: 'var(--text-sm)', color: 'var(--ink-3)', marginTop: '14px',
-            textDecoration: 'underline', textUnderlineOffset: '3px',
-          }}
-        >
-          {tr('Read the guide again from the start')}
         </button>
       </>
     ),

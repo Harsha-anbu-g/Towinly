@@ -360,7 +360,7 @@ export default function AskAiAssistant() {
                 style={{
                   flex: 1, minWidth: 0, border: '1px solid var(--blue-soft)',
                   borderRadius: '9999px', padding: '11px 16px',
-                  fontFamily: SF, fontSize: '16px', color: 'var(--ink)', outline: 'none',
+                  fontFamily: SF, fontSize: '16px', color: 'var(--ink)',
                 }}
               />
               <button

@@ -1,56 +1,27 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
+import { SOS_NOTICE_MS } from '../lib/sosOutcome';
 import NavBar from '../components/NavBar';
 import BlurFade from '../components/magic/BlurFade';
 import ConfirmDialog from '../components/ConfirmDialog';
-import api from '../api/axios';
+
+import { useSos } from '../context/useSos';
 import { useToast } from '../context/useToast';
-import { sendSos } from '../api/emergency';
-import { sosFailedMessage, sosSentMessage } from '../lib/sosOutcome';
+import { listEmergencyContacts, addEmergencyContact, deleteEmergencyContact } from '../api/emergency';
+import LoadFailed from '../components/LoadFailed';
 import SmoothInput from '../components/SmoothInput';
+import Avatar from '../components/ui/Avatar';
 import { tr } from '../i18n';
 
 const SF = `-apple-system, 'SF Pro Display', system-ui, sans-serif`;
 const SFText = `-apple-system, 'SF Pro Text', system-ui, sans-serif`;
 
-const ROLE_ACCENT = {
-  GP: 'var(--blue)',
-  Doctor: 'var(--blue)',
-  Family: 'var(--ink-3)',
-  Neighbour: '#0a9396',
-  Neighbor: '#0a9396',
-  Friend: 'var(--leaf)',
-};
-const roleAccent = (rel) => {
-  if (!rel) return 'var(--ink-4)';
-  const key = Object.keys(ROLE_ACCENT).find(k => rel.toLowerCase().includes(k.toLowerCase()));
-  return key ? ROLE_ACCENT[key] : 'var(--ink-4)';
-};
-
-// Simple WhatsApp-style default avatar (human silhouette in a circle)
-const DefaultAvatar = ({ color = 'var(--blue)', size = 52 }) => (
-  <div style={{
-    width: `${size}px`,
-    height: `${size}px`,
-    borderRadius: '50%',
-    background: `${color}1A`,
-    flexShrink: 0,
-    display: 'flex',
-    alignItems: 'flex-end',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  }}>
-    <svg width={size * 0.75} height={size * 0.75} viewBox="0 0 24 24" fill={color} aria-hidden="true">
-      <circle cx="12" cy="8" r="4" />
-      <path d="M12 14c-4.4 0-8 2.7-8 6v2h16v-2c0-3.3-3.6-6-8-6z" />
-    </svg>
-  </div>
-);
-
 export default function EmergencyContacts() {
   const { toast } = useToast();
+  const { sendNow, sending: sosSending } = useSos();
   const [contacts, setContacts] = useState([]);
+  const [loadState, setLoadState] = useState('loading');
   const [form, setForm] = useState({ name: '', phone: '', relationship: '', inactivityDays: 5 });
   const [adding, setAdding] = useState(false);
   const [msg, setMsg] = useState('');
@@ -59,9 +30,14 @@ export default function EmergencyContacts() {
   const [showAddForm, setShowAddForm] = useState(false);
   const [pendingRemove, setPendingRemove] = useState(null);
   const [removing, setRemoving] = useState(false);
-  useEffect(() => {
-    api.get('/emergency/contacts').then(r => setContacts(r.data)).catch(() => {});
-  }, []);
+  const load = useCallback(() => listEmergencyContacts()
+    .then(rows => { setContacts(rows); setLoadState('ready'); })
+    .catch(() => setLoadState('failed')), []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const onPage = useRef(true);
+  useEffect(() => { onPage.current = true; return () => { onPage.current = false; }; }, []);
 
   const f = (key) => ({ value: form[key], onChange: e => setForm(p => ({ ...p, [key]: e.target.value })) });
 
@@ -69,10 +45,10 @@ export default function EmergencyContacts() {
     e.preventDefault();
     setAdding(true); setMsg('');
     try {
-      const res = await api.post('/emergency/contacts', { ...form, inactivityDays: Number(form.inactivityDays) });
-      setContacts(prev => [...prev, res.data]);
+      const res = await addEmergencyContact({ ...form, inactivityDays: Number(form.inactivityDays) });
+      setContacts(prev => [...prev, res]);
       setForm({ name: '', phone: '', relationship: '', inactivityDays: 5 });
-      setMsg(tr('Contact added.'));
+      toast.success(tr('Contact added.'));
       setShowAddForm(false);
     } catch (err) {
       setMsg(err?.response?.data?.message || tr('Failed to add contact.'));
@@ -82,7 +58,7 @@ export default function EmergencyContacts() {
   async function remove(contactId) {
     setRemoving(true);
     try {
-      await api.delete(`/emergency/contacts/${contactId}`);
+      await deleteEmergencyContact(contactId);
       setContacts(prev => prev.filter(c => c.id !== contactId));
       setPendingRemove(null);
       toast.success(tr('Contact removed.'));
@@ -92,14 +68,13 @@ export default function EmergencyContacts() {
 
   async function triggerSos() {
     setSosMsg('');
-    try {
-      const sent = sosSentMessage(await sendSos());
-      setSosSent(sent.ok);
-      setSosMsg(sent.text);
-    } catch (err) {
-      setSosSent(false);
-      setSosMsg(sosFailedMessage(err));
+    const outcome = await sendNow();
+    if (!onPage.current) {
+      (outcome.ok ? toast.success : toast.error)(outcome.text, { duration: SOS_NOTICE_MS });
+      return;
     }
+    setSosSent(outcome.ok);
+    setSosMsg(outcome.text);
   }
 
   return (
@@ -148,31 +123,33 @@ export default function EmergencyContacts() {
         <div style={{ padding: '32px 24px 0', maxWidth: '640px', margin: '0 auto' }}>
           <button
             onClick={triggerSos}
+            disabled={sosSending}
             style={{
               display: 'block',
               width: '100%',
-              background: sosSent ? 'var(--blue-teal)' : 'var(--red)',
-              color: '#ffffff',
+              background: sosSent ? 'var(--blue-deep)' : 'var(--red)',
+              color: 'var(--canvas)',
               border: 'none',
               borderRadius: '9999px',
               height: '56px',
               fontSize: '17px',
               fontWeight: 600,
               fontFamily: SF,
-              cursor: 'pointer',
+              cursor: sosSending ? 'wait' : 'pointer',
+              opacity: sosSending ? 0.7 : 1,
               letterSpacing: '0.3px',
               transition: 'background 0.2s',
             }}
           >
-            {sosSent ? tr('SOS Sent') : tr('SOS: Call All Contacts Now')}
+            {sosSending ? tr('Sending…') : sosSent ? tr('SOS Sent') : tr('SOS: Call All Contacts Now')}
           </button>
           {sosMsg && (
-            <p style={{
+            <p role="alert" style={{
               textAlign: 'center',
               marginTop: '12px',
               fontSize: 'var(--text-sm)',
               fontWeight: 500,
-              color: sosSent ? 'var(--blue-teal)' : 'var(--red)',
+              color: sosSent ? 'var(--blue-deep)' : 'var(--red)',
             }}>
               {sosMsg}
             </p>
@@ -189,21 +166,21 @@ export default function EmergencyContacts() {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '12px',
             marginBottom: '20px',
           }}>
             <h2 style={{
-              fontSize: 'var(--text-xl)',
-              fontWeight: 600,
-              color: 'var(--ink)',
-              fontFamily: SF,
-              letterSpacing: '-0.3px',
+              fontSize: 'var(--text-lg)',
             }}>
               {tr('My Contacts')}
-              <span style={{ fontSize: '16px', fontWeight: 400, color: 'var(--ink-3)', marginLeft: '8px' }}>
-                ({contacts.length}/3)
-              </span>
+              {loadState === 'ready' && (
+                <span style={{ fontSize: '16px', fontWeight: 400, color: 'var(--ink-3)', marginLeft: '8px' }}>
+                  ({contacts.length}/3)
+                </span>
+              )}
             </h2>
-            {contacts.length < 3 && (
+            {loadState === 'ready' && contacts.length < 3 && (
               <button
                 onClick={() => setShowAddForm(v => !v)}
                 // Outlined, not filled: Save is this page's one filled button
@@ -229,8 +206,11 @@ export default function EmergencyContacts() {
           </div>
         </BlurFade>
 
+        {loadState === 'loading' && <p style={{ color: 'var(--ink-slate)' }}>{tr('Loading…')}</p>}
+        {loadState === 'failed' && <LoadFailed onRetry={load} />}
+
         {/* Empty state */}
-        {contacts.length === 0 && (
+        {loadState === 'ready' && contacts.length === 0 && (
           <BlurFade delay={4}>
             <div style={{
               background: 'var(--canvas)',
@@ -263,9 +243,7 @@ export default function EmergencyContacts() {
         )}
 
         {/* Contact cards */}
-        {contacts.map((c, i) => {
-          const accent = roleAccent(c.relationship);
-          return (
+        {contacts.map((c, i) => (
             <BlurFade key={c.id} delay={4 + i * 0.5}>
               <div style={{
                 background: 'var(--canvas)',
@@ -274,12 +252,9 @@ export default function EmergencyContacts() {
                 marginBottom: '14px',
                 border: '1px solid var(--border)',
               }}>
-                {/* Colored top accent bar */}
-                <div style={{ height: '4px', background: accent }} />
                 <div style={{ padding: '20px 24px' }}>
                   <div style={{ display: 'flex', alignItems: 'flex-start', gap: '16px' }}>
-                    {/* Default human-silhouette avatar */}
-                    <DefaultAvatar color={accent} size={52} />
+                    <Avatar name={c.name} size={52} />
                     <div style={{ flex: 1 }}>
                       <p style={{ fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--ink)', fontFamily: SF, marginBottom: '4px' }}>
                         {c.name}
@@ -337,8 +312,7 @@ export default function EmergencyContacts() {
                 </div>
               </div>
             </BlurFade>
-          );
-        })}
+        ))}
 
         {/* Add contact form */}
         {contacts.length < 3 && showAddForm && (
@@ -362,34 +336,34 @@ export default function EmergencyContacts() {
               <form onSubmit={addContact} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div className="two-col-grid" style={{ gap: '12px' }}>
                   <div>
-                    <label htmlFor="ec-name" style={{ display: 'block', fontSize: '14px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>
+                    <label htmlFor="ec-name" style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>
                       {tr('Name')}
                     </label>
                     <SmoothInput id="ec-name" {...f('name')} className="field" placeholder={tr('Contact name')} required />
                   </div>
                   <div>
-                    <label htmlFor="ec-phone" style={{ display: 'block', fontSize: '14px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>
+                    <label htmlFor="ec-phone" style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>
                       {tr('Phone')}
                     </label>
-                    <SmoothInput id="ec-phone" {...f('phone')} className="field" placeholder="+1 555 000 0000" required />
+                    <SmoothInput id="ec-phone" type="tel" {...f('phone')} className="field" placeholder="+1 555 000 0000" required />
                   </div>
                 </div>
                 <div className="two-col-grid" style={{ gap: '12px' }}>
                   <div>
-                    <label htmlFor="ec-relationship" style={{ display: 'block', fontSize: '14px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>
+                    <label htmlFor="ec-relationship" style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>
                       {tr('Relationship')}
                     </label>
                     <SmoothInput id="ec-relationship" {...f('relationship')} className="field" placeholder={tr('Daughter, Doctor…')} />
                   </div>
                   <div>
-                    <label htmlFor="ec-inactivity-days" style={{ display: 'block', fontSize: '14px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>
+                    <label htmlFor="ec-inactivity-days" style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>
                       {tr('Alert after (days)')}
                     </label>
                     <SmoothInput id="ec-inactivity-days" {...f('inactivityDays')} type="number" min={1} max={30} className="field" />
                   </div>
                 </div>
                 {msg && (
-                  <p style={{ fontSize: 'var(--text-sm)', color: msg === tr('Contact added.') ? 'var(--blue-teal)' : 'var(--red)', fontWeight: 500 }}>
+                  <p role="alert" style={{ fontSize: 'var(--text-sm)', color: 'var(--red)', fontWeight: 500 }}>
                     {msg}
                   </p>
                 )}

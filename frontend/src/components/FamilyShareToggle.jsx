@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import api from '../api/axios';
+import { setFamilyVisibility } from '../api/connections';
 import { useToast } from '../context/useToast';
 import { tr } from '../i18n';
 
@@ -15,7 +15,7 @@ const EASE = 'cubic-bezier(0.23, 1, 0.32, 1)';
  * Rendered ONLY on the elder's side of a connection (ElderDashboard card);
  * helpers never get this control. Default off (kept private).
  */
-export default function FamilyShareToggle({ connectionId, shared: initialShared = false }) {
+export default function FamilyShareToggle({ connectionId, shared: initialShared = false, label, onSaved }) {
   const { toast } = useToast();
   const [shared, setShared] = useState(Boolean(initialShared));
   const [saving, setSaving] = useState(false);
@@ -31,7 +31,8 @@ export default function FamilyShareToggle({ connectionId, shared: initialShared 
     setShared(next); // optimistic — rolled back on failure
     setSaving(true);
     try {
-      await api.post(`/connections/${connectionId}/family-visibility`, { shared: next });
+      await setFamilyVisibility(connectionId, { shared: next });
+      onSaved?.(next);
     } catch {
       setShared(!next);
       toast.error(tr("Couldn't save that change. Please try again."));
@@ -45,7 +46,7 @@ export default function FamilyShareToggle({ connectionId, shared: initialShared 
       type="button"
       role="switch"
       aria-checked={shared}
-      aria-label={tr('Let my family see this friendship')}
+      aria-label={label ? undefined : tr('Let my family see this friendship')}
       onClick={flip}
       disabled={saving}
       style={{
@@ -60,9 +61,9 @@ export default function FamilyShareToggle({ connectionId, shared: initialShared 
     >
       <span style={{ minWidth: 0 }}>
         <span style={{ display: 'block', fontSize: '16px', fontWeight: 600, color: 'var(--ink)', lineHeight: 1.35 }}>
-          {tr('Share with family: let them see this friendship')}
+          {label || tr('Share with family: let them see this friendship')}
         </span>
-        <span style={{ display: 'block', fontSize: '14px', color: 'var(--ink-slate)', lineHeight: 1.4, marginTop: '2px' }}>
+        <span style={{ display: 'block', fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', lineHeight: 1.4, marginTop: '2px' }}>
           {shared
             ? tr('Your family can see how this friendship is going. They cannot change anything here.')
             : tr('Kept private from family. Only you can change this.')}

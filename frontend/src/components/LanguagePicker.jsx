@@ -8,6 +8,7 @@
 // remembered in this browser.
 import { Globe } from 'lucide-react';
 import { LANGUAGES, setLanguage, tr, useLanguage } from '../i18n';
+import { askBeforeLeaving } from '../lib/leaveQuestion';
 
 const SF = '-apple-system, "SF Pro Text", system-ui, sans-serif';
 
@@ -33,10 +34,10 @@ export default function LanguagePicker({ style, align = 'center' }) {
             role="radio"
             aria-checked={on}
             lang={code}
-            onClick={() => setLanguage(code)}
+            onClick={() => { if (!on) askBeforeLeaving(() => setLanguage(code)); }}
             style={{
-              minHeight: '44px', padding: '0 12px', borderRadius: '9999px',
-              border: 'none', cursor: 'pointer', fontFamily: SF, fontSize: '15px',
+              minHeight: '44px', padding: '0 8px', borderRadius: '9999px', whiteSpace: 'nowrap',
+              border: 'none', cursor: 'pointer', fontFamily: SF, fontSize: 'var(--text-sm)',
               fontWeight: on ? 600 : 400,
               color: on ? 'var(--ink)' : 'var(--ink-slate)',
               background: on ? 'var(--surface)' : 'transparent',

@@ -126,7 +126,7 @@ export default function GuestList({ reunion, mode, canEdit, addPrimary = false, 
           <div>
             <label htmlFor="guest-name" style={label}>{tr('Name')}</label>
             <input id="guest-name" className="field" value={name} onChange={(e) => { setName(e.target.value); if (error) setError(null); }} aria-invalid={!!error} />
-            {error && <p role="alert" style={{ fontSize: 'var(--text-sm)', color: 'var(--red-deep)', margin: '6px 0 0' }}>{error}</p>}
+            {error && <p role="alert" style={{ fontSize: 'var(--text-sm)', color: 'var(--danger-ink)', margin: '6px 0 0' }}>{error}</p>}
           </div>
           <div>
             <label htmlFor="guest-phone" style={label}>{tr('Phone, if known')}</label>

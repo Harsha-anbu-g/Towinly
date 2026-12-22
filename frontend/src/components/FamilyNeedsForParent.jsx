@@ -6,7 +6,7 @@
 // again before it lets anything through, so a power taken back stops working
 // even if this screen is still open.
 import { useState } from 'react';
-import api from '../api/axios';
+import { postHelpRequest, deleteRequest } from '../api/needs';
 import { useToast } from '../context/useToast';
 import { tr } from '../i18n';
 
@@ -70,7 +70,7 @@ export default function FamilyNeedsForParent({
     setPosting(true);
     setFormMsg('');
     try {
-      await api.post('/needs', {
+      await postHelpRequest({
         title: form.title.trim(),
         description: form.description.trim() || null,
         category: form.category,
@@ -94,7 +94,7 @@ export default function FamilyNeedsForParent({
     setConfirmId(null);
     setBusyId(needId);
     try {
-      await api.delete(`/needs/${needId}`);
+      await deleteRequest(needId);
       toast.success(tr('Closed that request for {parent}.', { parent }));
       onChanged?.();
     } catch (err) {
@@ -113,7 +113,7 @@ export default function FamilyNeedsForParent({
       {/* One line, in the same words as every other "acting for them" note on
           this page: the request is theirs, your name is on it. */}
       {canManage && (
-        <p style={{ fontSize: '14px', color: 'var(--gold-deep)', fontFamily: SFText, margin: '0 0 12px', lineHeight: 1.5 }}>
+        <p style={{ fontSize: 'var(--text-sm)', color: 'var(--gold-deep)', fontFamily: SFText, margin: '0 0 12px', lineHeight: 1.5 }}>
           {tr('{parent} asked you to handle these. Helpers see your name on anything you do here.', { parent })}
         </p>
       )}
@@ -130,12 +130,12 @@ export default function FamilyNeedsForParent({
             {n.title}
           </p>
           {n.description && (
-            <p style={{ fontSize: '15px', color: 'var(--ink-3)', margin: '6px 0 0', lineHeight: 1.5 }}>
+            <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-3)', margin: '6px 0 0', lineHeight: 1.5 }}>
               {n.description}
             </p>
           )}
           {n.actedByName && (
-            <p style={{ fontSize: '14px', fontWeight: 600, color: 'var(--gold-deep)', fontFamily: SFText, margin: '6px 0 0', lineHeight: 1.4 }}>
+            <p style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--gold-deep)', fontFamily: SFText, margin: '6px 0 0', lineHeight: 1.4 }}>
               {tr('Asked by {actedByName}, for {parent}', { actedByName: n.actedByName, parent })}
             </p>
           )}
@@ -290,17 +290,17 @@ export default function FamilyNeedsForParent({
                   onClick={() => setForm(f => ({ ...f, urgency: key }))}
                   style={chipBtn(form.urgency === key)}
                 >
-                  {label}
+                  {tr(label)}
                 </button>
               ))}
             </div>
           </div>
 
           {formMsg && (
-            <p className="danger-text" style={{ fontSize: '16px', fontWeight: 500, margin: 0, lineHeight: 1.4 }}>{formMsg}</p>
+            <p role="alert" className="danger-text" style={{ fontSize: '16px', fontWeight: 500, margin: 0, lineHeight: 1.4 }}>{formMsg}</p>
           )}
 
-          <p style={{ fontSize: '15px', color: 'var(--gold-deep)', fontFamily: SFText, margin: 0, lineHeight: 1.5 }}>
+          <p style={{ fontSize: 'var(--text-sm)', color: 'var(--gold-deep)', fontFamily: SFText, margin: 0, lineHeight: 1.5 }}>
             {tr("This goes out as {parent}'s request, with your name on it as the person who asked.", { parent })}
           </p>
 

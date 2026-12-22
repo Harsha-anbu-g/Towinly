@@ -1,7 +1,7 @@
 // The seven reunion steps as the site reads them, mirroring the server's rules
 // so no button is shown that the server would refuse. Same file as the phone app.
 import { describe, it, expect } from 'vitest'
-import { STEPS, STEP_NAMES, GUEST_STATES, stepIndex, nextAction, guestLine } from './reunionSteps'
+import { STEPS, STEP_NAMES, GUEST_STATES, stepExplain, stepIndex, nextAction, guestLine } from './reunionSteps'
 
 describe('reunion steps', () => {
   it('seven steps, in order, with elder words', () => {
@@ -29,5 +29,15 @@ describe('reunion steps', () => {
     expect(allHome.enabled).toBe(true)
     expect(allHome.closes).toBe(true)
     expect(guestLine({ guestCount: 6, comingCount: 3 })).toBe('6 remembered · 3 coming')
+  })
+})
+
+describe('stepExplain', () => {
+  it('tells the elder they approve the plan, and the organiser that the elder does', () => {
+    expect(stepExplain(3, true)).toMatch(/You approve it/)
+    expect(stepExplain(3, false)).toMatch(/The elder approves it/)
+  })
+  it('falls back to the shared line where both seats read the same thing', () => {
+    expect(stepExplain(4, false)).toBe(stepExplain(4, true))
   })
 })

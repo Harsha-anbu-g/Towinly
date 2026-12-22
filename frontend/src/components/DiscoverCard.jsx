@@ -9,7 +9,7 @@ import { tr } from '../i18n';
 // The proof every large people site puts on a card: stars and how many
 // reviews, the checks passed, and when they joined. (Trust points stay on the
 // profile; two different ★ numbers on one card read as one.)
-function Proof({ person }) {
+export function Proof({ person }) {
   const count = person.reviewCount || 0;
   const rating = count > 0 && person.averageRating != null
     ? (count === 1
@@ -36,7 +36,7 @@ function Proof({ person }) {
   );
 }
 
-// status: 'connected' | 'requested' | any other string (an error to show) | null
+// status: 'connected' | 'requested' | 'invited' | any other string (an error to show) | null
 export default function DiscoverCard({ person, index = 0, fallbackName, tags = [], status, adding, onAdd, onView }) {
   const pill = (text, color) => (
     <span style={{ fontSize: 'var(--text-xs)', background: 'var(--surface-2)', color, padding: '12px 18px', borderRadius: '9999px', fontWeight: 600, textAlign: 'center' }}>{text}</span>
@@ -49,7 +49,7 @@ export default function DiscoverCard({ person, index = 0, fallbackName, tags = [
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
             <p style={{ fontWeight: 600, fontSize: 'var(--text-base)', color: 'var(--ink)', margin: 0 }}>{person.name || fallbackName}</p>
             {person.age != null && (
-              <span style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-slate)', fontWeight: 500 }}>{tr('Age {age}', { age: person.age })}</span>
+              <span style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', fontWeight: 500 }}>{tr('Age {age}', { age: person.age })}</span>
             )}
           </div>
           {(person.city || person.distanceKm > 0) && (
@@ -71,15 +71,15 @@ export default function DiscoverCard({ person, index = 0, fallbackName, tags = [
         <div className="card-actions" style={{ display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'stretch', flexShrink: 0 }}>
           {status === 'connected' ? pill(tr('Friends'), 'var(--green-deep)')
             : status === 'requested' ? pill(tr('Requested'), 'var(--ink-slate)')
-            : status ? pill(status, 'var(--ink-slate)')
+            : status && status !== 'invited' ? pill(status, 'var(--ink-slate)')
             : (
               <button onClick={onAdd} disabled={adding}
                 style={{ minHeight: '44px', padding: '0 22px', background: 'var(--blue-wash)', color: 'var(--blue-deep)', border: '1px solid var(--blue-soft)', borderRadius: '9999px', fontSize: 'var(--text-sm)', fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>
-                {adding ? tr('Sending…') : tr('Add Friend')}
+                {adding ? tr('Sending…') : status === 'invited' ? tr('Accept') : tr('Add Friend')}
               </button>
             )}
           <button onClick={onView}
-            style={{ height: '44px', padding: '0 14px', background: 'var(--canvas)', color: 'var(--ink-slate)', border: '1px solid var(--border)', borderRadius: '9999px', fontSize: '14px', fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>
+            style={{ height: '44px', padding: '0 14px', background: 'var(--canvas)', color: 'var(--ink-slate)', border: '1px solid var(--border)', borderRadius: '9999px', fontSize: 'var(--text-sm)', fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>
             {tr('View Profile')}
           </button>
         </div>

@@ -30,7 +30,7 @@ describe('Login error announcement', () => {
 
     await user.type(screen.getByLabelText(/username, gmail, or phone/i), 'wrong@example.com')
     await user.type(screen.getByLabelText(/^password$/i), 'wrongpassword1')
-    await user.click(screen.getByRole('button', { name: 'Log In' }))
+    await user.click(screen.getByRole('button', { name: 'Log in' }))
 
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('Invalid username or password.')
@@ -45,7 +45,7 @@ describe('Login error announcement', () => {
 
     await user.type(screen.getByLabelText(/username, gmail, or phone/i), 'real@example.com')
     await user.type(screen.getByLabelText(/^password$/i), 'goodpassword1')
-    await user.click(screen.getByRole('button', { name: 'Log In' }))
+    await user.click(screen.getByRole('button', { name: 'Log in' }))
 
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('Too many attempts. Try again in 15 minutes.')

@@ -10,7 +10,7 @@ export default function Privacy() {
     <div style={{ maxWidth: 720, margin: '0 auto', padding: '48px 24px', fontFamily: 'inherit', color: 'var(--ink-deep)', lineHeight: 1.7 }}>
       <button
         onClick={() => navigate(-1)}
-        style={{ background: 'none', border: 'none', color: 'var(--blue-deep)', cursor: 'pointer', fontSize: 'var(--text-sm)', marginBottom: 32, padding: 0 }}
+        style={{ background: 'none', border: 'none', color: 'var(--blue-deep)', cursor: 'pointer', fontSize: 'var(--text-sm)', marginBottom: 16, padding: 0, minHeight: 44 }}
       >
         ← Back
       </button>

@@ -223,7 +223,7 @@ function PersonTick({ person, checked, disabled, onToggle }) {
       <span>
         <span style={{ display: 'block', fontSize: '17px', color: 'var(--ink)' }}>{person.name}</span>
         {person.note && (
-          <span style={{ display: 'block', fontSize: '15px', color: 'var(--ink-3)', marginTop: '2px' }}>
+          <span style={{ display: 'block', fontSize: 'var(--text-sm)', color: 'var(--ink-3)', marginTop: '2px' }}>
             {person.note}
           </span>
         )}
@@ -266,7 +266,7 @@ function Blocked({ message, to, label }) {
       {to && (
         <a href={to} style={{
           display: 'inline-flex', alignItems: 'center', minHeight: '44px',
-          fontSize: '16px', color: 'var(--blue)', marginTop: '6px',
+          fontSize: '16px', color: 'var(--blue-deep)', marginTop: '6px',
         }}>
           {label}
         </a>
@@ -284,7 +284,7 @@ const cardStyle = {
 };
 
 const stepCount = {
-  fontSize: '15px',
+  fontSize: 'var(--text-sm)',
   fontWeight: 600,
   color: 'var(--ink-3)',
   letterSpacing: '0.02em',
@@ -310,7 +310,7 @@ const blurbStyle = {
 const subHead = { fontSize: '17px', fontWeight: 600, color: 'var(--ink)', fontFamily: SF, margin: 0 };
 
 const quietLine = {
-  fontSize: '15px',
+  fontSize: 'var(--text-sm)',
   color: 'var(--ink-3)',
   lineHeight: 1.5,
   margin: '14px 0 0',

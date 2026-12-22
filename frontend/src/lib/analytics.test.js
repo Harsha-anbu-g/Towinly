@@ -6,7 +6,7 @@
 // that has already been rendered to the page — which is exactly what a story, a
 // letter and a revealed sealed item are.
 import { describe, it, expect } from 'vitest'
-import { NO_CAPTURE, PASS_ON_ROUTES, posthogOptions } from './analytics'
+import { NO_CAPTURE, PASS_ON_ROUTES, cleanEvent, posthogOptions } from './analytics'
 
 describe('the no-capture marker', () => {
   it('is the class PostHog itself looks for', () => {
@@ -21,15 +21,47 @@ describe('session replay', () => {
     expect(posthogOptions.session_recording.blockClass).toBe(NO_CAPTURE)
   })
 
-  it('masks the text under the marker as well as blocking it', () => {
-    // Belt and braces: blockClass drops the element, maskTextSelector replaces its
-    // words. Either alone would be enough; a privacy control on somebody's last
-    // words should not rest on one option being spelled right.
-    expect(posthogOptions.session_recording.maskTextSelector).toBe(`.${NO_CAPTURE}`)
+  it('masks every word on the page, not only the marked ones', () => {
+    expect(posthogOptions.session_recording.maskTextSelector).toBe('*')
+  })
+
+  it('leaves pictures and phone links out of the recording', () => {
+    document.body.innerHTML = '<img src="x"><a href="tel:+15145550100">call</a><a href="/trust">trust</a>'
+    expect(document.querySelectorAll(posthogOptions.session_recording.blockSelector)).toHaveLength(2)
+  })
+
+  it('records a page address without its reset token', () => {
+    expect(posthogOptions.session_recording.maskCapturedNetworkRequestFn({
+      name: 'https://www.towinly.com/reset-password?token=secret',
+    }).name).toBe('https://www.towinly.com/reset-password')
   })
 
   it('still masks everything typed into a field', () => {
     expect(posthogOptions.session_recording.maskAllInputs).toBe(true)
+  })
+})
+
+describe('events', () => {
+  it('leave without query strings, codes or phone numbers', () => {
+    const sent = JSON.stringify(cleanEvent({
+      event: '$pageview',
+      properties: {
+        token: 'phc_project_key',
+        $current_url: 'https://www.towinly.com/auth/callback?code=secret#secret',
+        $external_click_url: 'tel:+15145550100',
+        $set: { $current_url: 'https://www.towinly.com/verify-email?token=secret' },
+      },
+      $set_once: { $initial_current_url: 'https://www.towinly.com/reset-password?token=secret' },
+    }))
+    expect(sent).not.toContain('secret')
+    expect(sent).not.toContain('5145550100')
+    expect(sent).toContain('phc_project_key')
+    expect(sent).toContain('https://www.towinly.com/auth/callback')
+  })
+
+  it('carry neither the words nor the attributes of what was clicked', () => {
+    expect(posthogOptions.mask_all_text).toBe(true)
+    expect(posthogOptions.mask_all_element_attributes).toBe(true)
   })
 })
 

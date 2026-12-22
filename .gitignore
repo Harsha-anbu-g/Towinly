@@ -28,6 +28,9 @@ logs/
 
 # Node
 node_modules/
+
+# Local code analysis output
+/.ua/
 dist/
 build/
 *.csv

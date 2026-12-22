@@ -1,4 +1,5 @@
 import { dateLocale, tr } from '../i18n';
+import { parseServerDate } from '../lib/utils';
 /**
  * The words "What I pass on" uses, in one place.
  *
@@ -570,8 +571,8 @@ export const SHEET = {
  * somebody doubt the whole page.
  */
 export const onDay = (value) => {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
+  const date = parseServerDate(value);
+  if (!date) return '';
   return date.toLocaleDateString(dateLocale('en-GB'), { day: 'numeric', month: 'long' });
 };
 
@@ -584,8 +585,8 @@ export const onDay = (value) => {
  * tell them which one to believe.
  */
 export const onDayInFull = (value) => {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
+  const date = parseServerDate(value);
+  if (!date) return '';
   return date.toLocaleDateString(dateLocale('en-GB'), { day: 'numeric', month: 'long', year: 'numeric' });
 };
 

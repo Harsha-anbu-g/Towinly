@@ -6,7 +6,7 @@
 // helper is told that plainly. The server re-checks the parent's grant before
 // it accepts the step.
 import { useState } from 'react';
-import api from '../api/axios';
+import { confirmTrust } from '../api/connections';
 import { useToast } from '../context/useToast';
 import { tr } from '../i18n';
 
@@ -33,7 +33,7 @@ export default function FamilyTrustAdvance({
     try {
       // No elder id in the body on purpose: the connection already names both
       // seats, so the server works out whose seat this caller may take.
-      await api.post(`/trust/${connectionId}/confirm`);
+      await confirmTrust(connectionId);
       toast.success(tr('Step taken for {parent}. {firstName} will see you moved it.', { parent, firstName }));
       onChanged?.();
     } catch (err) {
@@ -69,7 +69,7 @@ export default function FamilyTrustAdvance({
         </svg>
         {busy ? tr('Moving…') : tr('Move the next step forward for {parent}', { parent })}
       </button>
-      <p style={{ fontSize: '15px', color: 'var(--gold-deep)', fontFamily: SFText, margin: '8px 0 0', lineHeight: 1.5 }}>
+      <p style={{ fontSize: 'var(--text-sm)', color: 'var(--gold-deep)', fontFamily: SFText, margin: '8px 0 0', lineHeight: 1.5 }}>
         {tr("The step counts as {parent}'s. {firstName} sees that you took it for them.", { parent, firstName })}
       </p>
     </div>

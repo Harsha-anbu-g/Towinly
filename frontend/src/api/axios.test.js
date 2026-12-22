@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import api from './axios'
+import { SIGNED_OUT_EVENT } from '../lib/session'
 
 // axios keeps registered interceptors in a public handlers array; invoking
 // them directly lets us test the auth logic without real network calls.
@@ -47,6 +48,22 @@ describe('response interceptor (session handling)', () => {
     await responseInterceptor.rejected(apiError(401)).catch(() => {})
     expect(localStorage.getItem('token')).toBeNull()
     expect(sessionStorage.getItem('sessionExpired')).toBe('1')
+  })
+
+  it('stays on the page when something is half written, and says the session ended', async () => {
+    document.body.innerHTML = '<textarea>Dear Raj</textarea>'
+    document.body.firstChild.dispatchEvent(new Event('input', { bubbles: true }))
+    const heard = vi.fn()
+    window.addEventListener(SIGNED_OUT_EVENT, heard)
+    const err = apiError(401)
+    await expect(responseInterceptor.rejected(err)).rejects.toBe(err)
+    window.removeEventListener(SIGNED_OUT_EVENT, heard)
+    document.body.innerHTML = ''
+
+    expect(heard).toHaveBeenCalledTimes(1)
+    expect(localStorage.getItem('token')).toBeNull()
+    expect(err.leavingPage).toBeUndefined()
+    expect(sessionStorage.getItem('sessionExpired')).toBeNull()
   })
 
   it('does NOT log out on 403 — user is authenticated but lacks an authority', async () => {

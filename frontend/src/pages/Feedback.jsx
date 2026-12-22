@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import api from '../api/axios';
+import { submitFeedback } from '../api/feedback';
 import { Mail, Phone, MapPin, Briefcase, Code2, Camera, Globe, Star } from 'lucide-react';
 import SiteFooter from '../components/SiteFooter';
 import SmoothInput from '../components/SmoothInput';
@@ -66,7 +66,7 @@ export default function Feedback() {
     setError('');
     setLoading(true);
     try {
-      await api.post('/feedback', {
+      await submitFeedback({
         name: form.name.trim() || null,
         email: form.email.trim() || null,
         phone: form.phone.trim() || null,
@@ -84,18 +84,18 @@ export default function Feedback() {
   const inputStyle = {
     width: '100%', padding: '10px 14px', borderRadius: '10px',
     border: '1px solid var(--border)', fontSize: '16px', fontFamily: SFText,
-    color: 'var(--ink)', background: 'var(--surface-pearl)', outline: 'none', boxSizing: 'border-box',
+    color: 'var(--ink)', background: 'var(--surface-pearl)', boxSizing: 'border-box',
   };
 
   const labelStyle = {
-    display: 'block', fontSize: '14px', fontWeight: 600,
+    display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600,
     color: 'var(--ink)', marginBottom: '6px', fontFamily: SFText,
   };
 
   return (
     <div style={{ minHeight: '100svh', background: 'var(--surface-pearl)' }}>
       <style>{`
-        .fb-shell { display: grid; grid-template-columns: 1fr 360px; gap: 32px; max-width: 1100px; margin: 0 auto; padding: 48px 32px; align-items: start; }
+        .fb-shell { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 32px; max-width: 1100px; margin: 0 auto; padding: 48px 32px; align-items: start; }
         .fb-left { position: sticky; top: 24px; display: flex; flex-direction: column; gap: 16px; }
         .fb-card { background: var(--canvas); border-radius: 18px; border: 1px solid var(--border); padding: 28px 28px; }
         .fb-portfolio { transition: border-color 150ms ease-out; }
@@ -105,7 +105,7 @@ export default function Feedback() {
         .fb-ratings { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 24px; }
         @media (max-width: 860px) {
           .fb-brand { padding: 20px 16px 0; }
-          .fb-shell { grid-template-columns: 1fr; padding: 24px 16px; }
+          .fb-shell { grid-template-columns: minmax(0, 1fr); padding: 24px 16px; }
           .fb-left { position: static; }
           .fb-3col { grid-template-columns: 1fr; }
           .fb-ratings { grid-template-columns: 1fr; }
@@ -192,7 +192,7 @@ export default function Feedback() {
                   </p>
                   <div className="fb-ratings">
                     {RATINGS.map(({ key, label }) => (
-                      <div key={key} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                      <div key={key} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
                         <span style={{ fontFamily: SFText, fontSize: 'var(--text-sm)', color: 'var(--ink)' }}>{label}</span>
                         <StarRating value={ratings[key] || 0} onChange={val => setRating(key, val)} />
                       </div>
@@ -235,11 +235,11 @@ export default function Feedback() {
                 <h2 style={{ fontFamily: SF, fontSize: '17px', fontWeight: 600, color: 'var(--ink)', margin: 0 }}>
                   {tr('Harshavardhan Anbuchezhian Gowri')}
                 </h2>
-                <p style={{ fontFamily: SFText, fontSize: '14px', color: 'var(--ink-3)', margin: 0 }}>{tr('Harsha')}</p>
+                <p style={{ fontFamily: SFText, fontSize: 'var(--text-sm)', color: 'var(--ink-3)', margin: 0 }}>{tr('Harsha')}</p>
               </div>
             </div>
 
-            <p style={{ fontFamily: SFText, fontSize: '14px', color: 'var(--blue-deep)', fontWeight: 600, margin: '0 0 2px' }}>
+            <p style={{ fontFamily: SFText, fontSize: 'var(--text-sm)', color: 'var(--blue-deep)', fontWeight: 600, margin: '0 0 2px' }}>
               {tr('Full-Stack Engineer · Aspiring Entrepreneur · AI-Driven Developer')}
             </p>
             <p style={{ fontFamily: SFText, fontSize: 'var(--text-xs)', color: 'var(--ink-3)', margin: '0 0 16px' }}>
@@ -251,21 +251,21 @@ export default function Feedback() {
             <p style={{ fontFamily: SFText, fontSize: 'var(--text-sm)', color: 'var(--ink)', fontWeight: 600, margin: '0 0 6px', lineHeight: 1.5 }}>
               {tr("This isn't a university project. Towinly is my future startup.")}
             </p>
-            <p style={{ fontFamily: SFText, fontSize: '14px', color: 'var(--ink-3)', margin: '0 0 20px', lineHeight: 1.6 }}>
+            <p style={{ fontFamily: SFText, fontSize: 'var(--text-sm)', color: 'var(--ink-3)', margin: '0 0 20px', lineHeight: 1.6 }}>
               {tr("I'm building something real, and your feedback is what shapes it. Love the idea? Want to connect? Let's talk.")}
             </p>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
               {CONTACTS.map(({ icon: Icon, label, href }) => (
-                <div key={label} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div key={label} style={{ display: 'flex', alignItems: 'center', gap: '10px', minHeight: '44px' }}>
                   <Icon size={15} color="var(--blue)" style={{ flexShrink: 0 }} />
                   {href ? (
                     <a href={href} target="_blank" rel="noopener noreferrer"
-                      style={{ fontFamily: SFText, fontSize: '14px', color: 'var(--blue-deep)', textDecoration: 'none' }}>
+                      style={{ fontFamily: SFText, fontSize: 'var(--text-sm)', color: 'var(--blue-deep)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', minHeight: '44px' }}>
                       {label}
                     </a>
                   ) : (
-                    <span style={{ fontFamily: SFText, fontSize: '14px', color: 'var(--ink-3)' }}>{label}</span>
+                    <span style={{ fontFamily: SFText, fontSize: 'var(--text-sm)', color: 'var(--ink-3)' }}>{label}</span>
                   )}
                 </div>
               ))}
@@ -278,7 +278,7 @@ export default function Feedback() {
             href="https://harshavardhanag.com/"
             target="_blank" rel="noopener noreferrer"
             style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px',
+              display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px',
               padding: '18px 24px', textDecoration: 'none', cursor: 'pointer',
             }}
           >
@@ -289,9 +289,9 @@ export default function Feedback() {
             <span
               style={{
                 display: 'flex', alignItems: 'center', gap: '6px',
-                background: 'var(--trust-gold)', color: '#fff', padding: '9px 16px',
-                borderRadius: '9999px', fontSize: '14px', fontWeight: 600,
-                fontFamily: SFText, whiteSpace: 'nowrap', flexShrink: 0,
+                background: 'var(--trust-gold)', color: 'var(--canvas)', padding: '9px 16px',
+                borderRadius: '9999px', fontSize: 'var(--text-sm)', fontWeight: 600,
+                fontFamily: SFText,
               }}
             >
               <Globe size={13} />

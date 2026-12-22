@@ -10,7 +10,7 @@
 
 
 import {
-  Armchair, HandHeart, ShoppingBag, Car, MessageCircle,
+  MessageCircle,
   BadgeCheck, TrendingUp, Star, Link2, Phone, Video, Share2, Coffee,
   Users, Eye, Bell,
 } from 'lucide-react';
@@ -23,7 +23,6 @@ const SF    = `-apple-system, 'SF Pro Text', system-ui, sans-serif`;    // body
 
 const INK   = 'var(--ink)';
 const SLATE = 'var(--ink-slate)';
-const FAINT = 'var(--ink-4)';
 const HAIR  = 'var(--border)';   // warm hairline for structural card borders
 const BLUE  = 'var(--blue-teal)';         // interactive/semantic only
 const SKY   = 'var(--blue)';
@@ -164,56 +163,6 @@ function NoteBox({ children, align = 'center' }) {
   );
 }
 
-// The exchange as a small table: what one column has, the other column needs,
-// so the mirrored structure carries the emphasis and no word in the copy has
-// to shout (replaces the old bolded NoteBox sentences on slide 6). All cells
-// live in ONE grid — the two columns share rows, so the hairlines (drawn by a
-// 1px gap over a hairline background) align across the center divider like
-// real table rules. Cell placement comes from the .landing-exchange
-// grid-template-areas in index.css, which restacks the sides as two complete
-// mini-tables below 640px.
-function ExchangeBoard({ sides }) {
-  return (
-    <div className="landing-exchange" style={{
-      display: 'grid', gap: '1px', background: HAIR,
-      border: `1px solid ${HAIR}`, borderRadius: '14px', overflow: 'hidden',
-      maxWidth: '620px', margin: '0 auto', textAlign: 'left',
-    }}>
-      {sides.map(({ role, icon, have, need }, i) => {
-        const Icon = icon;
-        const col = i === 0 ? 'e' : 'h';
-        return [
-          // Header cell — centered and tinted, like a table head
-          <p key={`${role}-head`} style={{
-            gridArea: `${col}-head`, background: 'var(--surface-2)',
-            fontFamily: SANS, fontSize: TEXT, fontWeight: 600, color: INK,
-            margin: 0, padding: '10px 22px', letterSpacing: '-0.2px',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
-          }}>
-            <Icon size={16} strokeWidth={2.1} style={{ color: SLATE, flexShrink: 0 }} />
-            {tr(role)}
-          </p>,
-          ...[['have', tr('Have'), have], ['need', tr('Need'), need]].map(([area, label, text]) => (
-            <div key={`${role}-${area}`} style={{
-              gridArea: `${col}-${area}`, background: 'var(--canvas)',
-              display: 'flex', gap: '10px', padding: '10px 22px',
-            }}>
-              <span style={{
-                fontFamily: SANS, fontSize: TEXT, fontWeight: 600, color: SLATE,
-                
-                width: '76px', flexShrink: 0,
-              }}>{label}</span>
-              <span style={{ fontFamily: SF, fontSize: TEXT, color: 'var(--ink-2)', lineHeight: 1.5 }}>
-                {text}
-              </span>
-            </div>
-          )),
-        ];
-      })}
-    </div>
-  );
-}
-
 // Each ladder stage carries its own icon — the meaning at a glance (elders parse
 // a phone glyph faster than the word). Sequence is shown by the rail itself.
 const STAGE_ICONS = {
@@ -286,59 +235,10 @@ function StageLadder({ stages }) {
   );
 }
 
-// ── The six sections ─────────────────────────────────────────────────────
+// ── The sections ─────────────────────────────────────────────────────
 // Each section: { id, wide?, render() }
 
 export const SECTIONS = [
-  {
-    id: 'people',
-    render: () => (
-      <Slide>
-        <Title align="center">{tr('Three kinds of people')}</Title>
-        <Lead align="center">{tr('Everyone on Towinly is one of these three.')}</Lead>
-        <div style={{ height: '24px' }} />
-        <CardGrid>
-          <MiniCard title={tr('Elder')} icon={Armchair}>
-            {tr('An older person looking for friendship, company, or help with daily tasks.')}
-          </MiniCard>
-          <MiniCard title={tr('Helper')} icon={HandHeart}>
-            {tr('A younger person who gives time, company, and a hand with everyday things.')}
-          </MiniCard>
-          <MiniCard title={tr('Family')} icon={Users}>
-            {tr("A relative who stays close, sees how their elder's friendships grow, and helps when needed.")}
-          </MiniCard>
-        </CardGrid>
-      </Slide>
-    ),
-  },
-  {
-    id: 'solves',
-    render: () => (
-      <Slide>
-        <Title align="center">{tr('Help is hard to find alone for elder people')}</Title>
-        <Lead align="center">
-          {tr("Small daily things, like shopping, a ride, or someone to talk to, take energy that elders don't always have.")}
-        </Lead>
-        {/* The three examples from the lead, as scannable chips */}
-        <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', flexWrap: 'wrap', margin: '20px 0 0' }}>
-          {[[ShoppingBag, tr('Shopping')], [Car, tr('A ride')], [MessageCircle, tr('Someone to talk to')]].map(([I, label]) => (
-            <span key={label} style={{
-              display: 'inline-flex', alignItems: 'center', gap: '8px',
-              background: 'var(--canvas)', border: `1px solid ${HAIR}`, borderRadius: '9999px',
-              padding: '9px 16px', fontFamily: SF, fontSize: TEXT, fontWeight: 500, color: SLATE,
-            }}>
-              <I size={16} strokeWidth={2} style={{ color: BLUE }} />
-              {label}
-            </span>
-          ))}
-        </div>
-        <div style={{ height: '18px' }} />
-        <Body align="center">
-          {tr('On Towinly, an elder simply asks. Helpers nearby see the request and come to help with whatever is needed.')}
-        </Body>
-      </Slide>
-    ),
-  },
   {
     id: 'trust',
     wide: true,
@@ -347,7 +247,7 @@ export const SECTIONS = [
         {/* Left: story */}
         <div className="landing-split-text" style={{ flex: 1, textAlign: 'left' }}>
           <Title align="left">
-            {emphasize(tr('*Trust* is earned,'), (part) => <span style={{ color: GOLD }}>{part}</span>)}<br />{tr('not given')}
+            <span style={{ color: GOLD }}>{tr('Trust Score')}</span>
           </Title>
           <Lead align="left">
             {emphasize(tr('Letting someone new into your life is a big step. So every member has a *Trust Score*, visible to elders before they ever say yes.'), (part) => <span style={{ color: GOLD, fontWeight: 600 }}>{part}</span>)}
@@ -356,6 +256,10 @@ export const SECTIONS = [
           <NoteBox align="left">
             {emphasize(tr('Each person you help can earn you a *maximum of 15 points*, so your score grows with every help you finish.'), (part) => <strong style={{ color: INK }}>{part}</strong>)}
           </NoteBox>
+          <div style={{ height: '14px' }} />
+          <Body align="left">
+            {emphasize(tr('The higher your score, the *bigger the help* people trust you with.'), (part) => <strong style={{ color: GOLD_TEXT }}>{part}</strong>)}
+          </Body>
         </div>
 
         {/* Right: three score cards + total */}
@@ -437,39 +341,6 @@ export const SECTIONS = [
         <NoteBox>
           {tr('The elder is always in charge. One switch turns family sharing on or off, at any time.')}
         </NoteBox>
-      </Slide>
-    ),
-  },
-  {
-    id: 'why',
-    render: () => (
-      <Slide>
-        <Title align="center">{tr('Both sides win')}</Title>
-        <Lead align="center">
-          {tr("Today's elders use phones, shop online, and pay online. Tomorrow there will be many more. But the hardest parts of growing older haven't changed: feeling lonely, and not having enough energy for everyday things.")}
-        </Lead>
-        <div style={{ height: '14px' }} />
-        {/* Read across: each side's Have answers the other side's Need. */}
-        <ExchangeBoard sides={[
-          {
-            role: 'Elders', icon: Armchair,
-            have: tr('Time, money, and life lessons to share'),
-            need: tr('Energy and company'),
-          },
-          {
-            role: 'Helpers', icon: HandHeart,
-            have: tr('Energy, time, and good company'),
-            need: tr('Money, care, and life advice'),
-          },
-        ]} />
-        {/* The payoff line, set like the tagline: serif 400, italic emphasis. */}
-        <p style={{
-          fontFamily: SERIF, fontSize: TEXT, fontWeight: 400, color: INK,
-          letterSpacing: '-0.01em', lineHeight: 1.4, textAlign: 'center',
-          maxWidth: '54ch', margin: '16px auto 0', textWrap: 'balance',
-        }}>
-          {emphasize(tr('Towinly is where they meet and share, and *both* win.'), (part) => <span style={{ fontStyle: 'italic' }}>{part}</span>)}
-        </p>
       </Slide>
     ),
   },

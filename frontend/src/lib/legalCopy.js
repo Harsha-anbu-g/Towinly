@@ -191,7 +191,14 @@ export function privacySections(email) {
         + 'connections and requests you have) to OpenAI to write its answer and to find '
         + 'the matching page of the guide. If you ask about your connections, family or '
         + 'requests, it also sends their first names, how you are linked, and the request '
-        + 'titles. OpenAI never gets your email address or phone number.' },
+        + 'titles. To match people with the right requests, the words of help requests and of '
+        + 'what people write about themselves also go to OpenAI, without the name on the account. '
+        + 'We take email addresses and phone numbers out before anything is sent.' },
+
+    { h: 'How we see what works',
+      p: 'On this website, a service called PostHog shows us which pages people open and where '
+        + 'they get stuck. It can replay a visit with every word and picture on the page covered, '
+        + 'so we never see your messages, names or phone numbers there.' },
 
     { h: 'Location',
       p: 'If you share your location, we use it only to show you people who are nearby. You can '

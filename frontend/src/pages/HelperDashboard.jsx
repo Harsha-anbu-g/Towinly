@@ -1,28 +1,33 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import NavBar from '../components/NavBar';
-import TrustRuleNote from '../components/TrustRuleNote';
 import TrustJourney from '../components/TrustJourney';
 import HelperFamilyUpdates from '../components/HelperFamilyUpdates';
+import LoadFailed from '../components/LoadFailed';
+import PausedCard from '../components/PausedCard';
 import SegmentedTabs, { SegmentEmpty } from '../components/SegmentedTabs';
 import BlurFade from '../components/magic/BlurFade';
 import LocationPrompt from '../components/LocationPrompt';
 import LocationPrimer from '../components/LocationPrimer';
 import LocationBlocked from '../components/LocationBlocked';
-import api from '../api/axios';
+import { saveProfileLocation } from '../api/profile';
+import * as friendsApi from '../api/connections';
+import * as requestsApi from '../api/needs';
+import { listFamilyBehindMe } from '../api/family';
 import { useToast } from '../context/useToast';
 import { useAuth } from '../context/useAuth';
 import { useSeenIds } from '../lib/useSeenIds';
 import Avatar from '../components/ui/Avatar';
 import DiscoverCard from '../components/DiscoverCard';
 import { parseServerDate } from '../lib/utils';
+import { toInitials } from '../lib/initials';
 import { tr } from '../i18n';
 
 function TabBadge({ count }) {
   if (!count) return null;
   return (
     <span aria-hidden="true" className="dash-tab-badge" style={{
-      background: 'var(--ink-slate)', color: 'var(--canvas)',
+      background: 'var(--red)', color: 'var(--canvas)',
     }}>{count}</span>
   );
 }
@@ -75,7 +80,6 @@ const sortNeeds = (a, b) => {
 
 const fmtPhone = (p) => { const d = (p || '').replace(/\D/g, ''); return d.length === 11 && d.startsWith('1') ? `+1 (${d.slice(1, 4)}) ${d.slice(4, 7)}-${d.slice(7)}` : p; };
 
-const initials = (name) => name ? name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() : '?';
 
 // Plain, everyday words for the help categories.
 const CATEGORY = {
@@ -88,6 +92,7 @@ const CATEGORY = {
 const catLabel = (c) => CATEGORY[c] || c;
 
 // Review tags are saved in English; tr() shows them in the reader's language.
+const EMPTY_REVIEW = { rating: 5, tags: [], comment: '', safetyConcern: false };
 const REVIEW_TAGS = ['Friendly', 'Punctual', 'Respectful', 'Helpful', 'Patient'];
 
 // Plain, everyday relative time — "just now", "2 days ago", "3 weeks ago" —
@@ -134,7 +139,7 @@ function NeedCard({ need, index, applying, onApply, onWithdraw, onOpenProfile })
                 <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--red)' }} />{tr('Urgent')}
               </span>
             )}
-            <span style={{ fontSize: '14px', color: 'var(--ink-slate)' }}>
+            <span style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)' }}>
               {need.distanceKm != null ? tr('{km} km', { km: Math.round(need.distanceKm * 10) / 10 }) + ' · ' : ''}{tr('Posted by')}{' '}
               {need.elderId ? (
                 <button onClick={() => onOpenProfile(need.elderId)}
@@ -149,7 +154,7 @@ function NeedCard({ need, index, applying, onApply, onWithdraw, onOpenProfile })
               helper is about to answer it, so they should know whose words these
               are before they reply — the job is still the elder's. */}
           {need.actedByName && (
-            <p style={{ fontSize: '14px', fontWeight: 600, color: 'var(--gold-deep)', margin: '8px 0 0', lineHeight: 1.4 }}>
+            <p style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--gold-deep)', margin: '8px 0 0', lineHeight: 1.4 }}>
               {tr('Asked by {actedByName}, for {elderName}', { actedByName: need.actedByName, elderName: need.elderName })}
             </p>
           )}
@@ -162,14 +167,14 @@ function NeedCard({ need, index, applying, onApply, onWithdraw, onOpenProfile })
           ) : mine === 'PENDING' ? (
             <>
               <span style={{ height: '40px', display: 'inline-flex', alignItems: 'center', padding: '0 18px', background: 'var(--surface-2)', color: 'var(--ink-slate)', borderRadius: '9999px', fontSize: 'var(--text-sm)', fontWeight: 600 }}>{tr('Waiting to hear back')}</span>
-              <span style={{ fontSize: '13px', color: 'var(--ink-slate)', textAlign: 'right', maxWidth: '230px', lineHeight: 1.4 }}>{tr('The elder reviews all helpers and picks one.')}</span>
+              <span style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', textAlign: 'right', maxWidth: '230px', lineHeight: 1.4 }}>{tr('The elder reviews all helpers and picks one.')}</span>
               <button onClick={() => onWithdraw(need.id)}
-                style={{ fontSize: '14px', color: 'var(--ink-slate)', background: 'none', border: 'none', cursor: 'pointer', padding: '13px 10px', minHeight: '44px' }}>{' '}{tr('Withdraw')}
+                style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', background: 'none', border: 'none', cursor: 'pointer', padding: '13px 10px', minHeight: '44px' }}>{' '}{tr('Withdraw')}
               </button>
             </>
           ) : (
             <button onClick={() => onApply(need.id)} disabled={applying === need.id}
-              style={{ height: '40px', padding: '0 24px', background: 'var(--blue-wash)', color: 'var(--blue-deep)', border: '1px solid var(--blue-soft)', borderRadius: '9999px', fontSize: 'var(--text-sm)', fontWeight: 600, fontFamily: 'inherit', cursor: applying === need.id ? 'default' : 'pointer' }}>
+              style={{ height: '44px', padding: '0 24px', background: 'var(--blue-wash)', color: 'var(--blue-deep)', border: '1px solid var(--blue-soft)', borderRadius: '9999px', fontSize: 'var(--text-sm)', fontWeight: 600, fontFamily: 'inherit', cursor: applying === need.id ? 'default' : 'pointer' }}>
               {applying === need.id ? tr('Sending…') : tr('Offer to Help')}
             </button>
           )}
@@ -234,6 +239,8 @@ export default function HelperDashboard() {
   const [elders, setElders] = useState([]);
   // Other helpers nearby, to be friends who just chat (PEER connections).
   const [helperPeers, setHelperPeers] = useState([]);
+  const eldersRun = useRef(0);
+  const peersRun = useRef(0);
   const [helperPeersState, setHelperPeersState] = useState('idle'); // idle | loading | error | ready
   const [discovering, setDiscovering] = useState(false);
   const [discoverError, setDiscoverError] = useState(false);
@@ -271,10 +278,13 @@ export default function HelperDashboard() {
   const [respondingConn, setRespondingConn] = useState(null);
   const [confirmingTrust, setConfirmingTrust] = useState(null);
   const [reviewingConn, setReviewingConn] = useState(null);
-  const [reviewForm, setReviewForm] = useState({ rating: 5, tags: [], comment: '', safetyConcern: false });
+  const [reviewForm, setReviewForm] = useState(EMPTY_REVIEW);
   const [submittingReview, setSubmittingReview] = useState(false);
   const [reviewedConns, setReviewedConns] = useState(new Set());
   const [loading, setLoading] = useState(true);
+  const [friendsFailed, setFriendsFailed] = useState(false);
+  const [needsFailed, setNeedsFailed] = useState(false);
+  const [appliedFailed, setAppliedFailed] = useState(false);
   const [location, setLocation] = useState(null);
   const [locationStatus, setLocationStatus] = useState('idle');
   const [radiusKm, setRadiusKm] = useState(25);
@@ -282,51 +292,50 @@ export default function HelperDashboard() {
   async function loadNeeds(loc) {
     try {
       const coords = loc ?? location;
-      const res = coords
-        ? await api.get(`/needs/nearby?lat=${coords.lat}&lng=${coords.lng}&radiusKm=${radiusKm}`)
-        : await api.get('/needs/open');
-      setNeeds(res.data);
-    } catch { /* transient load error — keep last list */ }
+      setNeeds(await requestsApi.findOpenRequests(coords, radiusKm));
+      setNeedsFailed(false);
+    } catch { setNeedsFailed(true); }
   }
   async function loadMyApplications() {
-    try { const r = await api.get('/needs/applications'); setMyApplications(r.data); } catch { /* transient load error — keep last list */ }
+    try { setMyApplications(await requestsApi.listMyApplications()); setAppliedFailed(false); } catch { setAppliedFailed(true); }
   }
   async function loadConnections(silent = false) {
     if (!silent) setLoading(true);
-    try { const r = await api.get('/connections'); setConnections(r.data); } catch { /* transient load error — keep last list, spinner clears below */ }
+    try { setConnections(await friendsApi.listMyConnections()); setFriendsFailed(false); } catch { setFriendsFailed(true); }
     finally { if (!silent) setLoading(false); }
     // Who stands behind each elder friendship — derived server-side from the
     // elder's share switch, so the card only ever names people who could
     // already reach this helper.
-    try { const fb = await api.get('/family/behind-me'); setFamilyBehind(fb.data.entries || []); } catch { /* keep last list */ }
+    try { setFamilyBehind(await listFamilyBehindMe()); } catch { /* keep last list */ }
   }
   async function loadElders(loc) {
+    const run = ++eldersRun.current;
+    const isLatest = () => run === eldersRun.current;
     setDiscovering(true);
     setDiscoverError(false);
     try {
       const coords = loc ?? location;
-      let url = '/discover/elders';
-      if (coords) url += `?lat=${coords.lat}&lng=${coords.lng}&radiusKm=${radiusKm}`;
-      const r = await api.get(url);
-      setElders(r.data);
+      const found = await friendsApi.discoverElders(coords, radiusKm);
+      if (isLatest()) setElders(found);
     } catch {
-      setDiscoverError(true);
+      if (isLatest()) setDiscoverError(true);
     } finally {
-      setDiscovering(false);
+      if (isLatest()) setDiscovering(false);
     }
-    loadHelperPeers(loc ?? location);
+    if (isLatest()) loadHelperPeers(loc ?? location);
   }
 
   // The second list on Add Friends: other helpers, friends who just chat.
   async function loadHelperPeers(coords) {
+    const run = ++peersRun.current;
     setHelperPeersState('loading');
     try {
-      let url = '/discover/helpers';
-      if (coords) url += `?lat=${coords.lat}&lng=${coords.lng}&radiusKm=${radiusKm}`;
-      const r = await api.get(url);
-      setHelperPeers(r.data || []);
+      const found = await friendsApi.discoverHelpers(coords, radiusKm);
+      if (run !== peersRun.current) return;
+      setHelperPeers(found);
       setHelperPeersState('ready');
     } catch {
+      if (run !== peersRun.current) return;
       setHelperPeers([]);
       setHelperPeersState('error');
     }
@@ -352,7 +361,7 @@ export default function HelperDashboard() {
       pos => {
         const loc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         setLocation(loc); setLocationStatus('granted');
-        api.put('/profile/location', { locationLat: loc.lat, locationLng: loc.lng }).catch(() => {});
+        saveProfileLocation(loc).catch(() => {});
         loadNeeds(loc);
       },
       err => {
@@ -369,19 +378,20 @@ export default function HelperDashboard() {
   }
 
   useEffect(() => {
-    loadConnections();
+    if (tab !== 'connections' && tab !== 'requests') loadConnections();
     initLocation();
-  // Mount-only bootstrap: the loaders are component-scoped and re-created each
-  // render, so listing them as deps would refire this on every render.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    if (tab === 'browse') { loadNeeds(); loadMyApplications(); }
-    if (tab === 'connections') loadConnections();
-    if (tab === 'requests') { loadConnections(); loadElders(); }
-  // Deliberately keyed to the user's tab/radius choices only (see above).
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (tab === 'connections' || tab === 'requests') loadConnections();
+    if (tab === 'browse') loadMyApplications();
+  }, [tab]);
+
+  useEffect(() => {
+    if (tab === 'browse') loadNeeds();
+    if (tab === 'requests') loadElders();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, radiusKm]);
 
   // Refetch when the window regains focus, so actions taken in another tab
@@ -399,7 +409,7 @@ export default function HelperDashboard() {
 
   async function withdrawApplication(needId) {
     try {
-      await api.delete(`/needs/${needId}/apply`);
+      await requestsApi.withdrawApplication(needId);
       await Promise.all([loadNeeds(), loadMyApplications()]);
       toast.info(tr('Application withdrawn.'));
     } catch { toast.error(tr('Could not withdraw. Try again.')); }
@@ -408,7 +418,7 @@ export default function HelperDashboard() {
   async function apply(needId) {
     setApplying(needId);
     try {
-      await api.post(`/needs/${needId}/apply`);
+      await requestsApi.applyForHelpRequest(needId);
       toast.success(tr('Application sent'));
       await Promise.all([loadNeeds(), loadMyApplications()]);
     } catch (err) {
@@ -419,7 +429,7 @@ export default function HelperDashboard() {
   async function connectToElder(elderId) {
     setConnectingTo(elderId);
     try {
-      await api.post('/connections/request', { targetUserId: elderId });
+      await friendsApi.sendConnectionRequest(elderId);
       setConnectMsg(prev => ({...prev, [elderId]: 'Requested'}));
       await loadConnections();
     } catch (err) {
@@ -430,7 +440,7 @@ export default function HelperDashboard() {
   async function respondToConnection(connId, accept) {
     setRespondingConn(connId);
     try {
-      await api.post(`/connections/${connId}/respond`, { accept });
+      await friendsApi.respondToConnection(connId, accept);
       if (accept) toast.success(tr('Connection accepted'));
       await loadConnections();
     }
@@ -440,7 +450,7 @@ export default function HelperDashboard() {
 
   async function endConnection(connId) {
     try {
-      await api.delete(`/connections/${connId}`);
+      await friendsApi.endConnection(connId);
       toast.info(tr('Connection ended.'));
       await loadConnections();
     } catch (err) { toast.error(err?.response?.data?.message || tr('Could not end connection.')); }
@@ -449,7 +459,7 @@ export default function HelperDashboard() {
   async function confirmTrust(connId) {
     setConfirmingTrust(connId);
     try {
-      await api.post(`/trust/${connId}/confirm`);
+      await friendsApi.confirmTrust(connId);
       toast.success(tr('Trust level confirmed'));
       await loadConnections();
     }
@@ -461,10 +471,10 @@ export default function HelperDashboard() {
   async function submitElderReview(conn) {
     setSubmittingReview(true);
     try {
-      await api.post('/reviews', { revieweeId: conn.otherUserId, ...reviewForm, comment: reviewForm.comment || null });
+      await friendsApi.submitReview({ revieweeId: conn.otherUserId, ...reviewForm, comment: reviewForm.comment || null });
       setReviewedConns(prev => new Set([...prev, conn.id]));
       setReviewingConn(null);
-      setReviewForm({ rating: 5, tags: [], comment: '', safetyConcern: false });
+      setReviewForm(EMPTY_REVIEW);
       toast.success(tr('Review submitted'));
     } catch (err) { toast.error(err?.response?.data?.message || tr('Could not submit review.')); }
     finally { setSubmittingReview(false); }
@@ -472,7 +482,7 @@ export default function HelperDashboard() {
 
   // Only ACTIVE connections count as "Connected" — a pending request must not
   // show the Connected badge in Discover.
-  const connectedElderIds = new Set(connections.filter(c => c.status === 'ACTIVE').map(c => c.otherUserId));
+  const connectedElderIds = new Set(connections.filter(c => ['ACTIVE', 'PAUSED'].includes(c.status)).map(c => c.otherUserId));
 
   // Pending connection requests, split for the dedicated Requests tab:
   //   incoming = invites this helper needs to answer (Accept / Decline)
@@ -483,7 +493,18 @@ export default function HelperDashboard() {
   // Elders this helper has already sent a friend request to — show "Requested"
   // (grey) on their Find New Elders card even after a page reload.
   const requestedElderIds = new Set(sentRequests.map(c => c.otherUserId));
+  const inviteFrom = id => incomingRequests.find(c => c.otherUserId === id);
+  const friendsUnknown = friendsFailed && connections.length === 0;
+  const addOrAccept = id => {
+    if (friendsUnknown) {
+      toast.error(tr("We couldn't load this right now. Please check your connection and try again."));
+      return loadConnections();
+    }
+    const invite = inviteFrom(id);
+    return invite ? respondToConnection(invite.id, true) : connectToElder(id);
+  };
   const statusFor = id => connectedElderIds.has(id) ? 'connected'
+    : inviteFrom(id) ? 'invited'
     : (requestedElderIds.has(id) || connectMsg[id] === 'Requested') ? 'requested'
     : (connectMsg[id] || null);
   const friendsSegments = [
@@ -512,7 +533,7 @@ export default function HelperDashboard() {
     ['requests', tr('Add Friends'), requestsBadge],
   ];
 
-  const RadiusBar = ({ forHelp = false }) => (
+  const RadiusBar = ({ forHelp = false }) => locationStatus === 'primer' ? null : (
     <div style={{ background: 'var(--canvas)', borderRadius: '14px', padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', border: '1px solid var(--border)', flexWrap: 'wrap' }}>
       <span style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: 'var(--text-sm)', color: 'var(--ink-slate-dark)' }}>
         <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
@@ -527,7 +548,7 @@ export default function HelperDashboard() {
       {locationStatus === 'granted' && (
         <select value={radiusKm} onChange={e => setRadiusKm(Number(e.target.value))}
           aria-label={tr('Search distance in kilometres')}
-          style={{ fontSize: '14px', fontWeight: 600, color: 'var(--blue-deep)', background: 'var(--canvas)', border: '1px solid var(--blue-soft)', borderRadius: '9999px', padding: '6px 12px', outline: 'none', cursor: 'pointer' }}>
+          style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--blue-deep)', background: 'var(--canvas)', border: '1px solid var(--blue-soft)', borderRadius: '9999px', padding: '6px 12px', cursor: 'pointer' }}>
           {[5,10,25,50,100].map(v => <option key={v} value={v}>{tr('{v} km', { v })}</option>)}
         </select>
       )}
@@ -550,9 +571,10 @@ export default function HelperDashboard() {
   // PEER rows are other helpers, friends who just chat: they live under
   // Messages > Friends, never among elders.
   const elderConnections = connections.filter(c => c.type !== 'FAMILY' && c.type !== 'PEER');
+  const friendships = elderConnections.filter(c => c.status === 'ACTIVE' || c.status === 'PAUSED');
   const elderCounts = {
-    active:   elderConnections.filter(c => c.status === 'ACTIVE' && c.currentTrustLevel === 'TRUSTED').length,
-    building: elderConnections.filter(c => c.status === 'ACTIVE' && c.currentTrustLevel !== 'TRUSTED').length,
+    active:   friendships.filter(c => c.currentTrustLevel === 'TRUSTED').length,
+    building: friendships.filter(c => c.currentTrustLevel !== 'TRUSTED').length,
   };
   // Always open on Active — a helper's home base is their established elders.
   // Pending connection requests now live in their own top-level Requests tab.
@@ -562,10 +584,11 @@ export default function HelperDashboard() {
     { id: 'active',   label: tr('Trusted Elders'), count: elderCounts.active },
     { id: 'building', label: tr('Building Trust'), count: elderCounts.building },
   ];
-  const visibleConnections = [...elderConnections].filter(c => {
-    if (activeEldersSeg === 'building') return c.status === 'ACTIVE' && c.currentTrustLevel !== 'TRUSTED';
-    return c.status === 'ACTIVE' && c.currentTrustLevel === 'TRUSTED';
-  }).sort(sortConnections);
+  const inSegment = friendships
+    .filter(c => (c.currentTrustLevel === 'TRUSTED') === (activeEldersSeg !== 'building'))
+    .sort(sortConnections);
+  const visibleConnections = inSegment.filter(c => c.status === 'ACTIVE');
+  const pausedConnections = inSegment.filter(c => c.status === 'PAUSED');
   const eldersEmptyText = {
     active:   tr('No fully trusted elders yet. As your trust grows with an elder, they\'ll appear here.'),
     building: tr('No connections in progress. Reach out to an elder to start building trust together.'),
@@ -609,10 +632,10 @@ export default function HelperDashboard() {
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 fontSize: '16px', fontWeight: 600, color: 'var(--ink-slate)',
               }}>
-                {initials(name)}
+                {toInitials(name)}
               </div>
               <div style={{ minWidth: 0 }}>
-                <p style={{ fontFamily: 'var(--font-display)', fontWeight: 400, fontSize: 'var(--text-base)', letterSpacing: '-0.01em', color: 'var(--ink)', margin: 0 }}>{name}{conn.otherUserAge != null ? <span style={{ fontSize: '13px', color: 'var(--ink-slate)', fontWeight: 500, marginLeft: '6px' }}>{tr('Age {otherUserAge}', { otherUserAge: conn.otherUserAge })}</span> : null}</p>
+                <p style={{ fontFamily: 'var(--font-display)', fontWeight: 400, fontSize: 'var(--text-base)', letterSpacing: '-0.01em', color: 'var(--ink)', margin: 0 }}>{name}{conn.otherUserAge != null ? <span style={{ fontFamily: 'var(--font-body)', fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', fontWeight: 500, marginLeft: '8px' }}>{tr('Age {otherUserAge}', { otherUserAge: conn.otherUserAge })}</span> : null}</p>
                 <p style={{ fontSize: '13px', color: 'var(--ink-slate)', margin: '3px 0 0' }}>{tr('sent you a friend request')}</p>
                 {conn.requestMessage && (
                   <p style={{ fontSize: '13px', color: 'var(--ink-slate)', fontStyle: 'italic', margin: '4px 0 0' }}>"{conn.requestMessage}"</p>
@@ -627,11 +650,11 @@ export default function HelperDashboard() {
           </div>
           <div className="card-actions" style={{ display: 'flex', gap: '8px', marginTop: '14px' }}>
             <button onClick={() => respondToConnection(conn.id, true)} disabled={respondingConn === conn.id}
-              style={{ flex: 1, height: '44px', background: 'var(--blue-wash)', color: 'var(--blue-deep)', border: '1px solid var(--blue-soft)', borderRadius: '9999px', fontSize: '14px', fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>
+              style={{ flex: 1, height: '44px', background: 'var(--blue-wash)', color: 'var(--blue-deep)', border: '1px solid var(--blue-soft)', borderRadius: '9999px', fontSize: 'var(--text-sm)', fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>
               {respondingConn === conn.id ? tr('Accepting…') : tr('Accept')}
             </button>
             <button onClick={() => respondToConnection(conn.id, false)} disabled={respondingConn === conn.id}
-              style={{ flex: 1, height: '44px', background: 'var(--canvas)', color: 'var(--ink-slate)', border: '1px solid var(--border)', borderRadius: '9999px', fontSize: '14px', fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>
+              style={{ flex: 1, height: '44px', background: 'var(--canvas)', color: 'var(--ink-slate)', border: '1px solid var(--border)', borderRadius: '9999px', fontSize: 'var(--text-sm)', fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>
               {tr('Decline')}
             </button>
           </div>
@@ -654,10 +677,10 @@ export default function HelperDashboard() {
           fontSize: '18px', fontWeight: 600, color: 'var(--ink-slate)',
           border: '2px dashed var(--border)',
         }}>
-          {initials(name)}
+          {toInitials(name)}
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <p style={{ fontFamily: 'var(--font-display)', fontWeight: 400, fontSize: 'var(--text-base)', letterSpacing: '-0.01em', color: 'var(--ink)', margin: 0 }}>{name}{conn.otherUserAge != null ? <span style={{ fontSize: '13px', color: 'var(--ink-slate)', fontWeight: 500, marginLeft: '6px' }}>{tr('Age {otherUserAge}', { otherUserAge: conn.otherUserAge })}</span> : null}</p>
+          <p style={{ fontFamily: 'var(--font-display)', fontWeight: 400, fontSize: 'var(--text-base)', letterSpacing: '-0.01em', color: 'var(--ink)', margin: 0 }}>{name}{conn.otherUserAge != null ? <span style={{ fontFamily: 'var(--font-body)', fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', fontWeight: 500, marginLeft: '8px' }}>{tr('Age {otherUserAge}', { otherUserAge: conn.otherUserAge })}</span> : null}</p>
           <p style={{ fontSize: '13px', color: 'var(--ink-slate)', margin: '4px 0 0', display: 'flex', alignItems: 'center', gap: '4px' }}>
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
             {tr("Waiting for {name} to accept. They'll see your request in their Add Friends tab.", { name })}
@@ -672,51 +695,44 @@ export default function HelperDashboard() {
     );
   }
 
+  const tabBar = (
+    <div className="dash-tab-wrap">
+      <div className="dash-tab-scroll" role="tablist" aria-label={tr('Dashboard sections')}>
+        {tabs.map(([id, label, badge]) => {
+          const active = tab === id;
+          return (
+            <button key={id} onClick={() => setTab(id)}
+              role="tab"
+              id={`dash-tab-${id}`}
+              aria-selected={active}
+              tabIndex={active ? 0 : -1}
+              aria-label={badge ? tr('{label}, {badge} new', { label, badge }) : undefined}
+              onKeyDown={(e) => {
+                const ids = tabs.map(([tid]) => tid);
+                const i = ids.indexOf(tab);
+                let next = null;
+                if (e.key === 'ArrowRight') next = ids[(i + 1) % ids.length];
+                else if (e.key === 'ArrowLeft') next = ids[(i - 1 + ids.length) % ids.length];
+                else if (e.key === 'Home') next = ids[0];
+                else if (e.key === 'End') next = ids[ids.length - 1];
+                if (next) { e.preventDefault(); setTab(next); document.getElementById(`dash-tab-${next}`)?.focus(); }
+              }}
+            >
+              <TabIcon id={id} />
+              {label}
+              <TabBadge count={badge} />
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
   return (
     <div style={{ minHeight: '100svh', background: 'var(--surface-pearl)', fontFamily: "-apple-system, 'SF Pro Text', system-ui, sans-serif" }}>
-      <NavBar />
-
-      {/* ── Sticky tab bar ── */}
-      <div style={{
-        position: 'sticky', top: '60px', zIndex: 'var(--z-sticky)',
-        background: 'var(--canvas)',
-        borderBottom: '1px solid var(--border)',
-      }}>
-        <div className="dash-tab-wrap">
-          <div className="dash-tab-scroll" role="tablist" aria-label={tr('Dashboard sections')}>
-            {tabs.map(([id, label, badge]) => {
-              const active = tab === id;
-              return (
-                <button key={id} onClick={() => setTab(id)}
-                  role="tab"
-                  id={`dash-tab-${id}`}
-                  aria-selected={active}
-                  tabIndex={active ? 0 : -1}
-                  aria-label={badge ? tr('{label}, {badge} new', { label, badge }) : undefined}
-                  onKeyDown={(e) => {
-                    const ids = tabs.map(([tid]) => tid);
-                    const i = ids.indexOf(tab);
-                    let next = null;
-                    if (e.key === 'ArrowRight') next = ids[(i + 1) % ids.length];
-                    else if (e.key === 'ArrowLeft') next = ids[(i - 1 + ids.length) % ids.length];
-                    else if (e.key === 'Home') next = ids[0];
-                    else if (e.key === 'End') next = ids[ids.length - 1];
-                    if (next) { e.preventDefault(); setTab(next); document.getElementById(`dash-tab-${next}`)?.focus(); }
-                  }}
-                >
-                  <TabIcon id={id} />
-                  {label}
-                  <TabBadge count={badge} />
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
+      <NavBar tabs={tabBar} />
 
       <div className="dash-content">
-        {/* Shown once: why the score may be lower than it was. */}
-        <TrustRuleNote onSeeScore={() => navigate('/trust')} />
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           {/* My Elders tab (landing) */}
           {tab === 'connections' && (
@@ -731,7 +747,8 @@ export default function HelperDashboard() {
                   ))}
                 </div>
               )}
-              {!loading && connections.length === 0 && (
+              {!loading && friendsFailed && connections.length === 0 && <LoadFailed onRetry={() => loadConnections()} />}
+              {!loading && !friendsFailed && connections.length === 0 && (
                 <div style={{ background: 'var(--canvas)', borderRadius: '18px', textAlign: 'center', padding: '48px 24px', border: '1px solid var(--border)' }}>
                   <div style={{ width: '48px', height: '48px', borderRadius: '14px', background: 'var(--surface)', border: '1px solid var(--blue-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
@@ -746,7 +763,7 @@ export default function HelperDashboard() {
               {!loading && connections.length > 0 && (
                 <SegmentedTabs segments={elderSegments} value={activeEldersSeg} onChange={setEldersSeg} label={tr('My Elders sections')} />
               )}
-              {!loading && connections.length > 0 && visibleConnections.length === 0 && (
+              {!loading && connections.length > 0 && inSegment.length === 0 && (
                 <SegmentEmpty icon={<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>}>
                   {eldersEmptyText}
                 </SegmentEmpty>
@@ -761,12 +778,15 @@ export default function HelperDashboard() {
                 }}>
                   {/* Identity row */}
                       <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                        {avatar}
+                        <button type="button" onClick={() => navigate(`/user/${conn.otherUserId}`)} aria-label={tr('View Profile')}
+                          style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', flexShrink: 0, borderRadius: '50%' }}>
+                          {avatar}
+                        </button>
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                            <p style={{ fontFamily: 'var(--font-display)', fontWeight: 400, fontSize: 'var(--text-lg)', letterSpacing: '-0.02em', color: 'var(--ink)', margin: 0 }}>{conn.otherUserName || tr('Elder')}</p>
+                            <button type="button" onClick={() => navigate(`/user/${conn.otherUserId}`)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', textAlign: 'left', fontFamily: 'var(--font-display)', fontWeight: 400, fontSize: 'var(--text-lg)', letterSpacing: '-0.02em', color: 'var(--ink)', margin: 0, minHeight: '44px' }}>{conn.otherUserName || tr('Elder')}</button>
                             {conn.otherUserAge != null && (
-                              <span style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-slate)', fontWeight: 500 }}>{tr('Age {otherUserAge}', { otherUserAge: conn.otherUserAge })}</span>
+                              <span style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', fontWeight: 500 }}>{tr('Age {otherUserAge}', { otherUserAge: conn.otherUserAge })}</span>
                             )}
                           </div>
                           {conn.otherUserPhone && (
@@ -779,34 +799,34 @@ export default function HelperDashboard() {
                       </div>
 
                       {/* Action bar */}
-                      {endingConn === conn.id ? (
-                          <div className="card-actions" style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '14px', flexWrap: 'wrap' }}>
-                            <span style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', flex: 1, minWidth: '160px' }}>{conn.otherUserName ? tr('End your connection with {name}?', { name: conn.otherUserName }) : tr('End your connection with this elder?')}</span>
-                            <button onClick={() => { setEndingConn(null); endConnection(conn.id); }} style={{ height: '44px', padding: '0 16px', background: 'var(--red-deep)', color: '#fff', border: 'none', borderRadius: '9999px', fontSize: '14px', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>{tr('Yes, end')}</button>
-                            <button onClick={() => setEndingConn(null)} style={{ height: '44px', padding: '0 16px', background: 'var(--canvas)', color: 'var(--ink-slate)', border: '1px solid var(--border)', borderRadius: '9999px', fontSize: '14px', cursor: 'pointer', fontFamily: 'inherit' }}>{tr('Keep')}</button>
-                          </div>
-                        ) : (
                           <div className="card-actions" style={{ display: 'flex', gap: '8px', marginTop: '14px', flexWrap: 'wrap' }}>
                             <button onClick={() => navigate(`/messages/${conn.id}`)} style={{ height: '44px', padding: '0 18px', background: 'var(--blue-wash)', color: 'var(--blue-deep)', border: '1px solid var(--blue-soft)', borderRadius: '9999px', fontSize: 'var(--text-sm)', fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
                               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
                               {tr('Message')}
                             </button>
-                            <button onClick={() => navigate(`/user/${conn.otherUserId}`)} style={{ height: '44px', padding: '0 14px', background: 'var(--canvas)', color: 'var(--ink-slate)', border: '1px solid var(--border)', borderRadius: '9999px', fontSize: '14px', fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', whiteSpace: 'nowrap' }}>{tr('View Profile')}</button>
                             {conn.currentTrustLevel === 'TRUSTED' && !reviewedConns.has(conn.id) && (
-                              <button onClick={() => setReviewingConn(reviewingConn === conn.id ? null : conn.id)} style={{ height: '44px', padding: '0 14px', background: 'var(--canvas)', color: 'var(--ink-slate)', border: '1px solid var(--border)', borderRadius: '9999px', fontSize: '14px', fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px', whiteSpace: 'nowrap' }}>
+                              <button onClick={() => { setReviewForm(EMPTY_REVIEW); setReviewingConn(reviewingConn === conn.id ? null : conn.id); }} style={{ height: '44px', padding: '0 14px', background: 'var(--canvas)', color: 'var(--ink-slate)', border: '1px solid var(--border)', borderRadius: '9999px', fontSize: 'var(--text-sm)', fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px', whiteSpace: 'nowrap' }}>
                                 <svg width="13" height="13" viewBox="0 0 24 24" style={{ fill: 'var(--star-gold)' }} stroke="none"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
                                 {tr('Review')}
                               </button>
                             )}
                             {reviewedConns.has(conn.id) && (
-                              <span style={{ height: '44px', padding: '0 12px', display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '14px', color: 'var(--green-deep)', fontWeight: 600 }}>
+                              <span style={{ height: '44px', padding: '0 12px', display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: 'var(--text-sm)', color: 'var(--green-deep)', fontWeight: 600 }}>
                                 <svg width="13" height="10" viewBox="0 0 11 9" fill="none"><path d="M1 4.5L3.8 7.5L10 1" stroke="var(--green-deep)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
                                 {tr('Reviewed')}
                               </span>
                             )}
-                            <button onClick={() => setEndingConn(conn.id)} style={{ marginLeft: 'auto', height: '44px', padding: '0 14px', background: 'none', color: 'var(--danger-ink)', border: '1px solid var(--border)', borderRadius: '9999px', fontSize: '14px', fontWeight: 500, fontFamily: 'inherit', cursor: 'pointer' }}>{tr('End')}</button>
+                            {endingConn !== conn.id && (
+                              <button onClick={() => setEndingConn(conn.id)} className="btn-text" style={{ color: 'var(--danger-ink)', minHeight: '44px', marginLeft: 'auto' }}>{tr('End')}</button>
+                            )}
                           </div>
-                        )}
+                          {endingConn === conn.id && (
+                          <div className="card-actions" style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '14px', flexWrap: 'wrap' }}>
+                            <span style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', flex: 1, minWidth: '160px' }}>{conn.otherUserName ? tr('End your connection with {name}?', { name: conn.otherUserName }) : tr('End your connection with this elder?')}</span>
+                            <button onClick={() => { setEndingConn(null); endConnection(conn.id); }} style={{ height: '44px', padding: '0 16px', background: 'var(--red-deep)', color: '#fff', border: 'none', borderRadius: '9999px', fontSize: 'var(--text-sm)', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>{tr('Yes, end')}</button>
+                            <button autoFocus onClick={() => setEndingConn(null)} style={{ height: '44px', padding: '0 16px', background: 'var(--canvas)', color: 'var(--ink-slate)', border: '1px solid var(--border)', borderRadius: '9999px', fontSize: 'var(--text-sm)', cursor: 'pointer', fontFamily: 'inherit' }}>{tr('Keep')}</button>
+                          </div>
+                          )}
 
                   {reviewingConn === conn.id && (
                     <div style={{ borderTop: '1px solid var(--hairline)', marginTop: '14px', paddingTop: '14px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -817,7 +837,7 @@ export default function HelperDashboard() {
                           <button key={t} onClick={() => setReviewForm(f => ({
                             ...f, tags: f.tags.includes(t) ? f.tags.filter(x => x !== t) : [...f.tags, t]
                           }))} aria-pressed={reviewForm.tags.includes(t)} style={{
-                            fontSize: '14px', padding: '5px 14px', minHeight: '44px', borderRadius: '9999px', border: '1px solid', cursor: 'pointer', transition: 'background-color 0.15s ease-out, color 0.15s ease-out, border-color 0.15s ease-out', fontFamily: 'inherit',
+                            fontSize: 'var(--text-sm)', padding: '5px 14px', minHeight: '44px', borderRadius: '9999px', border: '1px solid', cursor: 'pointer', transition: 'background-color 0.15s ease-out, color 0.15s ease-out, border-color 0.15s ease-out', fontFamily: 'inherit',
                             borderColor: reviewForm.tags.includes(t) ? 'var(--action-fill)' : 'var(--border)',
                             background: reviewForm.tags.includes(t) ? 'var(--action-fill)' : 'var(--canvas)',
                             color: reviewForm.tags.includes(t) ? 'var(--action-ink)' : 'var(--ink-slate)',
@@ -825,9 +845,9 @@ export default function HelperDashboard() {
                         ))}
                       </div>
                       <textarea value={reviewForm.comment} onChange={e => setReviewForm(f => ({...f, comment: e.target.value}))}
-                        placeholder={tr('Any comments? (optional)')} rows={2}
-                        style={{ width: '100%', border: '1px solid var(--border)', borderRadius: '12px', padding: '10px 14px', fontSize: 'var(--text-sm)', outline: 'none', fontFamily: 'inherit' }} />
-                      <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: 'var(--ink-slate)', cursor: 'pointer' }}>
+                        aria-label={tr('Any comments? (optional)')} placeholder={tr('Any comments? (optional)')} rows={2}
+                        style={{ width: '100%', border: '1px solid var(--border)', borderRadius: '12px', padding: '10px 14px', fontSize: 'var(--text-sm)', fontFamily: 'inherit' }} />
+                      <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', cursor: 'pointer' }}>
                         <input type="checkbox" checked={reviewForm.safetyConcern} onChange={e => setReviewForm(f => ({...f, safetyConcern: e.target.checked}))} />
                         {tr('Report a safety concern')}
                       </label>
@@ -875,7 +895,7 @@ export default function HelperDashboard() {
                           {f.familyPhotoUrl ? (
                             <img src={f.familyPhotoUrl} alt="" style={{ width: '36px', height: '36px', borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
                           ) : (
-                            <span aria-hidden style={{ width: '36px', height: '36px', borderRadius: '50%', background: 'var(--blue-wash)', color: 'var(--blue-deep)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '15px', fontWeight: 600, flexShrink: 0 }}>
+                            <span aria-hidden style={{ width: '36px', height: '36px', borderRadius: '50%', background: 'var(--blue-wash)', color: 'var(--blue-deep)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--text-sm)', fontWeight: 600, flexShrink: 0 }}>
                               {(f.familyName || '?').charAt(0)}
                             </span>
                           )}
@@ -890,7 +910,7 @@ export default function HelperDashboard() {
                                 </span>
                               ) : null}
                             </p>
-                            <p style={{ fontSize: '14px', color: 'var(--ink-slate)', margin: '2px 0 0', lineHeight: 1.4 }}>
+                            <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', margin: '2px 0 0', lineHeight: 1.4 }}>
                               {famConn
                                 ? tr('You can message each other while this friendship stays shared.')
                                 : tr('Can see how this friendship is going and may message you.')}
@@ -907,9 +927,13 @@ export default function HelperDashboard() {
                       })}
                     </div>
                   )}
+
                 </div>
                 );
               })}
+              {pausedConnections.map(conn => (
+                <PausedCard key={conn.id} conn={conn} onResumed={() => loadConnections(true)} />
+              ))}
             </div>
           )}
 
@@ -928,6 +952,8 @@ export default function HelperDashboard() {
                     <div key={i} style={{ background: 'var(--surface)', borderRadius: '18px', height: '80px', animation: 'skeleton-pulse 1.5s ease-in-out infinite', animationDelay: `${i * 0.1}s` }} />
                   ))}
                 </div>
+              ) : friendsFailed && incomingRequests.length === 0 ? (
+                <LoadFailed onRetry={() => loadConnections()} />
               ) : incomingRequests.length === 0 ? (
                 <SegmentEmpty icon={<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>}>
                   {tr("No new invites right now. When someone wants to be friends, you'll see it here.")}
@@ -943,6 +969,8 @@ export default function HelperDashboard() {
                     <div key={i} style={{ background: 'var(--surface)', borderRadius: '18px', height: '80px', animation: 'skeleton-pulse 1.5s ease-in-out infinite', animationDelay: `${i * 0.1}s` }} />
                   ))}
                 </div>
+              ) : friendsFailed && sentRequests.length === 0 ? (
+                <LoadFailed onRetry={() => loadConnections()} />
               ) : sentRequests.length === 0 ? (
                 <SegmentEmpty icon={<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>}>
                   {tr('You haven\'t sent any friend requests yet. Add someone from "Find Friends".')}
@@ -978,7 +1006,9 @@ export default function HelperDashboard() {
               {browseSeg === 'available' && locationStatus === 'denied' && <LocationPrompt onResolved={onLocationResolved} />}
 
               {/* Available — location-aware empty state */}
-              {browseSeg === 'available' && availableNeeds.length === 0 && locationStatus !== 'asking' && (
+              {browseSeg === 'available' && needsFailed && availableNeeds.length === 0 && <LoadFailed onRetry={() => loadNeeds()} />}
+              {browseSeg !== 'available' && appliedFailed && browseList.length === 0 && <LoadFailed onRetry={loadMyApplications} />}
+              {browseSeg === 'available' && !needsFailed && availableNeeds.length === 0 && locationStatus !== 'asking' && (
                 <div style={{ background: 'var(--canvas)', borderRadius: '18px', textAlign: 'center', padding: '64px 24px', border: '1px solid var(--border)' }}>
                   <div style={{ width: '56px', height: '56px', borderRadius: '50%', background: 'var(--surface)', margin: '0 auto 16px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -995,12 +1025,12 @@ export default function HelperDashboard() {
               )}
 
               {/* Applied / Completed — friendly segment empty states */}
-              {browseSeg === 'applied' && appliedNeeds.length === 0 && (
+              {browseSeg === 'applied' && !appliedFailed && appliedNeeds.length === 0 && (
                 <SegmentEmpty icon={<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5"/></svg>}>
                   {tr('You haven\'t offered to help with anything yet. Find one under Available and tap "Offer to Help."')}
                 </SegmentEmpty>
               )}
-              {browseSeg === 'completed' && completedNeeds.length === 0 && (
+              {browseSeg === 'completed' && !appliedFailed && completedNeeds.length === 0 && (
                 <SegmentEmpty icon={<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>}>
                   {tr('No completed help yet. Help you gave shows up here once the elder marks it done.')}
                 </SegmentEmpty>
@@ -1077,7 +1107,7 @@ export default function HelperDashboard() {
                   tags={elder.interests || []}
                   status={statusFor(elder.userId)}
                   adding={connectingTo === elder.userId}
-                  onAdd={() => connectToElder(elder.userId)}
+                  onAdd={() => addOrAccept(elder.userId)}
                   onView={() => navigate(`/user/${elder.userId}`)} />
               ))}
               </div>
@@ -1111,7 +1141,7 @@ export default function HelperDashboard() {
                       tags={peer.skillsOffered || []}
                       status={statusFor(peer.userId)}
                       adding={connectingTo === peer.userId}
-                      onAdd={() => connectToElder(peer.userId)}
+                      onAdd={() => addOrAccept(peer.userId)}
                       onView={() => navigate(`/user/${peer.userId}`)} />
                   ))}
                 </section>

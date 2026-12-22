@@ -138,7 +138,7 @@ const cardStyle = {
 };
 
 const letterChip = {
-  fontSize: '15px',
+  fontSize: 'var(--text-sm)',
   fontWeight: 600,
   color: 'var(--gold-deep)',
   background: 'transparent',

@@ -3,35 +3,31 @@ import { useNavigate } from 'react-router-dom';
 import NavBar from '../components/NavBar';
 import BlurFade from '../components/magic/BlurFade';
 import ConfirmDialog from '../components/ConfirmDialog';
-import api from '../api/axios';
+import {
+  listFamilyLinks,
+  openFamilyChat,
+  requestFamilyLink,
+  respondToFamilyInvite,
+  respondToPowerRequest,
+  removeFamilyLink,
+  choosePrimaryContact,
+} from '../api/family';
+import { listMyConnections } from '../api/connections';
 import { useToast } from '../context/useToast';
+import LoadFailed from '../components/LoadFailed';
 import SmoothInput from '../components/SmoothInput';
 import SegmentedTabs from '../components/SegmentedTabs';
 import DelegatedPowerToggle from '../components/DelegatedPowerToggle';
 import { POWERS } from '../components/familyPowers';
 import { SHARING_GIVES } from '../components/sharingGives';
 import FamilyShareToggle from '../components/FamilyShareToggle';
+import Avatar from '../components/ui/Avatar';
 import { tr } from '../i18n';
 
 const SF = `-apple-system, 'SF Pro Display', system-ui, sans-serif`;
 const SFText = `-apple-system, 'SF Pro Text', system-ui, sans-serif`;
 
 const FAMILY_MAX = 5;
-
-// Simple human-silhouette avatar (matches Emergency Contacts)
-const DefaultAvatar = ({ color = 'var(--blue)', size = 52 }) => (
-  <div style={{
-    width: `${size}px`, height: `${size}px`, borderRadius: '50%',
-    background: `color-mix(in srgb, ${color} 10%, transparent)`,
-    flexShrink: 0, display: 'flex', alignItems: 'flex-end',
-    justifyContent: 'center', overflow: 'hidden',
-  }}>
-    <svg width={size * 0.75} height={size * 0.75} viewBox="0 0 24 24" fill={color} aria-hidden="true">
-      <circle cx="12" cy="8" r="4" />
-      <path d="M12 14c-4.4 0-8 2.7-8 6v2h16v-2c0-3.3-3.6-6-8-6z" />
-    </svg>
-  </div>
-);
 
 const cardStyle = {
   background: 'var(--canvas)',
@@ -69,10 +65,10 @@ const fillBtn = {
 
 const sectionH = {
   fontSize: 'var(--text-xl)',
-  fontWeight: 600,
+  fontWeight: 400,
   color: 'var(--ink)',
-  fontFamily: SF,
-  letterSpacing: '-0.3px',
+  fontFamily: 'var(--font-display)',
+  letterSpacing: '-0.02em',
   margin: 0,
 };
 
@@ -110,18 +106,24 @@ export default function MyFamily({ embedded = false }) {
   // They were on separate screens, which made it look like only one existed
   // (user call 2026-07-20).
   const [connections, setConnections] = useState([]);
+  const [failed, setFailed] = useState({ links: false, connections: false });
 
   const load = useCallback(() => {
     return Promise.all([
-      api.get('/family/links').then(r => setFamily(r.data)).catch(() => {}),
+      listFamilyLinks()
+        .then(r => { setFamily(r); setFailed(f => ({ ...f, links: false })); })
+        .catch(() => setFailed(f => ({ ...f, links: true }))),
       // My own friendships — each one carries its own Watching switch.
       // FAMILY-type connections are the family chats themselves (e.g. with a
       // daughter), not friendships to share, so they get no switch here.
-      api.get('/connections')
+      listMyConnections()
         // Helper friendships only: friends who just chat (PEER) have no trust
         // journey for family to follow, so there is nothing to share.
-        .then(r => setConnections((r.data || []).filter(c => c.status === 'ACTIVE' && c.type !== 'FAMILY' && c.type !== 'PEER')))
-        .catch(() => {}),
+        .then(r => {
+          setConnections((r || []).filter(c => c.status === 'ACTIVE' && c.type !== 'FAMILY' && c.type !== 'PEER'));
+          setFailed(f => ({ ...f, connections: false }));
+        })
+        .catch(() => setFailed(f => ({ ...f, connections: true }))),
     ]).finally(() => setLoaded(true));
   }, []);
 
@@ -133,8 +135,8 @@ export default function MyFamily({ embedded = false }) {
     if (chatBusyId) return;
     setChatBusyId(l.id);
     try {
-      const r = await api.post(`/family/chat/${l.otherUserId}`);
-      navigate(`/messages/${r.data}`);
+      const r = await openFamilyChat(l.otherUserId);
+      navigate(`/messages/${r}`);
     } catch (err) {
       toast.error(err?.response?.data?.message || tr('Could not open the chat. Please try again.'));
       setChatBusyId(null);
@@ -156,7 +158,7 @@ export default function MyFamily({ embedded = false }) {
     e.preventDefault();
     setSending(true); setFormMsg('');
     try {
-      await api.post('/family/requests', {
+      await requestFamilyLink({
         identifier: form.identifier.trim(),
         relationship: form.relationship.trim(),
         side: 'family',
@@ -173,7 +175,7 @@ export default function MyFamily({ embedded = false }) {
   async function respond(id, accept) {
     setBusyId(id);
     try {
-      await api.post(`/family/requests/${id}/respond`, { accept });
+      await respondToFamilyInvite(id, { accept });
       toast.success(accept ? tr('They are now part of your family here.') : tr('Request declined.'));
       await load();
     } catch (err) {
@@ -184,7 +186,7 @@ export default function MyFamily({ embedded = false }) {
   async function respondToAsk(id, accept) {
     setBusyId(id);
     try {
-      await api.post(`/family/power-requests/${id}/respond`, { accept });
+      await respondToPowerRequest(id, { accept });
       toast.success(accept ? tr('Done. They can do this for you now.') : tr('Okay. Nothing changes.'));
       await load();
     } catch (err) {
@@ -195,7 +197,7 @@ export default function MyFamily({ embedded = false }) {
   async function cancelRequest(id) {
     setBusyId(id);
     try {
-      await api.delete(`/family/links/${id}`);
+      await removeFamilyLink(id);
       toast.success(tr('Request cancelled.'));
       await load();
     } catch (err) {
@@ -206,7 +208,7 @@ export default function MyFamily({ embedded = false }) {
   async function removeLink(id) {
     setRemoving(true);
     try {
-      await api.delete(`/family/links/${id}`);
+      await removeFamilyLink(id);
       setPendingRemove(null);
       toast.success(tr('Removed from your family.'));
       await load();
@@ -218,7 +220,7 @@ export default function MyFamily({ embedded = false }) {
   async function makePrimary(id) {
     setBusyId(id);
     try {
-      await api.post(`/family/links/${id}/primary`);
+      await choosePrimaryContact(id);
       toast.success(tr('Main contact updated.'));
       await load();
     } catch (err) {
@@ -312,19 +314,19 @@ export default function MyFamily({ embedded = false }) {
             </p>
             <form onSubmit={sendRequest} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div>
-                <label htmlFor="family-identifier" style={{ display: 'block', fontSize: '14px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>
+                <label htmlFor="family-identifier" style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>
                   {tr('Username, email or phone')}
                 </label>
                 <SmoothInput id="family-identifier" {...f('identifier')} className="field" placeholder={tr('Exactly as they use it on Towinly')} required />
               </div>
               <div>
-                <label htmlFor="family-relationship" style={{ display: 'block', fontSize: '14px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>
+                <label htmlFor="family-relationship" style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>
                   {tr('Relationship')}
                 </label>
                 <SmoothInput id="family-relationship" {...f('relationship')} className="field" placeholder={tr('Daughter, Son, Niece…')} />
               </div>
               {formMsg && (
-                <p className="danger-text" style={{ fontSize: 'var(--text-sm)', fontWeight: 500, margin: 0 }}>{formMsg}</p>
+                <p role="alert" className="danger-text" style={{ fontSize: 'var(--text-sm)', fontWeight: 500, margin: 0 }}>{formMsg}</p>
               )}
               <div style={{ display: 'flex', gap: '10px' }}>
                 <button type="submit" disabled={sending} style={{ ...fillBtn, flex: 1, fontSize: '16px' }}>
@@ -351,7 +353,7 @@ export default function MyFamily({ embedded = false }) {
                 return (
                   <div key={a.id} style={cardStyle}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                      <DefaultAvatar color="var(--gold-deep)" size={48} />
+                      <Avatar name={name} size={48} />
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <p style={{ fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--ink)', fontFamily: SF, margin: 0 }}>
                           {tr('{name} asks:', { name })}{' '}{p ? p.title.toLowerCase() : tr('a new power')}
@@ -392,7 +394,7 @@ export default function MyFamily({ embedded = false }) {
               {incoming.map(r => (
                 <div key={r.id} style={cardStyle}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                    <DefaultAvatar color="var(--blue)" size={48} />
+                    <Avatar name={r.otherUserName} size={48} />
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <p style={{ fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--ink)', fontFamily: SF, margin: 0 }}>{r.otherUserName}</p>
                       <p style={{ fontSize: '16px', color: 'var(--ink-3)', margin: '2px 0 0', lineHeight: 1.5 }}>
@@ -429,7 +431,7 @@ export default function MyFamily({ embedded = false }) {
               {outgoing.map(r => (
                 <div key={r.id} style={cardStyle}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                    <DefaultAvatar color="var(--ink-4)" size={48} />
+                    <Avatar name={r.otherUserName} size={48} />
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <p style={{ fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--ink)', fontFamily: SF, margin: 0 }}>{r.otherUserName}</p>
                       {r.relationship && (
@@ -454,7 +456,8 @@ export default function MyFamily({ embedded = false }) {
         {/* Family list */}
         <BlurFade delay={5}>
           <div>
-            {loaded && active.length === 0 && (
+            {loaded && failed.links && active.length === 0 && <LoadFailed onRetry={load} />}
+            {loaded && !failed.links && active.length === 0 && (
               <div style={{ ...cardStyle, padding: '40px 24px', textAlign: 'center' }}>
                 <p style={{ fontSize: '16px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px', fontFamily: SF }}>
                   {tr('No family linked yet')}
@@ -468,7 +471,7 @@ export default function MyFamily({ embedded = false }) {
             {active.map(l => (
               <div key={l.id} style={cardStyle}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                  <DefaultAvatar color={l.isPrimary ? 'var(--gold-deep)' : 'var(--blue)'} size={52} />
+                  <Avatar name={l.otherUserName} size={52} />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <p style={{ fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--ink)', fontFamily: SF, margin: 0 }}>
                       {l.otherUserName}
@@ -479,7 +482,7 @@ export default function MyFamily({ embedded = false }) {
                   </div>
                   {l.isPrimary && (
                     <span style={{
-                      fontSize: '14px', fontWeight: 600, color: 'var(--gold-deep)',
+                      fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--gold-deep)',
                       background: 'var(--gold-wash)', border: '1px solid var(--gold-line)',
                       borderRadius: '9999px', padding: '6px 14px', whiteSpace: 'nowrap', flexShrink: 0,
                     }}>
@@ -495,7 +498,7 @@ export default function MyFamily({ embedded = false }) {
                       flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
                       minHeight: '44px', padding: '9px 16px', background: 'var(--blue)', color: '#fff',
                       border: 'none', borderRadius: '9999px', cursor: chatBusyId === l.id ? 'default' : 'pointer',
-                      fontSize: '15px', fontWeight: 600, fontFamily: SF, opacity: chatBusyId === l.id ? 0.6 : 1,
+                      fontSize: 'var(--text-sm)', fontWeight: 600, fontFamily: SF, opacity: chatBusyId === l.id ? 0.6 : 1,
                     }}
                   >
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -524,7 +527,11 @@ export default function MyFamily({ embedded = false }) {
             sit one after the other as two short sections. ────────────────── */}
         {tab === 'controls' && (
           <BlurFade delay={3}>
-            {active.length === 0 ? (
+            {!loaded ? (
+              <p style={{ color: 'var(--ink-slate)', marginTop: '18px' }}>{tr('Loading…')}</p>
+            ) : failed.links && active.length === 0 ? (
+              <LoadFailed onRetry={load} style={{ marginTop: '18px' }} />
+            ) : active.length === 0 ? (
               <div style={{ ...cardStyle, padding: '32px 24px', textAlign: 'center', marginTop: '18px' }}>
                 <p style={{ fontSize: '16px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px', fontFamily: SF }}>
                   {tr('Add a family member first')}
@@ -544,7 +551,9 @@ export default function MyFamily({ embedded = false }) {
                   (UI/UX audit 2026-11-17: four stacked tab rows). */}
               <section aria-labelledby="family-sharing">
                 <h2 id="family-sharing" style={controlsH}>{tr('Sharing')}</h2>
-                  {connections.length === 0 ? (
+                  {failed.connections && connections.length === 0 ? (
+                    <LoadFailed onRetry={load} />
+                  ) : connections.length === 0 ? (
                     <div style={{ ...cardStyle, padding: '32px 24px', textAlign: 'center' }}>
                       <p style={{ fontSize: '16px', color: 'var(--ink-3)', margin: 0, lineHeight: 1.5 }}>
                         {tr('You have no friendships yet. Once you do, you choose here which ones your family can see.')}
@@ -575,13 +584,15 @@ export default function MyFamily({ embedded = false }) {
                         {tr('Turn a friendship off any time. Your family loses all of this straight away.')}
                       </p>
                       {connections.map((c, i) => (
-                        // One row per friendship: the line goes above the
-                        // name, so each name reads with its own switch.
+                        // One row per friendship, the switch named after it.
                         <div key={c.id} style={{ padding: '12px 0', borderTop: i > 0 ? '1px solid var(--hairline)' : 'none' }}>
-                          <p style={{ fontSize: '16px', fontWeight: 600, color: 'var(--ink)', fontFamily: SF, margin: '0 0 4px' }}>
-                            {c.otherUserName}
-                          </p>
-                          <FamilyShareToggle connectionId={c.id} shared={c.sharedWithFamily} />
+                          <FamilyShareToggle
+                            connectionId={c.id}
+                            shared={c.sharedWithFamily}
+                            label={c.otherUserName}
+                            onSaved={(sharedWithFamily) => setConnections(list =>
+                              list.map(x => (x.id === c.id ? { ...x, sharedWithFamily } : x)))}
+                          />
                         </div>
                       ))}
                     </div>
@@ -607,7 +618,7 @@ export default function MyFamily({ embedded = false }) {
                     <div key={l.id} style={cardStyle}>
                       <p style={{ fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--ink)', fontFamily: SF, margin: 0 }}>
                         {l.otherUserName}
-                        <span style={{ fontSize: '14px', fontWeight: 400, color: 'var(--ink-3)', marginLeft: '8px' }}>
+                        <span style={{ fontSize: 'var(--text-sm)', fontWeight: 400, color: 'var(--ink-3)', marginLeft: '8px' }}>
                           {l.relationship || tr('Family member')}
                         </span>
                       </p>

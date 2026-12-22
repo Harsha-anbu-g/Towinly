@@ -48,6 +48,16 @@ describe('Profile main action', () => {
     expect(screen.queryByRole('button', { name: 'Add Friend' })).not.toBeInTheDocument()
   })
 
+  it('offers Accept when they sent the request, and then Message', async () => {
+    mock({ connections: [{ id: 'c1', otherUserId: ELDER, status: 'PENDING', initiatedByMe: false }] })
+    api.post.mockResolvedValueOnce({ data: { id: 'c1', status: 'ACTIVE' } })
+    open()
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Accept' }))
+    expect(api.post).toHaveBeenCalledWith('/connections/c1/respond', { accept: true })
+    expect(await screen.findByRole('link', { name: 'Message' })).toHaveAttribute('href', '/messages/c1')
+    expect(screen.queryByText('Requested')).not.toBeInTheDocument()
+  })
+
   it('asks to be friends, then shows Requested', async () => {
     mock({ connections: [{ id: 'old', otherUserId: ELDER, status: 'ENDED' }] })
     api.post.mockResolvedValueOnce({ data: { id: 'c2', status: 'PENDING' } })

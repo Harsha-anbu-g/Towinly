@@ -3,9 +3,11 @@
 // shared, it's labeled "Updates your family can see". If the elder turns
 // sharing off, family loses the thread but the elder keeps any existing
 // notes (locked rule: helper/elder keep seeing it); a truly private
-// friendship with no notes shows nothing.
+// friendship with no notes shows nothing. The elder's "who in my family
+// talks to this helper" lines ride in the same section, so family facts sit
+// under one hairline.
 import { useEffect, useState } from 'react';
-import api from '../api/axios';
+import { getLatestFamilyUpdate } from '../api/messages';
 import FamilyThreadLink from './FamilyThreadLink';
 import { tr } from '../i18n';
 
@@ -18,7 +20,7 @@ const baseGateHolds = (conn) =>
   conn?.status === 'ACTIVE' &&
   (TRUST_LEVEL_ORDER[conn?.currentTrustLevel] ?? 0) >= TRUST_LEVEL_ORDER.FIRST_MEET;
 
-export default function ElderFamilyUpdates({ conn }) {
+export default function ElderFamilyUpdates({ conn, familyLines = null }) {
   const gate = baseGateHolds(conn);
   const shared = conn?.sharedWithFamily === true;
   // When sharing is off, only keep the thread if notes already exist.
@@ -27,24 +29,26 @@ export default function ElderFamilyUpdates({ conn }) {
   useEffect(() => {
     if (!gate || shared) return undefined;
     let cancelled = false;
-    api.get(`/messages/${conn.id}?channel=FAMILY_UPDATES&size=1`)
+    getLatestFamilyUpdate(conn.id)
       .then(res => {
-        if (!cancelled) setHasNotes((res.data.content ?? []).length > 0);
+        if (!cancelled) setHasNotes((res.content ?? []).length > 0);
       })
       .catch(() => {});
     return () => { cancelled = true; };
   }, [gate, shared, conn?.id]);
 
-  if (!gate) return null;
-  if (!shared && !hasNotes) return null;
+  const sectionStyle = { borderTop: '1px solid var(--hairline)', marginTop: '14px', paddingTop: '14px', display: 'flex', flexDirection: 'column', gap: '10px' };
+  if (!gate || (!shared && !hasNotes)) {
+    return familyLines ? <div style={sectionStyle}>{familyLines}</div> : null;
+  }
 
   const helperName = conn.otherUserName || tr('your helper');
 
   return (
-    <div style={{ borderTop: '1px solid var(--hairline)', marginTop: '14px', paddingTop: '14px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+    <div style={sectionStyle}>
       <div>
         <p style={{ fontSize: '16px', fontWeight: 600, color: 'var(--ink)', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--ink-slate)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           {shared ? tr('Updates your family can see') : tr('Updates with {helperName}', { helperName })}
         </p>
         <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', margin: '4px 0 0', lineHeight: 1.5 }}>
@@ -53,6 +57,7 @@ export default function ElderFamilyUpdates({ conn }) {
             : tr("Sharing is off, so your family can't see these notes. You and {helperName} still can. Use the switch above to share again.", { helperName })}
         </p>
       </div>
+      {familyLines}
       <div>
         <FamilyThreadLink connectionId={conn.id} />
       </div>

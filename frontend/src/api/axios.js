@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { attachIdempotencyKey, settleIdempotencyKey } from '../lib/idempotency';
+import { dropTabSession, hasUnsavedWriting, sessionToken, SIGNED_OUT_EVENT } from '../lib/session';
 import { currentLanguage } from '../i18n';
 
 const api = axios.create({
@@ -7,7 +8,7 @@ const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
+  const token = sessionToken();
   if (token) config.headers.Authorization = `Bearer ${token}`;
   // The reader's chosen language, same as the app sends. A CORS-safelisted
   // header, so it adds no preflight.
@@ -33,7 +34,12 @@ api.interceptors.response.use(
     const hadToken = !!error?.config?.headers?.Authorization;
     const onAuthPage = ['/', '/login', '/register'].includes(window.location.pathname);
     if (status === 401 && hadToken && !onAuthPage) {
-      localStorage.removeItem('token');
+      dropTabSession();
+      if (hasUnsavedWriting()) {
+        window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
+        return Promise.reject(error);
+      }
+      error.leavingPage = true;
       // Tell the login page why the user is suddenly here (H9: help recover from errors).
       try { sessionStorage.setItem('sessionExpired', '1'); } catch { /* ignore */ }
       window.location.assign('/login');

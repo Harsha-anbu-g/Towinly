@@ -6,9 +6,30 @@ import {
   Search, LogOut, RefreshCw,
 } from 'lucide-react';
 import ConfirmDialog from '../components/ConfirmDialog';
+import { parseServerDate } from '../lib/utils';
 import DeleteUserButton from '../components/DeleteUserButton';
 import SegmentedTabs from '../components/SegmentedTabs';
-import api from '../api/axios';
+import {
+  listAdminFeedback,
+  listAdminUsers,
+  listAdminVerifications,
+  listAdminReports,
+  listAdminReviews,
+  listAdminConnections,
+  listAdminRequests,
+  listAdminMessages,
+  resetDemoAccounts,
+  suspendAccount,
+  restoreAccount,
+  deleteAdminPhoto,
+  approveVerification,
+  rejectVerification,
+  deleteAdminReport,
+  deleteAdminReview,
+  deleteAdminConnection,
+  deleteAdminRequest,
+  deleteAdminMessage,
+} from '../api/admin';
 import SmoothInput from '../components/SmoothInput';
 
 const SF = `-apple-system, 'SF Pro Display', system-ui, sans-serif`;
@@ -149,7 +170,7 @@ function EmptyBlock({ icon: Icon, text }) {
       }}>
         <Icon size={22} color="var(--blue)" strokeWidth={1.8} />
       </div>
-      <p style={{ fontSize: '15px', color: 'var(--ink-slate)', margin: 0, fontFamily: SFText }}>{text}</p>
+      <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', margin: 0, fontFamily: SFText }}>{text}</p>
     </div>
   );
 }
@@ -157,12 +178,12 @@ function EmptyBlock({ icon: Icon, text }) {
 function ErrorBlock({ onRetry }) {
   return (
     <div style={{ padding: '48px 24px', textAlign: 'center' }}>
-      <p style={{ fontSize: '15px', color: 'var(--ink-slate)', margin: '0 0 16px', fontFamily: SFText }}>
+      <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', margin: '0 0 16px', fontFamily: SFText }}>
         Could not load this. Please try again.
       </p>
       <button onClick={onRetry} style={{
         background: 'var(--action-fill)', color: 'var(--action-ink)', border: 'none', borderRadius: '9999px',
-        padding: '9px 22px', fontSize: '14px', fontWeight: 600, fontFamily: SFText, cursor: 'pointer',
+        padding: '9px 22px', fontSize: 'var(--text-sm)', fontWeight: 600, fontFamily: SFText, cursor: 'pointer',
       }}>
         Try again
       </button>
@@ -214,8 +235,8 @@ function FeedbackTab() {
   function load() {
     // No sync resets here: initial state is already loading=true/error=false,
     // and setting state synchronously from the mount effect cascades renders.
-    api.get('/admin/feedback')
-      .then(({ data }) => { setRows(data); setError(false); })
+    listAdminFeedback()
+      .then(data => { setRows(data); setError(false); })
       .catch(() => setError(true))
       .finally(() => setLoading(false));
   }
@@ -257,7 +278,7 @@ function FeedbackTab() {
           {rows.map(r => (
             <tr key={r.id}>
               <td style={{ ...tdStyle, color: 'var(--ink-3)', whiteSpace: 'nowrap' }}>
-                {new Date(r.createdAt).toLocaleDateString()}
+                {parseServerDate(r.createdAt)?.toLocaleDateString()}
               </td>
               <td style={tdStyle}>{r.name ?? '—'}</td>
               <td style={tdStyle}>{r.email ?? '—'}</td>
@@ -314,13 +335,13 @@ export default function Admin() {
       setFailed(false);
       try {
         const [u, v, r] = await Promise.all([
-          api.get('/admin/users'),
-          api.get('/admin/verifications'),
-          api.get('/admin/reports'),
+          listAdminUsers(),
+          listAdminVerifications(),
+          listAdminReports(),
         ]);
-        setUsers(u.data);
-        setVerifications(v.data);
-        setReports(r.data);
+        setUsers(u);
+        setVerifications(v);
+        setReports(r);
       } catch {
         setFailed(true);
       }
@@ -341,21 +362,21 @@ export default function Admin() {
 
   function fetchReviews(safety = safetyOnly) {
     return guarded(false, async () => {
-      const r = await api.get(`/admin/reviews?safetyOnly=${safety}`);
-      setReviews(r.data);
+      const r = await listAdminReviews(safety);
+      setReviews(r);
     });
   }
 
   function fetchDataTab(dt) {
-    if (dt === 'Connections') return guarded(connections.length > 0, async () => { const r = await api.get('/admin/connections'); setConnections(r.data); });
-    if (dt === 'Needs') return guarded(needs.length > 0, async () => { const r = await api.get('/admin/needs'); setNeeds(r.data); });
-    if (dt === 'Messages') return guarded(messages.length > 0, async () => { const r = await api.get('/admin/messages'); setMessages(r.data); });
+    if (dt === 'Connections') return guarded(connections.length > 0, async () => { const r = await listAdminConnections(); setConnections(r); });
+    if (dt === 'Needs') return guarded(needs.length > 0, async () => { const r = await listAdminRequests(); setNeeds(r); });
+    if (dt === 'Messages') return guarded(messages.length > 0, async () => { const r = await listAdminMessages(); setMessages(r); });
   }
 
   function fetchTab(t) {
-    if (t === 'Users') return guarded(users.length > 0, async () => { const r = await api.get('/admin/users'); setUsers(r.data); });
-    if (t === 'Verifications') return guarded(verifications.length > 0, async () => { const r = await api.get('/admin/verifications'); setVerifications(r.data); });
-    if (t === 'Reports') return guarded(reports.length > 0, async () => { const r = await api.get('/admin/reports'); setReports(r.data); });
+    if (t === 'Users') return guarded(users.length > 0, async () => { const r = await listAdminUsers(); setUsers(r); });
+    if (t === 'Verifications') return guarded(verifications.length > 0, async () => { const r = await listAdminVerifications(); setVerifications(r); });
+    if (t === 'Reports') return guarded(reports.length > 0, async () => { const r = await listAdminReports(); setReports(r); });
     if (t === 'Reviews') return fetchReviews();
     if (t === 'Data') return fetchDataTab(dataTab);
     if (t === 'Feedback') { setBusy(false); setFailed(false); }
@@ -375,7 +396,7 @@ export default function Admin() {
     if (demoReset === 'working') return;
     setDemoReset('working');
     try {
-      await api.post('/admin/demo/reset');
+      await resetDemoAccounts();
       await fetchTab(tab);
       setDemoReset('done');
     } catch {
@@ -462,7 +483,7 @@ export default function Admin() {
   const demoResetBtnStyle = (full) => ({
     display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
     width: full ? '100%' : 'auto',
-    fontSize: '14px', fontWeight: 500, fontFamily: SFText,
+    fontSize: 'var(--text-sm)', fontWeight: 500, fontFamily: SFText,
     color: demoReset === 'failed' ? 'var(--red)' : 'var(--ink-slate-2)',
     background: 'var(--canvas)', border: '1px solid var(--sky-line)',
     borderRadius: '9999px', padding: '9px 16px',
@@ -483,7 +504,7 @@ export default function Admin() {
           padding: '11px 14px', borderRadius: '12px', border: 'none',
           background: isActive ? 'var(--blue-tint)' : 'transparent',
           color: isActive ? 'var(--blue-deep)' : 'var(--ink-2)',
-          fontSize: '15px', fontWeight: isActive ? 700 : 500, fontFamily: SFText,
+          fontSize: 'var(--text-sm)', fontWeight: isActive ? 700 : 500, fontFamily: SFText,
           cursor: 'pointer', textAlign: 'left',
           transition: 'background 0.15s ease, color 0.15s ease',
         }}
@@ -507,7 +528,7 @@ export default function Admin() {
         style={{
           display: 'inline-flex', alignItems: 'center', gap: '8px', flexShrink: 0,
           height: '42px', padding: '0 18px', borderRadius: '9999px',
-          fontSize: '15px', fontWeight: isActive ? 700 : 500, fontFamily: SFText,
+          fontSize: 'var(--text-sm)', fontWeight: isActive ? 700 : 500, fontFamily: SFText,
           color: isActive ? '#ffffff' : 'var(--ink)',
           background: isActive ? 'var(--blue)' : 'var(--canvas)',
           border: isActive ? '1px solid var(--blue)' : '1px solid var(--border)',
@@ -588,7 +609,7 @@ export default function Admin() {
               onClick={() => setConfirmSignOut(true)}
               style={{
                 display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px', width: '100%',
-                fontSize: '14px', fontWeight: 500, fontFamily: SFText, color: 'var(--ink-slate-2)',
+                fontSize: 'var(--text-sm)', fontWeight: 500, fontFamily: SFText, color: 'var(--ink-slate-2)',
                 background: 'transparent', border: 'none', borderRadius: '9999px',
                 padding: '9px 16px', cursor: 'pointer',
               }}
@@ -612,7 +633,7 @@ export default function Admin() {
           }}>
             {active.label}
           </h1>
-          <p style={{ fontSize: '15px', color: 'var(--ink-slate)', margin: 0, lineHeight: 1.5 }}>
+          <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', margin: 0, lineHeight: 1.5 }}>
             {active.blurb}
           </p>
         </header>
@@ -648,7 +669,7 @@ export default function Admin() {
               padding: '14px 20px', borderBottom: '1px solid var(--border)',
               display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap',
             }}>
-              <div style={{
+              <div className="focus-wrap" style={{
                 display: 'flex', alignItems: 'center', gap: '8px',
                 flex: '1 1 240px', maxWidth: '360px',
                 border: '1.5px solid var(--border)', borderRadius: '9999px',
@@ -668,7 +689,7 @@ export default function Admin() {
                 />
               </div>
               {!busy && (
-                <span style={{ fontSize: '14px', color: 'var(--ink-3)', fontVariantNumeric: 'tabular-nums' }}>
+                <span style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-3)', fontVariantNumeric: 'tabular-nums' }}>
                   {filteredUsers.length} {filteredUsers.length === 1 ? 'user' : 'users'}
                 </span>
               )}
@@ -698,7 +719,7 @@ export default function Admin() {
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          fontSize: '14px',
+                          fontSize: 'var(--text-sm)',
                           fontWeight: 600,
                           color: lowTrust ? 'var(--red)' : 'var(--blue)',
                           flexShrink: 0,
@@ -706,7 +727,7 @@ export default function Admin() {
                           {u.email?.[0]?.toUpperCase() || '?'}
                         </div>
                         <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-                          <span style={{ fontSize: '14px', color: 'var(--ink)', maxWidth: '220px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          <span style={{ fontSize: 'var(--text-sm)', color: 'var(--ink)', maxWidth: '220px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                             {u.email}
                           </span>
                           {u.username && (
@@ -735,18 +756,18 @@ export default function Admin() {
                     </td>
                     <td style={tdStyle}>
                       <span style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-4)', whiteSpace: 'nowrap' }}>
-                        {new Date(u.createdAt).toLocaleDateString()}
+                        {parseServerDate(u.createdAt)?.toLocaleDateString()}
                       </span>
                     </td>
                     <td style={tdStyle}>
                       <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                         {u.isActive
-                          ? <button onClick={() => api.put(`/admin/users/${u.id}/suspend`).then(() => fetchTab('Users'))} style={yellowBtn}>Suspend</button>
-                          : <button onClick={() => api.put(`/admin/users/${u.id}/unsuspend`).then(() => fetchTab('Users'))} style={greenBtn}>Unsuspend</button>
+                          ? <button onClick={() => suspendAccount(u.id).then(() => fetchTab('Users'))} style={yellowBtn}>Suspend</button>
+                          : <button onClick={() => restoreAccount(u.id).then(() => fetchTab('Users'))} style={greenBtn}>Unsuspend</button>
                         }
                         {u.photoUrl && (
                           <ConfirmButton label="Remove photo" style={grayBtn}
-                            onConfirm={() => api.delete(`/admin/users/${u.id}/photo`).then(() => fetchTab('Users'))} />
+                            onConfirm={() => deleteAdminPhoto(u.id).then(() => fetchTab('Users'))} />
                         )}
                         {/* Not the inline ConfirmButton the other rows use. This delete runs
                             the whole account purge, so it has to say what goes with it. */}
@@ -764,11 +785,11 @@ export default function Admin() {
                 padding: '14px 20px', borderTop: '1px solid var(--border)',
                 display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap',
               }}>
-                <span style={{ fontSize: '14px', color: 'var(--ink-3)', fontVariantNumeric: 'tabular-nums' }}>
+                <span style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-3)', fontVariantNumeric: 'tabular-nums' }}>
                   Showing {rangeStart}–{rangeEnd} of {filteredUsers.length}
                 </span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <span style={{ fontSize: '14px', color: 'var(--ink-3)', fontVariantNumeric: 'tabular-nums' }}>
+                  <span style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-3)', fontVariantNumeric: 'tabular-nums' }}>
                     Page {clampedPage + 1} of {userPageCount}
                   </span>
                   <button
@@ -780,7 +801,7 @@ export default function Admin() {
                       border: '1.5px solid var(--border)',
                       borderRadius: '9999px',
                       padding: '7px 18px',
-                      fontSize: '14px',
+                      fontSize: 'var(--text-sm)',
                       fontWeight: 600,
                       fontFamily: SFText,
                       cursor: clampedPage === 0 ? 'default' : 'pointer',
@@ -794,7 +815,7 @@ export default function Admin() {
                       border: 'none',
                       borderRadius: '9999px',
                       padding: '7px 18px',
-                      fontSize: '14px',
+                      fontSize: 'var(--text-sm)',
                       fontWeight: 600,
                       fontFamily: SFText,
                       cursor: clampedPage >= userPageCount - 1 ? 'default' : 'pointer',
@@ -822,17 +843,17 @@ export default function Admin() {
                   <td style={tdStyle}>{v.email}</td>
                   <td style={tdStyle}>
                     {v.idDocumentUrl
-                      ? <a href={v.idDocumentUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--blue-deep)', fontSize: '14px', fontWeight: 600 }}>View document</a>
+                      ? <a href={v.idDocumentUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--blue-deep)', fontSize: 'var(--text-sm)', fontWeight: 600 }}>View document</a>
                       : <span style={{ color: 'var(--ink-4)' }}>—</span>}
                   </td>
-                  <td style={tdStyle}>{new Date(v.createdAt).toLocaleDateString()}</td>
+                  <td style={tdStyle}>{parseServerDate(v.createdAt)?.toLocaleDateString()}</td>
                   <td style={tdStyle}>
                     <div style={{ display: 'flex', gap: '6px' }}>
-                      <button onClick={() => api.put(`/admin/verifications/${v.userId}/approve`).then(() => fetchTab('Verifications'))} style={greenBtn}>
+                      <button onClick={() => approveVerification(v.userId).then(() => fetchTab('Verifications'))} style={greenBtn}>
                         Approve
                       </button>
                       <ConfirmButton label="Reject" style={redBtn}
-                        onConfirm={() => api.put(`/admin/verifications/${v.userId}/reject`).then(() => fetchTab('Verifications'))} />
+                        onConfirm={() => rejectVerification(v.userId).then(() => fetchTab('Verifications'))} />
                     </div>
                   </td>
                 </tr>
@@ -866,10 +887,10 @@ export default function Admin() {
                   <td style={{ ...tdStyle, maxWidth: '240px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={r.description}>
                     {r.description}
                   </td>
-                  <td style={tdStyle}>{new Date(r.createdAt).toLocaleDateString()}</td>
+                  <td style={tdStyle}>{parseServerDate(r.createdAt)?.toLocaleDateString()}</td>
                   <td style={tdStyle}>
                     <ConfirmButton label="Delete" style={redBtn}
-                      onConfirm={() => api.delete(`/admin/reports/${r.id}`).then(() => fetchTab('Reports'))} />
+                      onConfirm={() => deleteAdminReport(r.id).then(() => fetchTab('Reports'))} />
                   </td>
                 </tr>
               ))}
@@ -916,10 +937,10 @@ export default function Admin() {
                         ? <span style={{ fontSize: 'var(--text-xs)', color: 'var(--red)', fontWeight: 600 }}>Safety flag</span>
                         : <span style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-4)' }}>—</span>}
                     </td>
-                    <td style={tdStyle}>{new Date(r.createdAt).toLocaleDateString()}</td>
+                    <td style={tdStyle}>{parseServerDate(r.createdAt)?.toLocaleDateString()}</td>
                     <td style={tdStyle}>
                       <ConfirmButton label="Delete" style={redBtn}
-                        onConfirm={() => api.delete(`/admin/reviews/${r.id}`).then(fetchReviews)} />
+                        onConfirm={() => deleteAdminReview(r.id).then(fetchReviews)} />
                     </td>
                   </tr>
                 ))}
@@ -962,10 +983,10 @@ export default function Admin() {
                         <span style={{ fontSize: 'var(--text-xs)', color: 'var(--blue-deep)', fontWeight: 600 }}>{c.trustLevel}</span>
                       </td>
                       <td style={tdStyle}>{c.status}</td>
-                      <td style={tdStyle}>{new Date(c.createdAt).toLocaleDateString()}</td>
+                      <td style={tdStyle}>{parseServerDate(c.createdAt)?.toLocaleDateString()}</td>
                       <td style={tdStyle}>
                         <ConfirmButton label="Delete" style={redBtn}
-                          onConfirm={() => api.delete(`/admin/connections/${c.id}`).then(() => fetchDataTab('Connections'))} />
+                          onConfirm={() => deleteAdminConnection(c.id).then(() => fetchDataTab('Connections'))} />
                       </td>
                     </tr>
                   ))}
@@ -989,10 +1010,10 @@ export default function Admin() {
                       <td style={tdStyle}>{n.elderEmail}</td>
                       <td style={tdStyle}>{n.category}</td>
                       <td style={tdStyle}>{n.status}</td>
-                      <td style={tdStyle}>{new Date(n.createdAt).toLocaleDateString()}</td>
+                      <td style={tdStyle}>{parseServerDate(n.createdAt)?.toLocaleDateString()}</td>
                       <td style={tdStyle}>
                         <ConfirmButton label="Delete" style={redBtn}
-                          onConfirm={() => api.delete(`/admin/needs/${n.id}`).then(() => fetchDataTab('Needs'))} />
+                          onConfirm={() => deleteAdminRequest(n.id).then(() => fetchDataTab('Needs'))} />
                       </td>
                     </tr>
                   ))}
@@ -1017,10 +1038,10 @@ export default function Admin() {
                       <td style={{ ...tdStyle, maxWidth: '320px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={m.content}>
                         {m.content}
                       </td>
-                      <td style={tdStyle}>{new Date(m.createdAt).toLocaleDateString()}</td>
+                      <td style={tdStyle}>{parseServerDate(m.createdAt)?.toLocaleDateString()}</td>
                       <td style={tdStyle}>
                         <ConfirmButton label="Delete" style={redBtn}
-                          onConfirm={() => api.delete(`/admin/messages/${m.id}`).then(() => fetchDataTab('Messages'))} />
+                          onConfirm={() => deleteAdminMessage(m.id).then(() => fetchDataTab('Messages'))} />
                       </td>
                     </tr>
                   ))}

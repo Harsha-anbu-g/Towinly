@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { CircleCheck } from 'lucide-react';
-import api from '../api/axios';
+import { resetPassword } from '../api/auth';
 import SmoothInput from '../components/SmoothInput';
 import { tr } from '../i18n';
 
@@ -21,7 +21,7 @@ export default function ResetPassword() {
     if (pw !== confirm) { setError(tr('Passwords do not match')); return; }
     setLoading(true);
     try {
-      await api.post('/auth/reset-password', { token, newPassword: pw });
+      await resetPassword({ token, newPassword: pw });
       setDone(true);
     } catch (err) {
       setError(err?.response?.data?.message || tr('This reset link is invalid or has expired.'));
@@ -85,7 +85,7 @@ export default function ResetPassword() {
           onChange={e => { setConfirm(e.target.value); setError(''); }}
           style={input}
         />
-        {error && <p style={{ color: 'var(--red-error)', fontSize: 14, marginBottom: 12 }}>{error}</p>}
+        {error && <p role="alert" style={{ color: 'var(--red-error)', fontSize: 14, marginBottom: 12 }}>{error}</p>}
         <button type="submit" disabled={loading} style={btn}>
           {loading ? tr('Saving…') : tr('Update password')}
         </button>

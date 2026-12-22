@@ -16,15 +16,20 @@ export function useSosCountdown(send, seconds = 5) {
 
   useEffect(() => clear, []);
 
-  const press = () => {
-    if (timerRef.current) {
-      clear();
-      setCountdown(null);
-      return;
-    }
+  /** Stops a running countdown. @returns {boolean} whether there was one to stop */
+  const cancel = () => {
+    if (!timerRef.current) return false;
+    clear();
+    setCountdown(null);
+    return true;
+  };
+
+  /** Starts, or restarts, the countdown. */
+  const start = (from = seconds) => {
+    clear();
     // Track the remaining seconds locally: state updaters must stay pure
     // (StrictMode double-invokes them in dev), so the send fires out here.
-    let remaining = seconds;
+    let remaining = from;
     setCountdown(remaining);
     timerRef.current = setInterval(() => {
       remaining -= 1;
@@ -38,5 +43,7 @@ export function useSosCountdown(send, seconds = 5) {
     }, 1000);
   };
 
-  return { countdown, press };
+  const press = () => { if (!cancel()) start(); };
+
+  return { countdown, press, start, cancel };
 }

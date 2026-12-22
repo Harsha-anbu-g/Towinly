@@ -13,6 +13,7 @@ vi.mock('../context/useToast', () => ({
 }))
 vi.mock('../components/NavBar', () => ({ default: () => <nav /> }))
 
+import { localToday } from '../lib/localDate'
 import api from '../api/axios'
 import Streaks from './Streaks'
 
@@ -76,10 +77,6 @@ describe('the daily check-in page', () => {
     expect(screen.getByRole('button', { name: /I'm here today/i })).toBeInTheDocument()
   })
 
-  // Degrades to the invitation and a working check-in. The swallowing itself
-  // (the .catch) is pinned by the runner rather than by an assertion here:
-  // removing it leaves these assertions passing but turns the run red with an
-  // unhandled rejection — verified by hand, exit 1 with the catch removed.
   it('still lets them check in when the family lookup fails', async () => {
     mockApi({ linksFail: true })
     api.post.mockResolvedValue({ data: {
@@ -88,13 +85,12 @@ describe('the daily check-in page', () => {
     show()
 
     const button = await screen.findByRole('button', { name: /I'm here today/i })
-    // No names to show, so the page falls back to the invitation — never a
-    // half-written line and never a blocked button.
-    expect(screen.getByRole('link', { name: /add your family/i })).toBeInTheDocument()
+    // Nothing is known about their family here, so the page must not say they have none.
+    expect(screen.queryByRole('link', { name: /add your family/i })).not.toBeInTheDocument()
     expect(screen.queryByText(/will see this/i)).not.toBeInTheDocument()
 
     await userEvent.click(button)
-    await waitFor(() => expect(api.post).toHaveBeenCalledWith('/streaks/checkin'))
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith('/streaks/checkin', null, { params: { date: localToday() } }))
     expect(await screen.findByText(/Your family knows you're alright today/i)).toBeInTheDocument()
   })
 
@@ -115,6 +111,27 @@ describe('the daily check-in page', () => {
     await userEvent.click(button)
     await waitFor(() =>
       expect(screen.getByText(/Your family knows you're alright today/i)).toBeInTheDocument())
+  })
+
+  it('fills all seven days for a seven-day run, whatever weekday it is', async () => {
+    const d = new Date()
+    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    mockApi({ streak: { alreadyCheckedIn: true, currentStreak: 7, lastCheckinDate: today } })
+    const { container } = show()
+    await screen.findByText(/days in a row/i)
+    const dots = container.querySelectorAll('.streak-dot')
+    expect(dots).toHaveLength(7)
+    dots.forEach(dot => expect(dot.querySelector('svg')).not.toBeNull())
+  })
+
+  it('puts the way to the dashboard right under the check-in button', async () => {
+    mockApi()
+    show()
+    const button = await screen.findByRole('button', { name: /I'm here today/i })
+    const skip = screen.getByRole('button', { name: /skip for now/i })
+    const streak = screen.getByText(/days in a row/i)
+    expect(button.compareDocumentPosition(skip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(skip.compareDocumentPosition(streak) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('keeps the streak underneath — the reward, not the reason', async () => {

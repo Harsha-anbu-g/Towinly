@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Mail } from 'lucide-react';
-import api from '../api/axios';
+import { requestPasswordReset } from '../api/auth';
+import { friendlyAuthError } from '../lib/authError';
 import SmoothInput from '../components/SmoothInput';
 import { tr } from '../i18n';
 
@@ -9,17 +10,19 @@ export default function ForgotPassword() {
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
   const submit = async (e) => {
     e.preventDefault();
     setLoading(true);
+    setError('');
     try {
-      await api.post('/auth/forgot-password', { email });
-    } catch {
-      // Intentionally ignore — we never reveal whether the email exists.
+      await requestPasswordReset({ email });
+      setSent(true);
+    } catch (err) {
+      setError(friendlyAuthError(err, tr('Something went wrong. Please try again.')));
     } finally {
       setLoading(false);
-      setSent(true);
     }
   };
 
@@ -67,6 +70,7 @@ export default function ForgotPassword() {
           onChange={e => setEmail(e.target.value)}
           style={input}
         />
+        {error && <p role="alert" style={{ color: 'var(--red-error)', fontSize: 'var(--text-sm)', margin: '0 0 12px' }}>{error}</p>}
         <button type="submit" disabled={loading} style={btn}>
           {loading ? tr('Sending…') : tr('Send reset link')}
         </button>

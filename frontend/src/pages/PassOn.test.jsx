@@ -6,9 +6,10 @@
 // they know; a paraphrase that reads fine to a developer is a different promise to
 // the person reading it. If a test here fails on wording, the wording is the bug.
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router-dom'
+import { askBeforeLeaving } from '../lib/leaveQuestion'
 import PassOn from './PassOn'
 
 vi.mock('../api/axios', () => ({
@@ -235,6 +236,50 @@ describe('What I pass on — Story box', () => {
         audience: 'FAMILY',
       }))
     })
+  })
+
+  const twoStories = () => mockGet(mine([
+    { id: 's1', kind: 'STORY', title: 'The roof', body: 'It came off.', audience: 'FAMILY', releaseWhen: 'NOW' },
+    { id: 's2', kind: 'STORY', title: 'My wedding', body: 'We danced.', audience: 'FAMILY', releaseWhen: 'NOW' },
+  ]))
+
+  it('shows the second story when she presses Change on it, and never saves the first over it', async () => {
+    const user = userEvent.setup()
+    twoStories()
+    renderPage()
+    const change = await screen.findAllByRole('button', { name: /^change$/i })
+    await user.click(change[0])
+    await user.click(change[1])
+    expect(screen.getByLabelText('Give it a name')).toHaveValue('My wedding')
+    await user.click(screen.getByRole('button', { name: 'Save this story' }))
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith('/passon/items/s2', expect.objectContaining({ body: 'We danced.' })))
+  })
+
+  it('asks before another story takes the place of half-written words', async () => {
+    const user = userEvent.setup()
+    twoStories()
+    renderPage()
+    const change = await screen.findAllByRole('button', { name: /^change$/i })
+    await user.click(change[0])
+    await user.type(screen.getByLabelText('Give it a name'), ' in winter')
+    await user.click(change[1])
+    expect(screen.getByLabelText('Give it a name')).toHaveValue('The roof in winter')
+    await user.click(await screen.findByRole('button', { name: 'Leave' }))
+    expect(screen.getByLabelText('Give it a name')).toHaveValue('My wedding')
+  })
+
+  it('asks before Back, and before anything else that clears the page, with only a name typed', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: 'Tell a story' }))
+    await user.type(screen.getByLabelText('Give it a name'), 'The roof')
+    act(() => window.dispatchEvent(new PopStateEvent('popstate')))
+    expect(await screen.findByText('Leave without saving?')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Keep writing' }))
+    const go = vi.fn()
+    act(() => askBeforeLeaving(go))
+    expect(await screen.findByText('Leave without saving?')).toBeInTheDocument()
+    expect(go).not.toHaveBeenCalled()
   })
 })
 

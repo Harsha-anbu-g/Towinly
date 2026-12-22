@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import api from '../api/axios';
+import { getTrustScore } from '../api/profile';
 import { tr } from '../i18n';
 
 const SF = `-apple-system, 'SF Pro Text', system-ui, sans-serif`;
@@ -24,8 +24,8 @@ export default function TrustRuleNote({ customers, onSeeScore }) {
   useEffect(() => {
     if (!needsLoad) return undefined;
     let alive = true;
-    api.get('/trust/my-score')
-      .then((r) => { if (alive) setLoaded(r?.data?.customers ?? []); })
+    getTrustScore()
+      .then((r) => { if (alive) setLoaded(r?.customers ?? []); })
       // A note that explains a score is no use without the score: on a failed
       // load it stays away, and the Trust Score page still carries it.
       .catch(() => { if (alive) setLoaded([]); });

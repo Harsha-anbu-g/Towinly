@@ -3,7 +3,8 @@ import { useNavigate, useParams } from 'react-router-dom';
 import NavBar from '../components/NavBar';
 import BlurFade from '../components/magic/BlurFade';
 import PassOnReadCard from '../components/PassOnReadCard';
-import api from '../api/axios';
+import { getSharedBox } from '../api/passon';
+import { reportUser } from '../api/messages';
 import { FROM_PAGE, REPORT_STORY } from '../components/passOnLocks';
 
 const SFText = `-apple-system, 'SF Pro Text', system-ui, sans-serif`;
@@ -39,8 +40,8 @@ export default function PassOnFrom() {
   const load = useCallback(() => {
     setLoaded(false);
     setFailed(false);
-    api.get(`/passon/from/${ownerId}`)
-      .then(r => setPage(r.data))
+    getSharedBox(ownerId)
+      .then(setPage)
       .catch(() => setFailed(true))
       .finally(() => setLoaded(true));
   }, [ownerId]);
@@ -62,8 +63,7 @@ export default function PassOnFrom() {
     setSending(true);
     setReportError('');
     try {
-      await api.post('/reports', {
-        reportedUserId: ownerId,
+      await reportUser(ownerId, {
         // Names the story, not only the person. Without it an admin is told somebody
         // wrote something upsetting somewhere, which is not something anyone can act on.
         contentType: 'PASSON_ITEM',

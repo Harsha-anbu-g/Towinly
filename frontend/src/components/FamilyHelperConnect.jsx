@@ -15,7 +15,7 @@ const SFText = `-apple-system, 'SF Pro Text', system-ui, sans-serif`;
 // Quiet text button — the Manage disclosure and the controls inside it.
 const quietBtn = (busy) => ({
   background: 'transparent', border: 'none', padding: '10px 8px', minHeight: '44px',
-  color: 'var(--ink-3)', fontSize: '14px', fontWeight: 600, fontFamily: SFText,
+  color: 'var(--ink-3)', fontSize: 'var(--text-sm)', fontWeight: 600, fontFamily: SFText,
   cursor: busy ? 'default' : 'pointer',
 });
 // Backend TrustLevel values: MESSAGING = 1 — the inheritance unlock
@@ -42,7 +42,7 @@ export default function FamilyHelperConnect({ helper, standing, standingsLoaded 
   // Below Messaging there is nothing to inherit yet — say what unlocks it.
   if (helper.stageIndex < MESSAGING_STAGE) {
     return (
-      <p style={{ fontSize: '14px', color: 'var(--ink-3)', fontFamily: SFText, margin: '10px 0 0', lineHeight: 1.5 }}>
+      <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-3)', fontFamily: SFText, margin: '10px 0 0', lineHeight: 1.5 }}>
         {tr("Family chat opens when {parent} and {firstName} reach Messaging. They're still at the first step.", { parent, firstName })}
       </p>
     );
@@ -69,7 +69,7 @@ export default function FamilyHelperConnect({ helper, standing, standingsLoaded 
   // Shared and high enough, but no standing: the family member removed it.
   if (!standing) {
     return (
-      <p style={{ fontSize: '14px', color: 'var(--ink-3)', fontFamily: SFText, margin: '10px 0 0', lineHeight: 1.5 }}>
+      <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-3)', fontFamily: SFText, margin: '10px 0 0', lineHeight: 1.5 }}>
         {tr('You removed this connection.')}{' '}
         <button
           type="button"
@@ -77,7 +77,7 @@ export default function FamilyHelperConnect({ helper, standing, standingsLoaded 
           onClick={() => call(() => resumeFamilyStanding(helper.connectionId), tr('Connection restored.'))}
           style={{
             background: 'transparent', border: 'none', padding: '10px 6px', minHeight: '44px',
-            color: 'var(--blue-deep)', fontSize: '14px', fontWeight: 600, fontFamily: SFText,
+            color: 'var(--blue-deep)', fontSize: 'var(--text-sm)', fontWeight: 600, fontFamily: SFText,
             cursor: busy ? 'default' : 'pointer', textDecoration: 'underline',
           }}
         >
@@ -90,7 +90,7 @@ export default function FamilyHelperConnect({ helper, standing, standingsLoaded 
   if (standing.paused) {
     return (
       <div style={{ margin: '10px 0 0' }}>
-        <p style={{ fontSize: '14px', color: 'var(--ink-3)', fontFamily: SFText, margin: 0, lineHeight: 1.5 }}>
+        <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-3)', fontFamily: SFText, margin: 0, lineHeight: 1.5 }}>
           {tr('You paused this chat. Neither of you can send messages until you resume it.')}
         </p>
         <button
@@ -135,7 +135,7 @@ export default function FamilyHelperConnect({ helper, standing, standingsLoaded 
 
   return (
     <div style={{ margin: '10px 0 0' }}>
-      <p style={{ fontSize: '14px', fontWeight: 600, color: 'var(--green-deep)', fontFamily: SFText, margin: 0, lineHeight: 1.5 }}>
+      <p style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--green-deep)', fontFamily: SFText, margin: 0, lineHeight: 1.5 }}>
         {tr("You hold {parent}'s trust with {firstName}.", { parent, firstName })}
       </p>
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginTop: '8px' }}>
@@ -173,7 +173,7 @@ export default function FamilyHelperConnect({ helper, standing, standingsLoaded 
 
       {manageOpen && (
         <div id={panelId} style={{ marginTop: '8px' }}>
-          <p style={{ fontSize: '14px', color: 'var(--ink-3)', fontFamily: SFText, margin: 0, lineHeight: 1.5 }}>
+          <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-3)', fontFamily: SFText, margin: 0, lineHeight: 1.5 }}>
             {tr('{parent} always sees that you two can talk. If {parent} stops sharing this friendship, the chat closes.', { parent })}
           </p>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>

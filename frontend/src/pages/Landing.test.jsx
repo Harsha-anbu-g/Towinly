@@ -15,11 +15,11 @@ const open = () => render(<MemoryRouter><Landing /></MemoryRouter>)
 const href = (scope, name) => within(scope).getByRole('link', { name }).getAttribute('href')
 
 describe('Landing', () => {
-  it('keeps the top bar to Join alone (log-in is one tap away on the sign-up switcher)', () => {
+  it('gives a returning person Log in beside Join in the top bar', () => {
     open()
     const bar = screen.getByRole('banner')
     expect(href(bar, 'Join')).toBe('/register')
-    expect(within(bar).queryByRole('link', { name: 'Log in' })).not.toBeInTheDocument()
+    expect(href(bar, 'Log in')).toBe('/login')
     expect(within(bar).queryByRole('link', { name: 'For helpers' })).not.toBeInTheDocument()
   })
 
@@ -29,6 +29,11 @@ describe('Landing', () => {
     expect(h1).toHaveTextContent(/grandparents and young helpers, connected by trust/i)
     // The brand line stays on the first screen, just smaller
     expect(screen.getByText(/it takes/i).closest('p')).toHaveTextContent(/it takes two to\s+win/i)
+  })
+
+  it('sizes the headline at once, so it also fits for people who ask for less motion', () => {
+    open()
+    expect(screen.getByRole('heading', { level: 1 }).style.transition).toBe('none')
   })
 
   it('lets each kind of person start sign-up from the first screen', () => {
@@ -41,10 +46,22 @@ describe('Landing', () => {
     expect(within(hero).queryByRole('img', { name: /handshake/i })).not.toBeInTheDocument()
   })
 
+  it('keeps the language picker in the top bar', () => {
+    open()
+    expect(within(screen.getByRole('banner')).getByRole('radiogroup', { name: 'Language' })).toBeInTheDocument()
+  })
+
+  it('tells how the trust score leads to bigger help', () => {
+    open()
+    const trust = screen.getByRole('heading', { level: 2, name: 'Trust Score' }).closest('section')
+    expect(within(trust).getByText(/bigger the help/)).toBeInTheDocument()
+  })
+
   it('shows the whole story on one page, ending in the footer', () => {
     open()
-    expect(screen.getByRole('heading', { level: 2, name: 'Three kinds of people' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 2, name: 'Both sides win' })).toBeInTheDocument()
+    expect(screen.getAllByRole('heading', { level: 2 }).map(h => h.textContent)).toEqual([
+      'Trust Score', 'Rooting (Trust Ladder): how trust grows', 'Family can watch over',
+    ])
     expect(screen.getByRole('contentinfo')).toBeInTheDocument()
   })
 

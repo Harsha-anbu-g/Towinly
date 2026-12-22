@@ -159,7 +159,7 @@ const sheetLink = {
   minHeight: '48px',
   marginTop: '16px',
   fontSize: '17px',
-  color: 'var(--blue)',
+  color: 'var(--blue-deep)',
   textDecoration: 'none',
   fontFamily: SFText,
 };

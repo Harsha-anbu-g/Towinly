@@ -51,6 +51,17 @@ public interface MessageRepository extends JpaRepository<Message, UUID> {
             @Param("viewerId") UUID viewerId,
             @Param("channel") com.towinly.common.enums.MessageChannel channel);
 
+    // Count conversations, not messages. Check blocks in either direction in the same query.
+    @Query("""
+        SELECT COUNT(DISTINCT c.id) FROM Message m JOIN m.connection c
+        WHERE (c.userA.id = :viewer OR c.userB.id = :viewer)
+          AND m.sender.id <> :viewer AND m.channel = :channel AND m.seenAt IS NULL
+          AND NOT EXISTS (SELECT 1 FROM UserBlock b
+              WHERE (b.blocker.id = c.userA.id AND b.blocked.id = c.userB.id)
+                 OR (b.blocker.id = c.userB.id AND b.blocked.id = c.userA.id))
+        """)
+    int countUnreadConversations(@Param("viewer") UUID viewer, @Param("channel") com.towinly.common.enums.MessageChannel channel);
+
     // One UPDATE for the whole conversation — the chat polls this every few seconds,
     // so it must never load the messages just to stamp them.
     // flush first so a message sent in the same transaction is included; clear after so

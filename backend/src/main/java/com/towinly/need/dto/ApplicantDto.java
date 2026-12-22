@@ -13,4 +13,9 @@ public class ApplicantDto {
     private String helperPhotoUrl;
     private String message;
     private ApplicationStatus status;
+    private Double averageRating;
+    private Integer reviewCount;
+    private boolean idVerified;
+    private boolean phoneVerified;
+    private Integer memberSinceYear;
 }

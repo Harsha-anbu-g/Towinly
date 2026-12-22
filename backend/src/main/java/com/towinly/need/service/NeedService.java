@@ -6,6 +6,7 @@ import com.towinly.common.enums.ConnectionStatus;
 import com.towinly.common.enums.ConnectionType;
 import com.towinly.common.enums.NeedStatus;
 import com.towinly.common.enums.TrustLevel;
+import com.towinly.common.enums.VerificationStatus;
 import com.towinly.common.messaging.ConnectionEvent;
 import com.towinly.common.messaging.ConnectionEventProducer;
 import com.towinly.common.repository.UserRepository;
@@ -48,6 +49,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import com.towinly.embedding.EmbeddingIndex;
+import com.towinly.review.repository.ReviewRepository;
 import com.towinly.embedding.EmbeddingStore;
 import com.towinly.embedding.EmbeddingText;
 
@@ -72,6 +74,7 @@ public class NeedService {
     private final ExpoPushService expoPushService;
     private final BlockService blockService;
     private final EmbeddingIndex embeddingIndex;
+    private final ReviewRepository reviewRepository;
 
     @Transactional
     public NeedResponse postNeed(UUID callerId, NeedRequest request) {
@@ -585,12 +588,22 @@ public class NeedService {
             Map<UUID, Object[]> helperInfo = helperIds.isEmpty() ? Map.of()
                     : helperProfileRepository.findNamesAndPhotosByUserIds(helperIds).stream()
                             .collect(Collectors.toMap(row -> (UUID) row[0], row -> row));
+            Map<UUID, Object[]> ratings = helperIds.isEmpty() ? Map.of()
+                    : reviewRepository.findRatingSummaries(helperIds).stream()
+                            .collect(Collectors.toMap(row -> (UUID) row[0], row -> row, (x, y) -> x));
             applications = apps.stream()
                     .map(a -> {
                         Object[] info = helperInfo.get(a.getHelper().getId());
                         String helperName = info != null ? (String) info[1] : a.getHelper().getEmail();
                         String helperPhotoUrl = info != null ? s3Service.presignedUrl((String) info[2]) : null;
+                        User helperUser = a.getHelper();
+                        Object[] rating = ratings.get(helperUser.getId());
                         return ApplicantDto.builder()
+                                .averageRating(rating != null ? Math.round(((Number) rating[1]).doubleValue() * 10.0) / 10.0 : null)
+                                .reviewCount(rating != null ? ((Number) rating[2]).intValue() : 0)
+                                .idVerified(helperUser.getVerificationStatus() == VerificationStatus.VERIFIED)
+                                .phoneVerified(helperUser.isPhoneVerified())
+                                .memberSinceYear(helperUser.getCreatedAt() != null ? helperUser.getCreatedAt().getYear() : null)
                                 .helperId(a.getHelper().getId())
                                 .helperName(helperName)
                                 .helperPhotoUrl(helperPhotoUrl)

@@ -19,6 +19,9 @@ public interface ConnectionRepository extends JpaRepository<Connection, UUID>,
     @Query("SELECT c FROM Connection c WHERE (c.userA.id = :userId OR c.userB.id = :userId) AND c.status = :status")
     List<Connection> findByUserAndStatus(@Param("userId") UUID userId, @Param("status") ConnectionStatus status);
 
+    @Query("SELECT COUNT(c) FROM Connection c WHERE (c.userA.id = :userId OR c.userB.id = :userId) AND c.status = :status")
+    long countByUserAndStatus(@Param("userId") UUID userId, @Param("status") ConnectionStatus status);
+
     @Query("SELECT c FROM Connection c WHERE (c.userA.id = :userId OR c.userB.id = :userId)")
     List<Connection> findAllByUser(@Param("userId") UUID userId);
 

@@ -264,6 +264,28 @@ class FamilyUpdatesChannelTest {
         assertThat(r.getSenderLabel()).isEqualTo("Margaret");
     }
 
+    @Test
+    void fiftyFamilyNotesLoadEachProfileTableOnceAndKeepAuthorPrecedence() {
+        var note = Message.builder().id(UUID.randomUUID()).connection(connection).sender(elder)
+                .actedBy(sarah).content("Note").channel(MessageChannel.FAMILY_UPDATES).build();
+        when(messageRepository.findByConnectionIdAndChannelOrderByCreatedAtDesc(eq(connId), eq(MessageChannel.FAMILY_UPDATES), any()))
+                .thenReturn(new PageImpl<>(java.util.Collections.nCopies(50, note)));
+        var ids = Set.of(elder.getId(), sarah.getId());
+        when(elderProfileRepository.findProfileCardsByUserIds(ids))
+                .thenReturn(List.<Object[]>of(new Object[]{elder.getId(), "Preferred", ""}));
+        when(helperProfileRepository.findProfileCardsByUserIds(ids))
+                .thenReturn(List.<Object[]>of(new Object[]{elder.getId(), "Other", "photo"}));
+        when(s3Service.presignedUrl("photo")).thenReturn("signed");
+        var row = firstFamilyMessage(elder.getId());
+        assertThat(row.getSenderName()).isEqualTo("Preferred");
+        assertThat(row.getSenderPhotoUrl()).isEqualTo("signed");
+        assertThat(row.getActedByName()).isEqualTo("Sarah");
+        verify(elderProfileRepository).findProfileCardsByUserIds(ids);
+        verify(helperProfileRepository).findProfileCardsByUserIds(ids);
+        verify(elderProfileRepository, never()).findByUserId(any());
+        verify(s3Service).presignedUrl("photo");
+    }
+
     private void stubHistoryWithMessageFrom(User sender) {
         Message m = Message.builder()
                 .id(UUID.randomUUID()).connection(connection).sender(sender)

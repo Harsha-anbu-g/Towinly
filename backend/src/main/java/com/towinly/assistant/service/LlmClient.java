@@ -50,9 +50,7 @@ public class LlmClient {
             @Value("${llm.reasoning-effort:none}") String reasoningEffort) {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(5000);
-        // A tool round is two calls, and only the first may retry: 9 + 0.7 + 9, then
-        // 9 more, stays under the iPhone app's 30 s request timeout. An answer with
-        // reasoning off normally takes a few seconds.
+        // Per-read cap. AnswerDeadline also limits the combined wait across calls.
         factory.setReadTimeout(9000);
         this.client = RestClient.builder().baseUrl(baseUrl).requestFactory(factory).build();
         this.apiKey = apiKey;
@@ -117,12 +115,13 @@ public class LlmClient {
             try {
                 response = post(body);
             } catch (RestClientException first) {
-                if (!retryOnce || !isTransient(first)) throw first;
+                if (!retryOnce || Thread.currentThread().isInterrupted() || !isTransient(first)) throw first;
                 // A busy moment at the vendor (rate limit, 5xx, a dropped connection) usually
                 // clears within a second. One quiet retry turns most of those into an
                 // answer instead of "Sorry, I can't answer just now".
                 log.info("Ask AI (model) transient failure, retrying once: {}", first.getMessage());
                 sleep(RETRY_DELAY_MS);
+                if (Thread.currentThread().isInterrupted()) return Optional.empty();
                 response = post(body);
             }
 

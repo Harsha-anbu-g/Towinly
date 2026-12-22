@@ -45,6 +45,7 @@ class NeedServiceTest {
     @Mock ExpoPushService expoPushService;
     @Mock com.towinly.block.service.BlockService blockService;
     @Mock com.towinly.embedding.EmbeddingIndex embeddingIndex;
+    @Mock com.towinly.review.repository.ReviewRepository reviewRepository;
     NeedService needService;
 
     private User elder;
@@ -58,7 +59,7 @@ class NeedServiceTest {
                 needRepository, applicationRepository, userRepository,
                 elderProfileRepository, helperProfileRepository, s3Service,
                 trustScoreService, connectionRepository, Optional.empty(),
-                familyDelegationService, expoPushService, blockService, embeddingIndex);
+                familyDelegationService, expoPushService, blockService, embeddingIndex, reviewRepository);
         elder = buildUser(UUID.randomUUID(), UserRole.ELDER);
         elder.setLocationLat(BigDecimal.valueOf(43.65));
         elder.setLocationLng(BigDecimal.valueOf(-79.38));
@@ -392,6 +393,40 @@ class NeedServiceTest {
         NeedResponse response = needService.getMyNeeds(elder.getId(), 0, 20).getContent().get(0);
 
         assertThat(response.getApplications()).extracting(a -> a.getHelperId()).containsExactly(shown.getId());
+    }
+
+    @Test
+    void getMyNeeds_givesEachApplicantTheSameProofAsTheirPersonCard() {
+        Need need = buildNeed(elder, NeedStatus.OPEN);
+        helper.setVerificationStatus(VerificationStatus.VERIFIED);
+        helper.setPhoneVerified(true);
+        helper.setCreatedAt(java.time.LocalDateTime.of(2025, 3, 1, 9, 0));
+        User newcomer = buildUser(UUID.randomUUID(), UserRole.HELPER);
+        NeedApplication fromHelper = NeedApplication.builder().id(UUID.randomUUID()).need(need).helper(helper)
+                .status(ApplicationStatus.PENDING).build();
+        NeedApplication fromNewcomer = NeedApplication.builder().id(UUID.randomUUID()).need(need).helper(newcomer)
+                .status(ApplicationStatus.PENDING).build();
+        when(needRepository.findByElderIdOrderByCreatedAtDesc(eq(elder.getId()), any(Pageable.class)))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(need)));
+        when(applicationRepository.findByNeedId(need.getId())).thenReturn(List.of(fromHelper, fromNewcomer));
+        when(blockService.hiddenFor(elder.getId())).thenReturn(java.util.Set.of());
+        List<Object[]> ratingRows = new java.util.ArrayList<>();
+        ratingRows.add(new Object[]{helper.getId(), 4.666, 3L});
+        when(reviewRepository.findRatingSummaries(any())).thenReturn(ratingRows);
+
+        List<com.towinly.need.dto.ApplicantDto> applicants =
+                needService.getMyNeeds(elder.getId(), 0, 20).getContent().get(0).getApplications();
+
+        com.towinly.need.dto.ApplicantDto proven = applicants.get(0);
+        assertThat(proven.getAverageRating()).isEqualTo(4.7);
+        assertThat(proven.getReviewCount()).isEqualTo(3);
+        assertThat(proven.isIdVerified()).isTrue();
+        assertThat(proven.isPhoneVerified()).isTrue();
+        assertThat(proven.getMemberSinceYear()).isEqualTo(2025);
+        com.towinly.need.dto.ApplicantDto unproven = applicants.get(1);
+        assertThat(unproven.getAverageRating()).isNull();
+        assertThat(unproven.getReviewCount()).isZero();
+        assertThat(unproven.isIdVerified()).isFalse();
     }
 
     @Test

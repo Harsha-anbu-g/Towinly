@@ -3,12 +3,25 @@ package com.towinly.passon.repository;
 import com.towinly.common.enums.PassOnKind;
 import com.towinly.passon.entity.PassOnItem;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import com.towinly.passon.dto.PassOnSummaryResponse;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 public interface PassOnItemRepository extends JpaRepository<PassOnItem, UUID> {
+
+    @Query("""
+            SELECT new com.towinly.passon.dto.PassOnSummaryResponse(
+                (SELECT COUNT(s) FROM PassOnItem s WHERE s.owner.id = u.id AND s.kind = :story),
+                (SELECT COUNT(l) FROM PassOnItem l WHERE l.owner.id = u.id AND l.kind = :letter),
+                EXISTS (SELECT 1 FROM PassOnSettings p WHERE p.ownerId = u.id AND p.armedAt IS NOT NULL))
+            FROM User u WHERE u.id = :ownerId
+            """)
+    PassOnSummaryResponse summary(@Param("ownerId") UUID ownerId, @Param("story") PassOnKind story,
+                                  @Param("letter") PassOnKind letter);
 
     // The elder's own page, one call per tab.
     List<PassOnItem> findByOwnerIdAndKindOrderByCreatedAtDesc(UUID ownerId, PassOnKind kind);

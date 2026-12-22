@@ -7,7 +7,6 @@ import com.towinly.common.enums.MessageChannel;
 import com.towinly.common.enums.TrustLevel;
 import com.towinly.common.repository.UserRepository;
 import com.towinly.common.service.DisplayNameResolver;
-import com.towinly.common.service.ProfilePhotoResolver;
 import com.towinly.common.service.S3Service;
 import com.towinly.connection.entity.Connection;
 import com.towinly.connection.repository.ConnectionRepository;
@@ -28,13 +27,13 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -51,14 +50,16 @@ public class MessageService {
     private final ExpoPushService expoPushService;
     private final BlockService blockService;
 
+    @Transactional(readOnly = true)
     public Page<MessageResponse> getHistory(UUID connectionId, UUID userId,
                                             MessageChannel channel, Pageable pageable) {
         Connection conn = getAuthorizedConnection(connectionId, userId, channel);
         // Page 0 returns the newest messages (so long conversations don't hide
         // recent activity). The client reverses each page to display oldest→newest.
-        return messageRepository
-                .findByConnectionIdAndChannelOrderByCreatedAtDesc(conn.getId(), channel, pageable)
-                .map(m -> toResponse(m, conn));
+        Page<Message> page = messageRepository
+                .findByConnectionIdAndChannelOrderByCreatedAtDesc(conn.getId(), channel, pageable);
+        Map<UUID, Author> authors = authorsFor(page.getContent());
+        return page.map(m -> toResponse(m, authors));
     }
 
     @Transactional
@@ -92,7 +93,7 @@ public class MessageService {
                 .build();
         Message saved = messageRepository.save(message);
         notifyRecipients(conn, sender, channel);
-        return toResponse(saved, conn);
+        return toResponse(saved, authorsFor(List.of(saved)));
     }
 
     /**
@@ -122,19 +123,7 @@ public class MessageService {
     // total number of unread messages. Two people who messaged you reads as "2",
     // even if they sent five messages between them.
     public int unreadConversationCount(UUID userId) {
-        // The navbar polls this: one grouped count for every connection, not one per row.
-        // The grouped query only returns connections that have unread messages, so the
-        // number of rows it gives back is the count.
-        // HARD-106: a conversation the inbox hides must not light the badge, or the
-        // number can never be cleared (markSeen needs a row the person cannot open).
-        Set<UUID> hidden = blockService.hiddenFor(userId);
-        List<UUID> connectionIds = connectionRepository.findAllByUser(userId).stream()
-                .filter(c -> !hidden.contains(c.getOtherUser(userId).getId()))
-                .map(Connection::getId)
-                .collect(Collectors.toList());
-        if (connectionIds.isEmpty()) return 0;
-        // MAIN only — family updates must not light up the private chat badge.
-        return messageRepository.countUnreadByConnectionIds(connectionIds, userId, MessageChannel.MAIN).size();
+        return messageRepository.countUnreadConversations(userId, MessageChannel.MAIN);
     }
 
     @Transactional
@@ -225,7 +214,38 @@ public class MessageService {
                 .orElseThrow(() -> new IllegalArgumentException("Sender not found"));
     }
 
-    private MessageResponse toResponse(Message m, Connection conn) {
+    private record Author(String name, String photo) {}
+
+    // Request-scoped. Ordinary private messages need no profile lookup.
+    private Map<UUID, Author> authorsFor(List<Message> messages) {
+        Map<UUID, User> users = new HashMap<>();
+        for (Message m : messages) {
+            if (m.getChannel() == MessageChannel.FAMILY_UPDATES || m.getActedBy() != null)
+                users.put(m.getSender().getId(), m.getSender());
+            if (m.getActedBy() != null) users.put(m.getActedBy().getId(), m.getActedBy());
+        }
+        if (users.isEmpty()) return Map.of();
+        Map<UUID, String> names = new HashMap<>();
+        Map<UUID, String> photos = new HashMap<>();
+        // Resolve each field independently. A blank elder photo must not mask a helper photo.
+        for (var rows : List.of(helperProfileRepository.findProfileCardsByUserIds(users.keySet()),
+                                 elderProfileRepository.findProfileCardsByUserIds(users.keySet()))) {
+            for (Object[] row : rows) {
+                UUID id = (UUID) row[0];
+                if (notBlank((String) row[1])) names.put(id, (String) row[1]);
+                if (notBlank((String) row[2])) photos.put(id, (String) row[2]);
+            }
+        }
+        Map<UUID, Author> result = new HashMap<>();
+        users.forEach((id, user) -> {
+            String name = names.containsKey(id) ? names.get(id) : DisplayNameResolver.fromUser(user);
+            String photo = photos.containsKey(id) ? photos.get(id) : user.getPhotoUrl();
+            result.put(id, new Author(name, notBlank(photo) ? s3Service.presignedUrl(photo) : null));
+        });
+        return result;
+    }
+
+    private MessageResponse toResponse(Message m, Map<UUID, Author> authors) {
         MessageResponse.MessageResponseBuilder builder = MessageResponse.builder()
                 .id(m.getId())
                 .connectionId(m.getConnection().getId())
@@ -243,35 +263,21 @@ public class MessageService {
             // senderName travels too: the label is "<writer>, writing for <sender>",
             // and naming the sender rather than "the other person in this chat"
             // keeps it true on the writer's screen as well as the helper's.
-            builder.actedByName(displayName(m.getActedBy()))
+            builder.actedByName(authors.get(m.getActedBy().getId()).name())
                     .actedByUserId(m.getActedBy().getId())
-                    .senderName(displayName(m.getSender()));
+                    .senderName(authors.get(m.getSender().getId()).name());
         }
         if (m.getChannel() == MessageChannel.FAMILY_UPDATES) {
             // Name + photo + plain relationship words only — never phone/email
             // (Step 3 locked rule 3: no contact-detail leakage to family).
-            User sender = m.getSender();
-            String name = displayName(sender);
-            builder.senderName(name)
-                    .senderPhotoUrl(photoUrl(sender))
-                    .senderLabel(senderLabel(sender, name, conn));
+            Author sender = authors.get(m.getSender().getId());
+            builder.senderName(sender.name()).senderPhotoUrl(sender.photo()).senderLabel(sender.name());
         }
         return builder.build();
     }
 
-    /** The sender's proper name, plain and warm (user call 2026-07-19) — the
-     *  thread's own context already says who is family and who is the helper. */
-    private String senderLabel(User sender, String name, Connection conn) {
-        return name;
-    }
-
     private String displayName(User user) {
         return DisplayNameResolver.resolve(elderProfileRepository, helperProfileRepository, user);
-    }
-
-    private String photoUrl(User user) {
-        String raw = ProfilePhotoResolver.resolve(elderProfileRepository, helperProfileRepository, user);
-        return raw == null ? null : s3Service.presignedUrl(raw);
     }
 
     private boolean notBlank(String s) { return s != null && !s.isBlank(); }

@@ -13,6 +13,13 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import java.util.UUID;
+import java.util.HexFormat;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 
 @RestController
 @RequestMapping("/api/messages")
@@ -20,6 +27,7 @@ import java.util.UUID;
 public class MessageController {
 
     private final MessageService messageService;
+    private final ObjectMapper json;
 
     @GetMapping("/unread-count")
     public ResponseEntity<Integer> unreadCount(Authentication auth) {
@@ -34,7 +42,22 @@ public class MessageController {
             @PageableDefault(size = 30, sort = "createdAt") Pageable pageable,
             Authentication auth) {
         UUID userId = UUID.fromString(auth.getName());
-        return ResponseEntity.ok(messageService.getHistory(connectionId, userId, channel, pageable));
+        // Re-authorize every read. An unchanged authorized page can skip the response body.
+        Page<MessageResponse> page = messageService.getHistory(connectionId, userId, channel, pageable);
+        try {
+            JsonNode content = json.valueToTree(page.getContent());
+            for (JsonNode row : content) {
+                JsonNode photo = row.get("senderPhotoUrl");
+                if (photo != null && photo.isTextual())
+                    ((ObjectNode) row).put("senderPhotoUrl", photo.asText().split("\\?", 2)[0]);
+            }
+            byte[] rows = json.writeValueAsBytes(content);
+            String tag = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(rows));
+            return ResponseEntity.ok().eTag("W/\"" + page.getNumber() + "-" + page.getSize() + "-"
+                    + page.getTotalElements() + "-" + tag + "\"").body(page);
+        } catch (NoSuchAlgorithmException | JsonProcessingException ex) {
+            return ResponseEntity.ok(page);
+        }
     }
 
     @PostMapping("/{connectionId}/send")

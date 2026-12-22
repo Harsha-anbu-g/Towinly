@@ -25,7 +25,9 @@ services:
       timeout: 5s
       retries: 5
 
+  # Start both event services with docker compose --profile events up.
   zookeeper:
+    profiles: ["events"]
     image: confluentinc/cp-zookeeper:7.6.0
     environment:
       ZOOKEEPER_CLIENT_PORT: 2181
@@ -33,6 +35,7 @@ services:
       - "2181:2181"
 
   kafka:
+    profiles: ["events"]
     image: confluentinc/cp-kafka:7.6.0
     depends_on:
       - zookeeper
@@ -56,8 +59,6 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      kafka:
-        condition: service_started
     ports:
       - "8080:8080"
     environment:

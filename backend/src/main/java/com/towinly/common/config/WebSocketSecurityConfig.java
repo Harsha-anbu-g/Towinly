@@ -1,5 +1,6 @@
 package com.towinly.common.config;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.messaging.Message;
@@ -9,6 +10,7 @@ import org.springframework.security.config.annotation.web.socket.EnableWebSocket
 import org.springframework.security.messaging.access.intercept.MessageMatcherDelegatingAuthorizationManager;
 
 @Configuration
+@ConditionalOnProperty(name = "app.websocket.enabled", havingValue = "true")
 @EnableWebSocketSecurity
 public class WebSocketSecurityConfig {
 

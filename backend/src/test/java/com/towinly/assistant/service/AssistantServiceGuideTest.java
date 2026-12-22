@@ -77,6 +77,21 @@ class AssistantServiceGuideTest {
     }
 
     @Test
+    void aStuckGuideLookup_stillAnswersFromTheCoreGuide() {
+        when(retriever.passagesFor(anyString())).thenAnswer(call -> {
+            Thread.sleep(10_000);
+            return Optional.of("[A]\nlate passage");
+        });
+
+        long started = System.nanoTime();
+        String prompt = promptFor("How do I check in?");
+        long elapsedMs = (System.nanoTime() - started) / 1_000_000;
+
+        assertThat(prompt).doesNotContain("FROM THE USER GUIDE");
+        assertThat(elapsedMs).isBetween(1_500L, 5_000L);
+    }
+
+    @Test
     void anUnreadableQuestion_neverReachesTheRetriever() {
         ChatRequest r = new ChatRequest();
         r.setMessage("​​");

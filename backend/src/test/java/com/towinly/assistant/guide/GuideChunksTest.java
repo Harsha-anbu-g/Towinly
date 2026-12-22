@@ -37,6 +37,14 @@ class GuideChunksTest {
     }
 
     @Test
+    void scoringGuidanceExplainsWhenPointsCount() {
+        var scoring = chunks.stream().map(GuideChunk::text)
+                .filter(text -> text.contains("up to 15 points")).toList();
+        assertThat(scoring).isNotEmpty().allSatisfy(text ->
+                assertThat(text).contains("marks the help finished", "next finished help"));
+    }
+
+    @Test
     void rolesAreTheThreeSeats() {
         for (GuideChunk c : chunks) {
             assertThat(c.roles()).as(c.heading()).isNotEmpty().isSubsetOf("elder", "helper", "family");

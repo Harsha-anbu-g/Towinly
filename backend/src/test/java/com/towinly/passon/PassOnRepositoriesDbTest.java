@@ -105,6 +105,22 @@ class PassOnRepositoriesDbTest {
     }
 
     @Test
+    void summaryCountsOnlyTheOwnersItems() {
+        items.save(story(PassOnAudience.FAMILY));
+        items.save(story(PassOnAudience.HELPERS));
+        items.save(letterTo(sarah));
+        reload();
+
+        var mine = items.summary(margaret.getId(), PassOnKind.STORY, PassOnKind.LETTER);
+        assertThat(mine.stories()).isEqualTo(2);
+        assertThat(mine.letters()).isEqualTo(1);
+        assertThat(mine.shut()).isFalse();
+        var recipient = items.summary(sarah.getId(), PassOnKind.STORY, PassOnKind.LETTER);
+        assertThat(recipient.stories()).isZero();
+        assertThat(recipient.letters()).isZero();
+    }
+
+    @Test
     void theTabsAskForOneKindAndGetOnlyThatKind() {
         items.save(story(PassOnAudience.EVERYONE));
         items.save(story(PassOnAudience.HELPERS));

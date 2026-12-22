@@ -134,6 +134,18 @@ class PassOnControllerSetupTest {
     }
 
     @Test
+    void summaryUsesTheSessionAndReturnsOnlyCountsAndStatus() throws Exception {
+        when(passOnService.summary(margaret.getId()))
+                .thenReturn(new com.towinly.passon.dto.PassOnSummaryResponse(3, 2, true));
+        mockMvc.perform(get("/api/passon/summary").principal(margaretsSession).accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stories").value(3))
+                .andExpect(jsonPath("$.letters").value(2))
+                .andExpect(jsonPath("$.shut").value(true))
+                .andExpect(jsonPath("$.body").doesNotExist());
+    }
+
+    @Test
     void theSetupScreenIsHandedTheTwoSentencesItMustShowHer() throws Exception {
         when(settings.findById(margaret.getId())).thenReturn(Optional.empty());
 

@@ -33,7 +33,7 @@ public class GuideRetriever {
         if (!embeddings.isConfigured()) return Optional.empty();
         try {
             Optional<float[]> query = embeddings.embedOne(question);
-            if (query.isEmpty()) return Optional.empty();
+            if (query.isEmpty() || Thread.currentThread().isInterrupted()) return Optional.empty();
             List<GuideChunk> nearest = store.nearest(query.get(), PASSAGES);
             if (nearest.isEmpty()) return Optional.empty();
             return Optional.of(nearest.stream()

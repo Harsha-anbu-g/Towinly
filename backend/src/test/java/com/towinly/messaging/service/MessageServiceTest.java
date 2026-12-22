@@ -249,35 +249,11 @@ class MessageServiceTest {
     }
 
     @Test
-    void unreadConversationCount_countsConversationsInOneGroupedQuery() {
-        Connection second = Connection.builder()
-                .id(UUID.randomUUID()).userA(userA).userB(userB)
-                .status(ConnectionStatus.ACTIVE).currentTrustLevel(TrustLevel.MESSAGING).build();
-        when(connectionRepository.findAllByUser(userA.getId())).thenReturn(List.of(connection, second));
-        // Only the conversations that have unread messages come back — one row each.
-        when(messageRepository.countUnreadByConnectionIds(anyCollection(), eq(userA.getId()), eq(MessageChannel.MAIN)))
-                .thenReturn(List.<Object[]>of(new Object[]{connId, 4L}));
-
-        int count = messageService.unreadConversationCount(userA.getId());
-
-        assertThat(count).isEqualTo(1);
-        verify(messageRepository, never()).countByConnectionIdAndSenderIdNotAndSeenAtIsNull(any(), any());
-    }
-
-    @Test
-    void unreadConversationCount_leavesOutConversationsABlockHides_soTheBadgeCanClear() {
-        Connection second = Connection.builder()
-                .id(UUID.randomUUID()).userA(userA).userB(User.builder().id(UUID.randomUUID()).build())
-                .status(ConnectionStatus.ACTIVE).currentTrustLevel(TrustLevel.MESSAGING).build();
-        when(connectionRepository.findAllByUser(userA.getId())).thenReturn(List.of(connection, second));
-        when(blockService.hiddenFor(userA.getId())).thenReturn(java.util.Set.of(userB.getId()));
-        org.mockito.ArgumentCaptor<java.util.Collection<UUID>> asked = org.mockito.ArgumentCaptor.forClass(java.util.Collection.class);
-        when(messageRepository.countUnreadByConnectionIds(asked.capture(), eq(userA.getId()), eq(MessageChannel.MAIN)))
-                .thenReturn(List.<Object[]>of());
-
-        messageService.unreadConversationCount(userA.getId());
-
-        assertThat(asked.getValue()).containsExactly(second.getId());
+    void unreadConversationCount_usesOneChannelScopedCountWithoutLoadingConnections() {
+        when(messageRepository.countUnreadConversations(userA.getId(), MessageChannel.MAIN)).thenReturn(2);
+        assertThat(messageService.unreadConversationCount(userA.getId())).isEqualTo(2);
+        verify(connectionRepository, never()).findAllByUser(any());
+        verify(blockService, never()).hiddenFor(any());
     }
 
     @Test

@@ -9,6 +9,7 @@ import com.towinly.passon.dto.PassOnFromResponse;
 import com.towinly.passon.dto.PassOnItemRequest;
 import com.towinly.passon.dto.PassOnItemResponse;
 import com.towinly.passon.dto.PassOnMineResponse;
+import com.towinly.passon.dto.PassOnSummaryResponse;
 import com.towinly.passon.dto.PassOnSetupResponse;
 import com.towinly.passon.dto.PassOnSheetResponse;
 import com.towinly.passon.dto.SealedItemRequest;
@@ -56,6 +57,12 @@ public class PassOnController {
     private final PassOnService passOnService;
     private final KeyholderService keyholderService;
     private final SealedBoxService sealedBoxService;
+
+    @GetMapping("/summary")
+    public ResponseEntity<PassOnSummaryResponse> summary(Authentication auth) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(passOnService.summary(UUID.fromString(auth.getName())));
+    }
 
     /** Her own page — everything she has written, whoever it is for. */
     @GetMapping("/mine")

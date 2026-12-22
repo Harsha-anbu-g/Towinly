@@ -125,13 +125,13 @@ tap to confirm. Either person can pause or stop at any point.
 Phone numbers and other details are only shared as trust grows. There is no rush.
 
 ## Trust Score
-Trust is earned, not given. Each person you help can earn you up to **15 points**:
-- **Trust stages — up to 7**: 1 point for each stage you reach with that person.
-- **Their review — up to 5**: 1 point for each star they give you (5 stars = 5).
-- **Your profile — up to 3**: fill each of the 3 profile sets (introduce yourself,
-  share more about you, verify yourself) to earn a point each; it counts for
-  everyone you help.
-Your total Trust Score is these points added up across everyone you help.
+Your profile earns points even before you finish a help. Helpers can earn up to
+3 profile points. Elders can earn up to 2 profile points and 1 point for linking
+family. A family member earns points from their own profile.
+
+Each active friendship between an elder and a helper can add up to 15 points.
+That includes up to 7 for trust steps, up to 5 for the other person's review,
+and the profile and family points above.
 Points from a person count only once a help between the two of you is finished
 (the elder marks the help finished). Before that the friendship adds 0 points.
 The trust stage points are the stage the two of you had reached when that help

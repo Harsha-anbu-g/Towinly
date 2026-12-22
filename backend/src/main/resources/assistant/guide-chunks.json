@@ -1102,8 +1102,8 @@
    "helper",
    "family"
   ],
-  "text": "Note: The gold number on a row is always your own score with that person, on either screen. The Trust Score page says so in your own words. An elder reads: \"Each helper you grow trust with can earn you up to 15 points: 7 for growing trust together, 5 from their review, 2 for your profile, and 1 for family connected.\" A helper reads: \"Each person you help can earn you up to 15 points: 7 for growing trust together, 5 from their review, and 3 for your profile.\"",
-  "hash": "a7fc39404ddfc2b4e1dcfc869d0abb64f5a559680e1ec761c4874222bd5bdfa0"
+  "text": "A friendship adds no points until the elder marks the help finished. The trust step you reached that day counts. Later steps count at the next finished help.\n\nNote: The gold number on a row is always your own score with that person, on either screen. The Trust Score page says so in your own words. An elder reads: \"Each helper you grow trust with can earn you up to 15 points: 7 for growing trust together, 5 from their review, 2 for your profile, and 1 for family connected.\" A helper reads: \"Each person you help can earn you up to 15 points: 7 for growing trust together, 5 from their review, and 3 for your profile.\"",
+  "hash": "92b76aa67e1fd3b3740fa81f7e8a5818be54309798f962e89d1a6071926a24a0"
  },
  {
   "part": "everyone",
@@ -1210,8 +1210,8 @@
    "helper",
    "family"
   ],
-  "text": "One number, built out of the friendships you have earned. It is on your profile and on the shield at the top of the screen.\n\nYour Trust Score for an elder. Under the heading comes the scoring line, and the line pointing to the website comes after it. Further down the page, each helper's card carries a Their review row scored out of 5.\n\nEach person you build trust with can add up to 15 points. Where those 15 come from depends on which seat you are in, and the app says so on the page itself.\n\nYour seat | How the 15 points are made\nElder | 7 for growing trust together, 5 from their review, 2 for your profile, and 1 for family connected\nHelper | 7 for growing trust together, 5 from their review, and 3 for your profile\nFamily | Your score comes from your profile. Fill it in to earn your first points.\n\nThe 7 is the ladder itself, one point for each step. The 5 comes from the review that person writes about you once you reach the top. The rest comes from your own profile.\n\nEvery person you have built trust with, and where their 15 points stand.\n\nThe tiers\n\nYour total puts you in a tier, and the page tells you how many points to the next one.",
-  "hash": "cf08b4626a5dce2e627741af6ab5e6acb8b5783b5e7f89aa740ff9eb97b10a96"
+  "text": "A friendship adds no points until the elder marks the help finished. The trust step you reached that day counts. Later steps count at the next finished help.\n\nOne number, built out of the friendships you have earned. It is on your profile and on the shield at the top of the screen.\n\nYour Trust Score for an elder. Under the heading comes the scoring line, and the line pointing to the website comes after it. Further down the page, each helper's card carries a Their review row scored out of 5.\n\nEach person you build trust with can add up to 15 points. Where those 15 come from depends on which seat you are in, and the app says so on the page itself.\n\nYour seat | How the 15 points are made\nElder | 7 for growing trust together, 5 from their review, 2 for your profile, and 1 for family connected\nHelper | 7 for growing trust together, 5 from their review, and 3 for your profile\nFamily | Your score comes from your profile. Fill it in to earn your first points.\n\nThe 7 is the ladder itself, one point for each step. The 5 comes from the review that person writes about you once you reach the top. The rest comes from your own profile.\n\nEvery person you have built trust with, and where their 15 points stand.\n\nThe tiers\n\nYour total puts you in a tier, and the page tells you how many points to the next one.",
+  "hash": "d62fa2c9b3c9479465f13dff45c9801ea4e7d698d912a22b511fb239a9cba9ca"
  },
  {
   "part": "everyone",
@@ -1294,8 +1294,8 @@
    "helper",
    "family"
   ],
-  "text": "An elder or a helper can earn up to 15 points from each person they grow trust with, and five of those come from that person's review. A helper reads \"Each person you help can earn you up to 15 points: 7 for growing trust together, 5 from their review, and 3 for your profile.\" An elder reads \"Each helper you grow trust with can earn you up to 15 points: 7 for growing trust together, 5 from their review, 2 for your profile, and 1 for family connected.\" A family member reads something else in the same place: \"Your score comes from your profile. Fill it in to earn your first points.\" Reviews are no part of a family member's score.\n\nOn that person's card the row is marked Their review with a number beside it such as 0/5, drawn as five small stars in the page's deep blue that fill in from the left. One star is one point, five stars are five. Only that person's newest review of you is counted. A review you write adds nothing to your own total. It raises theirs.",
-  "hash": "4225eaff8a25d3e61e521d3b2698f9c18604c964f12750ee7f4ae97b2a9c3e1d"
+  "text": "A friendship adds no points until the elder marks the help finished. The trust step you reached that day counts. Later steps count at the next finished help.\n\nAn elder or a helper can earn up to 15 points from each person they grow trust with, and five of those come from that person's review. A helper reads \"Each person you help can earn you up to 15 points: 7 for growing trust together, 5 from their review, and 3 for your profile.\" An elder reads \"Each helper you grow trust with can earn you up to 15 points: 7 for growing trust together, 5 from their review, 2 for your profile, and 1 for family connected.\" A family member reads something else in the same place: \"Your score comes from your profile. Fill it in to earn your first points.\" Reviews are no part of a family member's score.\n\nOn that person's card the row is marked Their review with a number beside it such as 0/5, drawn as five small stars in the page's deep blue that fill in from the left. One star is one point, five stars are five. Only that person's newest review of you is counted. A review you write adds nothing to your own total. It raises theirs.",
+  "hash": "e32d8da0095dc040df6e411f21ddf1ff6be5c61148b340d3e99fb544650f02a4"
  },
  {
   "part": "everyone",

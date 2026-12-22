@@ -97,6 +97,13 @@ public class TrustScoreService {
         userRepository.save(user);
     }
 
+    /** Read just the profile checklist without loading friendships or reviews. */
+    @Transactional(readOnly = true)
+    public List<ProfileGroup> getProfileGroups(UUID userId) {
+        return buildProfileGroups(userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + userId)));
+    }
+
     public TrustScoreBreakdownResponse getMyScoreBreakdown(UUID userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found: " + userId));

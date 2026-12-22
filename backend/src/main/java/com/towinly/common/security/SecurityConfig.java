@@ -134,9 +134,9 @@ public class SecurityConfig {
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         // Idempotency-Key: the website sends it on writes so a retry after a lost
         // reply is answered from the first attempt instead of running twice.
-        config.setAllowedHeaders(List.of("Content-Type", "Authorization", "X-Requested-With",
+        config.setAllowedHeaders(List.of("Content-Type", "Authorization", "X-Requested-With", "If-None-Match",
                 com.towinly.common.idempotency.IdempotencyFilter.HEADER));
-        config.setExposedHeaders(List.of(com.towinly.common.idempotency.IdempotencyFilter.REPLAYED_HEADER));
+        config.setExposedHeaders(List.of("ETag", com.towinly.common.idempotency.IdempotencyFilter.REPLAYED_HEADER));
         config.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

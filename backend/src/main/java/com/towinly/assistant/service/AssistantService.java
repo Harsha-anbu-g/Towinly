@@ -14,13 +14,13 @@ import com.towinly.profile.dto.ProfileResponse;
 import com.towinly.profile.service.ProfileService;
 import com.towinly.streak.dto.StreakResponse;
 import com.towinly.streak.service.StreakService;
-import com.towinly.trust.dto.TrustScoreBreakdownResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StreamUtils;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -163,6 +163,9 @@ public class AssistantService {
             return new Answer(CANNED.get("off").get(lang), null);
         }
 
+        // Leave four seconds for transport inside the clients' 30 second limit.
+        long started = System.nanoTime();
+        AnswerDeadline deadline = new AnswerDeadline(Duration.ofSeconds(26));
         String systemPrompt = basePrompt + "\n\n=== LANGUAGE ===\n" + LANGUAGE_RULE.get(lang);
         if (userId != null) {
             String personal = buildPersonalContext(userId);
@@ -191,7 +194,9 @@ public class AssistantService {
         // Appended last so it sits nearest the question, and the stable prefix above
         // it stays cacheable at OpenAI (prompt caching wants an exact prefix). The
         // retriever sees the cleaned question only.
-        Optional<String> passages = retriever.passagesFor(question);
+        String cleanQuestion = question;
+        Optional<String> passages = deadline.await(Duration.ofSeconds(2),
+                () -> retriever.passagesFor(cleanQuestion));
         if (passages.isPresent()) {
             systemPrompt += "\n\n=== FROM THE USER GUIDE ===\n"
                     + "These passages come from the Towinly user guide. Prefer these passages for how-to "
@@ -201,11 +206,11 @@ public class AssistantService {
 
         List<ChatMessage> conversation = buildConversation(request, question);
 
-        long started = System.nanoTime();
-        Optional<LlmReply> first = userId == null
-                ? llmClient.complete(systemPrompt, conversation)
-                : llmClient.complete(systemPrompt, LlmClient.toMessages(conversation),
-                        AssistantTools.DEFINITIONS, "auto", true);
+        String prompt = systemPrompt;
+        Optional<LlmReply> first = deadline.await(() -> userId == null
+                ? llmClient.complete(prompt, conversation)
+                : llmClient.complete(prompt, LlmClient.toMessages(conversation),
+                        AssistantTools.DEFINITIONS, "auto", true));
         if (first.isEmpty()) {
             return new Answer(CANNED.get("fallback").get(lang), null);
         }
@@ -213,7 +218,7 @@ public class AssistantService {
         LlmReply reply = first.get();
         Action action = null;
         if (reply.hasToolCalls()) {
-            ToolRound round = answerWithTools(systemPrompt, conversation, first.get(), userId);
+            ToolRound round = answerWithTools(prompt, conversation, first.get(), userId, deadline);
             if (round == null) {
                 // The lookups ran but the second call failed: the first call still cost tokens.
                 spend.record(first.get(), lang, userId, elapsedMs(started));
@@ -245,17 +250,18 @@ public class AssistantService {
      * which is the one-round rule stated plainly to the API.
      */
     private ToolRound answerWithTools(String systemPrompt, List<ChatMessage> conversation,
-                                      LlmReply first, UUID userId) {
+                                      LlmReply first, UUID userId, AnswerDeadline deadline) {
         List<Map<String, Object>> messages = LlmClient.toMessages(conversation);
         messages.add(LlmClient.toolCallTurn(first));
         Action action = null;
         for (LlmReply.ToolCall call : first.toolCalls()) {
+            if (deadline.expired()) return null;
             messages.add(LlmClient.toolResultTurn(call, tools.run(call.name(), userId)));
             // A proposal never writes here; the app asks the person and acts on a Yes.
             // One action per answer: the first usable proposal wins.
             if (action == null) action = AssistantActions.toAction(call).orElse(null);
         }
-        LlmReply second = llmClient.complete(systemPrompt, messages, null, null, false)
+        LlmReply second = deadline.await(() -> llmClient.complete(systemPrompt, messages, null, null, false))
                 .map(s -> s.addingTokensOf(first))
                 .orElse(null);
         return second == null ? null : new ToolRound(second, action);
@@ -337,8 +343,8 @@ public class AssistantService {
                         .append('\n');
             }
 
-            long active = connectionRepository.findByUserAndStatus(userId, ConnectionStatus.ACTIVE).size();
-            long pending = connectionRepository.findByUserAndStatus(userId, ConnectionStatus.PENDING).size();
+            long active = connectionRepository.countByUserAndStatus(userId, ConnectionStatus.ACTIVE);
+            long pending = connectionRepository.countByUserAndStatus(userId, ConnectionStatus.PENDING);
             sb.append("- Active connections: ").append(active)
                     .append(". Requests still waiting for a reply: ").append(pending).append('\n');
 
@@ -369,11 +375,11 @@ public class AssistantService {
      */
     private void appendProfileGaps(StringBuilder sb, UUID userId) {
         try {
-            TrustScoreBreakdownResponse breakdown = trustScoreService.getMyScoreBreakdown(userId);
-            if (breakdown == null || breakdown.getProfile() == null) return;
+            var groups = trustScoreService.getProfileGroups(userId);
+            if (groups == null || groups.isEmpty()) return;
 
             List<String> gaps = new ArrayList<>();
-            for (var group : breakdown.getProfile().getGroups()) {
+            for (var group : groups) {
                 if (group.isCompleted()) continue;
                 for (var item : group.getItems()) {
                     if (!item.isCompleted() && item.getTip() != null) {
@@ -383,7 +389,7 @@ public class AssistantService {
             }
 
             if (gaps.isEmpty()) {
-                sb.append("- Profile completeness: fully done, all 3 sections complete.\n");
+                sb.append("- Profile completeness: fully done, all sections complete.\n");
             } else {
                 sb.append("- Profile completeness: not finished yet. Missing, in order:\n");
                 for (String gap : gaps) sb.append("  - ").append(gap).append('\n');

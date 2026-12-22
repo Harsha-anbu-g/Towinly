@@ -12,7 +12,6 @@ import com.towinly.common.enums.ConnectionStatus;
 import com.towinly.common.enums.NeedStatus;
 import com.towinly.common.service.PostHogService;
 import com.towinly.common.service.TrustScoreService;
-import com.towinly.connection.entity.Connection;
 import com.towinly.connection.repository.ConnectionRepository;
 import com.towinly.embedding.EmbeddingClient;
 import com.towinly.connection.service.ConnectionService;
@@ -131,8 +130,8 @@ class AssistantEvalsTest {
 
     private static ConnectionRepository connections() {
         ConnectionRepository r = mock(ConnectionRepository.class);
-        when(r.findByUserAndStatus(any(), eq(ConnectionStatus.ACTIVE))).thenReturn(List.of(new Connection()));
-        when(r.findByUserAndStatus(any(), eq(ConnectionStatus.PENDING))).thenReturn(List.of(new Connection()));
+        when(r.countByUserAndStatus(any(), eq(ConnectionStatus.ACTIVE))).thenReturn(1L);
+        when(r.countByUserAndStatus(any(), eq(ConnectionStatus.PENDING))).thenReturn(1L);
         return r;
     }
 
@@ -154,11 +153,7 @@ class AssistantEvalsTest {
                 .key("intro").label("Introduce yourself").completed(true).items(List.of()).build();
         TrustScoreBreakdownResponse.ProfileGroup more = TrustScoreBreakdownResponse.ProfileGroup.builder()
                 .key("more").label("Share more about you").completed(false).items(List.of(bio, photo)).build();
-        when(s.getMyScoreBreakdown(any())).thenReturn(TrustScoreBreakdownResponse.builder()
-                .totalScore(12).tier("Getting Started")
-                .profile(TrustScoreBreakdownResponse.ProfileSection.builder()
-                        .earned(1).max(3).groups(List.of(intro, more)).build())
-                .build());
+        when(s.getProfileGroups(any())).thenReturn(List.of(intro, more));
         return s;
     }
 

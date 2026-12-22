@@ -33,6 +33,7 @@ class RepositoryQueryParsingTest {
 
     private static final Class<?>[] REPOSITORIES = {
             MessageRepository.class,
+            com.towinly.passon.repository.PassOnItemRepository.class,
             ConnectionRepository.class,
             NeedRepository.class,
             ElderProfileRepository.class,

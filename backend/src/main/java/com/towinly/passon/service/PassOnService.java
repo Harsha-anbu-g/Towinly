@@ -11,6 +11,7 @@ import com.towinly.passon.dto.PassOnFromResponse;
 import com.towinly.passon.dto.PassOnItemRequest;
 import com.towinly.passon.dto.PassOnItemResponse;
 import com.towinly.passon.dto.PassOnMineResponse;
+import com.towinly.passon.dto.PassOnSummaryResponse;
 import com.towinly.passon.entity.PassOnItem;
 import com.towinly.passon.repository.PassOnItemRepository;
 import com.towinly.profile.repository.ElderProfileRepository;
@@ -68,6 +69,12 @@ public class PassOnService {
     private final PassOnVisibilityService visibility;
     /** Whether a person has released this owner's things. Nothing here ever sets it. */
     private final ReleaseGate releases;
+
+    /** Read just the counts and setup flag for the signed-in owner. */
+    @Transactional(readOnly = true)
+    public PassOnSummaryResponse summary(UUID ownerId) {
+        return items.summary(ownerId, PassOnKind.STORY, PassOnKind.LETTER);
+    }
 
     /** Her own page: one list per tab, everything she wrote, in the order she wrote it. */
     @Transactional(readOnly = true)

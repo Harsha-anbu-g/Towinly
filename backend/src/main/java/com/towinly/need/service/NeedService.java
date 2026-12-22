@@ -124,6 +124,7 @@ public class NeedService {
                 .build();
 
         Need saved = needRepository.save(need);
+        needRepository.flush();
         embeddingIndex.refreshNeed(saved.getId(), EmbeddingText.forNeed(saved));
         return toResponse(saved, null);
     }

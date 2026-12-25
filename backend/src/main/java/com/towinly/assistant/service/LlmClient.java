@@ -17,6 +17,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Thin wrapper over an OpenAI-compatible Chat Completions API: OpenAI itself by
@@ -35,6 +37,8 @@ import java.util.Optional;
 public class LlmClient {
 
     private static final long RETRY_DELAY_MS = 700;
+
+    private static final Pattern SENTENCE_END = Pattern.compile("(?<!\\d)[.!?](?=\\s)");
 
     private final RestClient client;
     private final String apiKey;
@@ -227,6 +231,10 @@ public class LlmClient {
         String text = content == null ? "" : content.toString().trim();
         List<LlmReply.ToolCall> calls = toolCallsOf(message);
         if (text.isBlank() && calls.isEmpty()) return Optional.empty();
+        if (calls.isEmpty() && wasCutOff(response)) {
+            log.warn("Ask AI (model) answer reached the length limit and was cut off");
+            text = upToLastFullSentence(text);
+        }
 
         int prompt = 0;
         int completion = 0;
@@ -252,6 +260,18 @@ public class LlmClient {
     private static String abbreviate(String body) {
         if (body == null) return "";
         return body.length() <= 600 ? body : body.substring(0, 600) + "...";
+    }
+
+    private static boolean wasCutOff(Map<String, Object> response) {
+        return response.get("choices") instanceof List<?> list && !list.isEmpty()
+                && list.get(0) instanceof Map<?, ?> first && "length".equals(first.get("finish_reason"));
+    }
+
+    private static String upToLastFullSentence(String text) {
+        int end = 0;
+        Matcher m = SENTENCE_END.matcher(text);
+        while (m.find()) end = m.end();
+        return end == 0 || text.matches("(?s).*[.!?]") ? text : text.substring(0, end);
     }
 
     private static Map<?, ?> messageOf(Map<String, Object> response) {

@@ -164,4 +164,29 @@ class LlmClientParseTest {
         assertThat(LlmClient.toolResultTurn(call, "No family linked.")).isEqualTo(Map.of(
                 "role", "tool", "tool_call_id", "call_1", "content", "No family linked."));
     }
+
+    private static Map<String, Object> stopped(String reason, String content) {
+        return Map.of("choices", List.of(Map.of("finish_reason", reason,
+                "message", Map.of("role", "assistant", "content", content))));
+    }
+
+    @Test
+    void anAnswerCutOffByTheLimit_endsAtItsLastFullSentence() {
+        assertThat(LlmClient.parse(stopped("length", "Open Profile. Tap Account and da")).orElseThrow().text())
+                .isEqualTo("Open Profile.");
+        assertThat(LlmClient.parse(stopped("length", "சுயவிவரத்தைத் திறக்கவும். கணக்கு மற்")).orElseThrow().text())
+                .isEqualTo("சுயவிவரத்தைத் திறக்கவும்.");
+    }
+
+    @Test
+    void anAnswerCutOffWithNoFullSentence_staysAsItIs() {
+        assertThat(LlmClient.parse(stopped("length", "Open towinly.com and th")).orElseThrow().text())
+                .isEqualTo("Open towinly.com and th");
+    }
+
+    @Test
+    void anAnswerThatFinished_isLeftAlone() {
+        assertThat(LlmClient.parse(stopped("stop", "Open Profile. Tap Save")).orElseThrow().text())
+                .isEqualTo("Open Profile. Tap Save");
+    }
 }

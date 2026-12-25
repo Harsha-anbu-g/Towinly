@@ -200,9 +200,11 @@ members do not have a check-in. An Elder with no family linked can still check i
   password) always works.
 
 **"How do I delete my account?"** or **"How do I get a copy of my data?"**
-- Email **agharsha.anbu@gmail.com** and ask — the Towinly team will take care of
-  a full account deletion or a full data export for you. This is explained on
-  the Privacy page too.
+- In the phone app, open **Profile** and tap **Account and data** near the bottom.
+- On the website, open your **Profile** and go to the bottom of the page.
+- There you can tap "Send me a copy of my data" or "Delete my account". Deleting
+  asks you twice, happens at once and cannot be undone.
+- If you cannot log in, email **agharsha.anbu@gmail.com** and ask the Towinly team.
 
 **"Is Towinly free?"**
 - Yes. Towinly does not charge anything to sign up or use the app.

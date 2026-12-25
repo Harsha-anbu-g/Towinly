@@ -181,27 +181,14 @@ export default function FamilyParent() {
   };
 
   const backBtn = (
-    <button
-      type="button"
-      onClick={() => navigate('/family-home')}
-      style={{
-        display: 'inline-flex', alignItems: 'center', gap: '6px', minHeight: '44px',
-        background: 'none', border: 'none', padding: '0 4px', cursor: 'pointer',
-        color: 'var(--blue-deep)', fontSize: '16px', fontWeight: 600, fontFamily: SFText,
-      }}
-    >
-      <svg width="10" height="16" viewBox="0 0 10 16" fill="none" aria-hidden="true">
-        <path d="M8.5 1L1.5 8L8.5 15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-      {tr('My Parents')}
-    </button>
+    <button type="button" className="page-back" onClick={() => navigate('/family-home')}>{tr('My Parents')}</button>
   );
 
   if (loaded && !link && failed.links) {
     return (
       <div style={{ minHeight: '100svh', background: 'var(--surface-pearl)', fontFamily: SFText }}>
         <NavBar />
-        <div style={{ maxWidth: '640px', margin: '0 auto', padding: '24px 24px 60px' }}>
+        <div className="page">
           {backBtn}
           <LoadFailed onRetry={load} style={{ marginTop: '16px' }} />
         </div>
@@ -213,7 +200,7 @@ export default function FamilyParent() {
     return (
       <div style={{ minHeight: '100svh', background: 'var(--surface-pearl)', fontFamily: SFText }}>
         <NavBar />
-        <div style={{ maxWidth: '640px', margin: '0 auto', padding: '24px 24px 60px' }}>
+        <div className="page">
           {backBtn}
           <div style={{ ...cardStyle, padding: '40px 24px', textAlign: 'center', marginTop: '16px' }}>
             <p style={{ fontSize: '16px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px', fontFamily: SF }}>
@@ -231,17 +218,17 @@ export default function FamilyParent() {
   return (
     <div style={{ minHeight: '100svh', background: 'var(--surface-pearl)', fontFamily: SFText }}>
       <NavBar />
-      <div style={{ maxWidth: '640px', margin: '0 auto', padding: '24px 24px 60px' }}>
+      <div className="page">
         {backBtn}
 
         <BlurFade delay={2}>
           {/* Wraps rather than collides: on a phone the Message button drops to
               its own line instead of sitting on top of the check-in chip. */}
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '14px', flexWrap: 'wrap', margin: '16px 0 18px' }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '14px', flexWrap: 'wrap', marginBottom: '24px' }}>
             <Avatar name={elderName} size={52} />
             <div style={{ flex: '1 1 200px', minWidth: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                <h1 style={{ ...sectionH }}>{elderName}</h1>
+                <h1 className="page-title" style={{ margin: 0 }}>{elderName}</h1>
                 {j && <CheckInChip checkedIn={j.checkedInToday} />}
               </div>
               <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-3)', margin: '2px 0 0' }}>

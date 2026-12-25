@@ -20,7 +20,7 @@ export default function LegalSections({ sections, compact = false }) {
     : { fontSize: 'var(--text-base)', fontWeight: 600, marginBottom: 12 };
   const bodyStyle = compact
     ? { fontSize: 'var(--text-sm)', color: 'var(--ink-slate-2)', lineHeight: 1.6, margin: 0 }
-    : {};
+    : { maxWidth: '38em' };
 
   return sections.map(section => (
     <section key={section.h} style={{ marginBottom: compact ? 20 : 32 }}>

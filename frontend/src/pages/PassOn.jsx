@@ -260,17 +260,10 @@ export default function PassOn() {
     <div style={{ minHeight: '100svh', background: 'var(--surface-pearl)', fontFamily: SFText }}>
       <NavBar />
 
-      <main ref={pageRef} style={{ maxWidth: '680px', margin: '0 auto', padding: '32px 24px 60px' }}>
+      <main ref={pageRef} className="page">
         <BlurFade delay={2}>
-          <h1 style={{
-            fontFamily: 'var(--font-display)', fontWeight: 400, letterSpacing: '-0.02em',
-            fontSize: 'var(--text-xl)', color: 'var(--ink)', margin: 0,
-          }}>
-            {tr('What I pass on')}
-          </h1>
-          <p style={{ fontSize: '17px', color: 'var(--ink-3)', lineHeight: 1.55, margin: '8px 0 0' }}>
-            {pageLead()}
-          </p>
+          <h1 className="page-title">{tr('What I pass on')}</h1>
+          <p className="page-lead">{pageLead()}</p>
         </BlurFade>
 
         <BlurFade delay={3}>

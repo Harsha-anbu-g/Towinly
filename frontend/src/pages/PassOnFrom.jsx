@@ -87,7 +87,7 @@ export default function PassOnFrom() {
     <div style={{ minHeight: '100svh', background: 'var(--surface-pearl)', fontFamily: SFText }}>
       <NavBar />
 
-      <main style={{ maxWidth: '680px', margin: '0 auto', padding: '32px 24px 60px' }}>
+      <main className="page">
         {failed ? (
           <BlurFade delay={2}>
             <p style={{ fontSize: '17px', color: 'var(--ink-slate)', lineHeight: 1.6, margin: 0 }}>
@@ -100,15 +100,8 @@ export default function PassOnFrom() {
         ) : loaded && (
           <>
             <BlurFade delay={2}>
-              <h1 style={{
-                fontFamily: 'var(--font-display)', fontWeight: 400, letterSpacing: '-0.02em',
-                fontSize: 'var(--text-xl)', color: 'var(--ink)', margin: 0,
-              }}>
-                {FROM_PAGE.title(name)}
-              </h1>
-              <p style={{ fontSize: '17px', color: 'var(--ink-3)', lineHeight: 1.55, margin: '8px 0 0' }}>
-                {FROM_PAGE.lead(name)}
-              </p>
+              <h1 className="page-title">{FROM_PAGE.title(name)}</h1>
+              <p className="page-lead">{FROM_PAGE.lead(name)}</p>
             </BlurFade>
 
             <BlurFade delay={3}>

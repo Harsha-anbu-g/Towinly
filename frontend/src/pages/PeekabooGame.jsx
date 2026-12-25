@@ -105,12 +105,12 @@ export default function PeekabooGame() {
     <div style={{ minHeight: '100svh', background: 'var(--surface-pearl)', fontFamily: SFT }}>
       <NavBar />
 
-      <div style={{ maxWidth: '560px', margin: '0 auto', padding: '28px 24px 80px' }}>
+      <div className="page" style={{ paddingBottom: '80px' }}>
 
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '18px', gap: '16px' }}>
           <div>
-            <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '38px', fontWeight: 400, color: GREEN, margin: 0, letterSpacing: '-0.02em', lineHeight: 1 }}>
+            <h1 className="page-title" style={{ color: GREEN, margin: 0 }}>
               {tr('Peekaboo')}
             </h1>
             <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-3)', margin: '5px 0 0' }}>

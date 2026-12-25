@@ -739,12 +739,12 @@ export default function HelperDashboard() {
     <div style={{ minHeight: '100svh', background: 'var(--surface-pearl)', fontFamily: "-apple-system, 'SF Pro Text', system-ui, sans-serif" }}>
       <NavBar tabs={tabBar} />
 
-      <div className="dash-content">
+      <main className="dash-content">
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           {/* My Elders tab (landing) */}
           {tab === 'connections' && (
             <div role="tabpanel" aria-labelledby="dash-tab-connections" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-lg)', fontWeight: 400, letterSpacing: '-0.02em', color: 'var(--ink)', margin: '8px 0 0' }}>
+              <h1 className="sr-only">
                 {tr('My Elders')}
               </h1>
               {loading && (
@@ -951,7 +951,7 @@ export default function HelperDashboard() {
           {/* Add Friends tab — invites you got, requests you sent, and finding new elders */}
           {tab === 'requests' && (
             <div role="tabpanel" aria-labelledby="dash-tab-requests" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-lg)', fontWeight: 400, letterSpacing: '-0.02em', color: 'var(--ink)', margin: '8px 0 0' }}>
+              <h1 className="sr-only">
                 {tr('Add Friends')}
               </h1>
               <SegmentedTabs segments={friendsSegments} value={friendsSeg} onChange={setFriendsSeg} label={tr('Add Friends sections')} />
@@ -996,10 +996,8 @@ export default function HelperDashboard() {
           {tab === 'browse' && (
             <div role="tabpanel" aria-labelledby="dash-tab-browse" style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
               <div>
-                <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-lg)', fontWeight: 400, letterSpacing: '-0.02em', color: 'var(--ink)', margin: '0 0 6px' }}>
-                  {tr('Offer Help')}
-                </h1>
-                <p style={{ fontSize: '16px', color: 'var(--ink-slate)', margin: 0 }}>
+                <h1 className="sr-only">{tr('Offer Help')}</h1>
+                <p className="page-lead" style={{ marginBottom: 0 }}>
                   {tr('Elders nearby who could use a hand. Offer to help with one tap.')}
                 </p>
               </div>
@@ -1161,7 +1159,7 @@ export default function HelperDashboard() {
           )}
 
         </div>
-      </div>
+      </main>
     </div>
   );
 }

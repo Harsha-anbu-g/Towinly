@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Mail } from 'lucide-react';
 import { requestPasswordReset } from '../api/auth';
 import { friendlyAuthError } from '../lib/authError';
 import SmoothInput from '../components/SmoothInput';
+import NoteCard from '../components/NoteCard';
 import { tr } from '../i18n';
 
 export default function ForgotPassword() {
@@ -26,37 +26,32 @@ export default function ForgotPassword() {
     }
   };
 
-  const wrap = {
-    maxWidth: 420, margin: '0 auto', padding: '64px 24px',
-    fontFamily: `-apple-system, 'SF Pro Text', system-ui, sans-serif`, color: 'var(--ink-deep)',
-  };
   const input = {
     width: '100%', padding: '12px 14px', fontSize: 17, borderRadius: 10,
     border: '1px solid var(--input-line)', boxSizing: 'border-box', marginBottom: 14,
   };
   const btn = {
     width: '100%', background: 'var(--action-fill)', color: 'var(--action-ink)', border: 'none',
-    borderRadius: 10, padding: '12px', fontSize: 17, fontWeight: 600,
+    borderRadius: 9999, padding: '12px', fontSize: 17, fontWeight: 600,
     cursor: loading ? 'default' : 'pointer', opacity: loading ? 0.6 : 1,
   };
   const linkStyle = { color: 'var(--blue-deep)', fontWeight: 600, textDecoration: 'underline', fontSize: 'var(--text-sm)' };
 
   if (sent) {
     return (
-      <div style={{ ...wrap, textAlign: 'center' }}>
-        <div style={{ marginBottom: 16 }}><Mail size={20} strokeWidth={1.75} aria-hidden="true" /></div>
-        <h1 style={{ fontSize: 'var(--text-lg)', fontWeight: 400, marginBottom: 12 }}>{tr('Check your email')}</h1>
+      <NoteCard>
+        <h1 className="page-title">{tr('Check your email')}</h1>
         <p style={{ color: 'var(--slate)', marginBottom: 24 }}>
           {tr("If an account exists for that email, we've sent a link to reset your password. Be sure to check your Spam folder.")}
         </p>
         <Link to="/login" style={linkStyle}>{tr('Back to log in')}</Link>
-      </div>
+      </NoteCard>
     );
   }
 
   return (
-    <div style={wrap}>
-      <h1 style={{ fontSize: 'var(--text-lg)', fontWeight: 400, marginBottom: 8 }}>{tr('Reset your password')}</h1>
+    <NoteCard>
+      <h1 className="page-title">{tr('Reset your password')}</h1>
       <p style={{ color: 'var(--slate)', marginBottom: 24, fontSize: 16 }}>
         {tr("Enter your email and we'll send you a link to set a new password.")}
       </p>
@@ -78,6 +73,6 @@ export default function ForgotPassword() {
       <p style={{ marginTop: 18, fontSize: 'var(--text-sm)' }}>
         <Link to="/login" style={linkStyle}>{tr('Back to log in')}</Link>
       </p>
-    </div>
+    </NoteCard>
   );
 }

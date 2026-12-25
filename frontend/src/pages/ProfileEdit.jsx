@@ -340,7 +340,7 @@ export default function ProfileEdit() {
     return (
       <div style={{ minHeight: '100svh', background: 'var(--surface-pearl)' }}>
         <NavBar />
-        <main style={{ maxWidth: '1000px', margin: '0 auto', padding: '32px 24px 80px' }}>
+        <main className="page">
           {profileState === 'failed'
             ? <LoadFailed onRetry={() => { setProfileState('loading'); loadProfile(); }} />
             : <p style={{ color: 'var(--ink-slate)' }}>{tr('Loading…')}</p>}
@@ -353,7 +353,7 @@ export default function ProfileEdit() {
     <div style={{ minHeight: '100svh', background: 'var(--surface-pearl)' }}>
       <NavBar />
 
-      <div className="pe-shell" style={{ maxWidth: '1000px', margin: '0 auto', padding: '32px 24px 80px' }}>
+      <div className="page" style={{ paddingBottom: '64px' }}>
 
         {/* Identity */}
         <BlurFade delay={1}>

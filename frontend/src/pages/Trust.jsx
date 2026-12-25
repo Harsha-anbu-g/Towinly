@@ -446,13 +446,13 @@ export default function Trust() {
   return (
     <div style={{ minHeight: '100svh', background: 'var(--surface-pearl)' }}>
       <NavBar />
-      <div style={{ maxWidth: '780px', margin: '0 auto', padding: '40px 24px 80px' }}>
+      <div className="page">
 
-        <div style={{ marginBottom: '22px' }}>
-          <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-xl)', fontWeight: 400, color: INK, margin: '0 0 6px', letterSpacing: '-0.02em' }}>
+        <div>
+          <h1 className="page-title">
             {emphasize(tr('Your *Trust* Score'), (part) => <span style={{ color: TRUST }}>{part}</span>)}
           </h1>
-          <p style={{ fontFamily: SF, fontSize: 'var(--text-sm)', color: GREY, margin: 0, lineHeight: 1.5 }}>
+          <p className="page-lead">
             {isHelper
               ? tr('Each person you help can earn you up to 15 points: 7 for growing trust together, 5 from their review, and 3 for your profile.')
               : tr('Each person who helps you can earn you up to 15 points: 7 for growing trust together, 5 from their review, 2 for your profile, and 1 for family connected.')}

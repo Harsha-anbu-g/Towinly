@@ -55,13 +55,8 @@ export default function Notifications() {
   return (
     <div style={{ minHeight: '100svh', background: 'var(--surface-pearl)' }}>
       <NavBar />
-      <main style={{ maxWidth: '640px', margin: '0 auto', padding: '32px 16px 64px' }}>
-        <h1 style={{
-          fontSize: 'var(--text-lg)', fontWeight: 400, color: 'var(--ink)',
-          fontFamily: 'var(--font-display)', letterSpacing: '-0.02em', margin: '0 0 20px',
-        }}>
-          {tr('Notifications')}
-        </h1>
+      <main className="page">
+        <h1 className="page-title">{tr('Notifications')}</h1>
         {loaded && failed && <LoadFailed onRetry={reload} />}
         {!loaded && <p role="status" style={{ fontSize: '16px', color: 'var(--ink-slate)' }}>{tr('Loading…')}</p>}
         {loaded && !failed && items.length === 0 && (

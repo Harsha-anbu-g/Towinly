@@ -58,36 +58,21 @@ export default function ChangePassword() {
   return (
     <div style={{ minHeight: '100svh', background: 'var(--surface-pearl)', fontFamily: SFText }}>
       <NavBar />
-      <div style={{ maxWidth: '480px', margin: '0 auto', padding: '32px 20px 80px' }}>
+      <div className="page">
 
-        {/* Back */}
-        <button
-          onClick={() => navigate('/profile')}
-          style={{
-            background: 'none', border: 'none', cursor: 'pointer',
-            display: 'flex', alignItems: 'center', gap: '6px',
-            fontFamily: SFText, fontSize: 'var(--text-sm)', color: LINK, fontWeight: 600,
-            marginBottom: '16px', padding: 0, minHeight: '44px',
-          }}
-        >
-          <svg width="10" height="16" viewBox="0 0 10 16" fill="none">
-            <path d="M8.5 1L1.5 8L8.5 15" stroke={LINK} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          {tr('Back to profile')}
-        </button>
+        <button type="button" className="page-back" onClick={() => navigate('/profile')}>{tr('Back to profile')}</button>
 
         {hasPassword !== null && (
         <BlurFade delay={1}>
+          <h1 className="page-title">
+            {settingFirst ? tr('Set a Password') : tr('Change Password')}
+          </h1>
+          <p className="page-lead">
+            {settingFirst
+              ? tr('Choose a password so you can also sign in with your username. Signing in with Google will keep working.')
+              : tr('Enter your current password, then choose a new one.')}
+          </p>
           <div style={{ background: 'var(--canvas)', borderRadius: '18px', padding: '28px', border: '1px solid var(--border)' }}>
-            <h1 style={{ fontSize: 'var(--text-lg)', marginBottom: '6px' }}>
-              {settingFirst ? tr('Set a Password') : tr('Change Password')}
-            </h1>
-            <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-3)', marginBottom: '22px' }}>
-              {settingFirst
-                ? tr('Choose a password so you can also sign in with your username. Signing in with Google will keep working.')
-                : tr('Enter your current password, then choose a new one.')}
-            </p>
-
             {done ? (
               <div>
                 <p style={{ fontSize: '16px', color: 'var(--green-deep)', fontWeight: 600, marginBottom: '20px' }}>

@@ -46,7 +46,7 @@ function HeroPanel() {
 
       {/* Tagline: low on the photo, under the hands, so it never sits on them */}
       <p style={{
-        position: 'absolute', bottom: '6%', left: '50%', transform: 'translateX(-50%)',
+        position: 'absolute', bottom: '96px', left: '50%', transform: 'translateX(-50%)',
         zIndex: 2, whiteSpace: 'nowrap', margin: 0,
         fontSize: '30px', fontWeight: 400, letterSpacing: '-0.02em', color: '#fff',
         fontFamily: 'var(--font-display)',

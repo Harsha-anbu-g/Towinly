@@ -45,11 +45,9 @@ describe('SiteFooter', () => {
     ])
   })
 
-  it('stands on the centre line of a centred page, and on the right elsewhere', () => {
-    const { rerender } = render(<SiteFooter />)
+  it('stands on the centre line of the page', () => {
+    render(<SiteFooter />)
     const footer = screen.getByRole('contentinfo')
-    expect(footer).toHaveStyle({ textAlign: 'end' })
-    rerender(<MemoryRouter><SiteFooter align="center" /></MemoryRouter>)
     expect(footer).toHaveStyle({ textAlign: 'center' })
     footer.querySelectorAll('nav').forEach((nav) => expect(nav).toHaveStyle({ justifyContent: 'center' }))
   })

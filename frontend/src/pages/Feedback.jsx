@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { submitFeedback } from '../api/feedback';
 import { Mail, Phone, MapPin, Briefcase, Code2, Camera, Globe, Star } from 'lucide-react';
+import SiteBar from '../components/SiteBar';
 import SiteFooter from '../components/SiteFooter';
 import SmoothInput from '../components/SmoothInput';
 import { tr } from '../i18n';
@@ -95,36 +96,27 @@ export default function Feedback() {
   return (
     <div style={{ minHeight: '100svh', background: 'var(--surface-pearl)' }}>
       <style>{`
-        .fb-shell { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 32px; max-width: 1100px; margin: 0 auto; padding: 48px 32px; align-items: start; }
-        .fb-left { position: sticky; top: 24px; display: flex; flex-direction: column; gap: 16px; }
+        .fb-shell { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+        .fb-left { position: sticky; top: 84px; display: flex; flex-direction: column; gap: 16px; }
         .fb-card { background: var(--canvas); border-radius: 18px; border: 1px solid var(--border); padding: 28px 28px; }
         .fb-portfolio { transition: border-color 150ms ease-out; }
         .fb-portfolio:hover { border-color: var(--trust-gold); }
-        .fb-brand { display: flex; align-items: center; gap: 10px; padding: 24px 20px 0; }
-        .fb-3col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
-        .fb-ratings { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 24px; }
+        .fb-3col { display: grid; gap: 14px; }
+        .fb-ratings { display: grid; gap: 10px; }
         @media (max-width: 860px) {
-          .fb-brand { padding: 20px 16px 0; }
-          .fb-shell { grid-template-columns: minmax(0, 1fr); padding: 24px 16px; }
+          .fb-shell { grid-template-columns: minmax(0, 1fr); }
           .fb-left { position: static; }
-          .fb-3col { grid-template-columns: 1fr; }
-          .fb-ratings { grid-template-columns: 1fr; }
         }
         @media (max-width: 480px) {
           .fb-card { padding: 20px 18px; }
-          .fb-3col { grid-template-columns: 1fr; }
         }
       `}</style>
 
-      {/* ── Brand header ── */}
-      <div className="fb-brand">
-        <img src="/logo.png" alt={tr('Towinly logo')} style={{ width: 40, height: 40, objectFit: 'contain' }} />
-        <span style={{
-          fontFamily: SF, fontSize: '24px', fontWeight: 600,
-          letterSpacing: '-0.374px', color: 'var(--green-deep)',
-        }}>{tr('Towinly')}</span>
-      </div>
+      <SiteBar quiet />
 
+      <main className="page">
+      <h1 className="page-title">{tr('Share Your Feedback')}</h1>
+      <p className="page-lead">{tr('All fields are optional except your message.')}</p>
       <div className="fb-shell">
 
         {/* ── LEFT: Feedback form ── */}
@@ -140,12 +132,6 @@ export default function Feedback() {
             </div>
           ) : (
             <div className="fb-card">
-              <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '26px', fontWeight: 400, color: 'var(--ink)', margin: '0 0 4px', letterSpacing: '-0.02em' }}>
-                {tr('Share Your Feedback')}
-              </h2>
-              <p style={{ fontFamily: SFText, fontSize: 'var(--text-sm)', color: 'var(--ink-3)', margin: '0 0 24px' }}>
-                {tr('All fields are optional except your message.')}
-              </p>
               {error && (
                 <div style={{
                   background: 'var(--red-tint)', border: '1px solid var(--red-line)', borderRadius: '10px',
@@ -301,6 +287,7 @@ export default function Feedback() {
         </div>
 
       </div>
+      </main>
       <SiteFooter />
     </div>
   );

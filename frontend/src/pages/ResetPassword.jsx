@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
-import { CircleCheck } from 'lucide-react';
 import { resetPassword } from '../api/auth';
 import SmoothInput from '../components/SmoothInput';
+import NoteCard from '../components/NoteCard';
 import { tr } from '../i18n';
 
 export default function ResetPassword() {
@@ -30,17 +30,13 @@ export default function ResetPassword() {
     }
   };
 
-  const wrap = {
-    maxWidth: 420, margin: '0 auto', padding: '64px 24px',
-    fontFamily: `-apple-system, 'SF Pro Text', system-ui, sans-serif`, color: 'var(--ink-deep)',
-  };
   const input = {
     width: '100%', padding: '12px 14px', fontSize: 17, borderRadius: 10,
     border: '1px solid var(--input-line)', boxSizing: 'border-box', marginBottom: 14,
   };
   const btn = {
     width: '100%', background: 'var(--action-fill)', color: 'var(--action-ink)', border: 'none',
-    borderRadius: 10, padding: '12px', fontSize: 17, fontWeight: 600,
+    borderRadius: 9999, padding: '12px', fontSize: 17, fontWeight: 600,
     cursor: loading ? 'default' : 'pointer', opacity: loading ? 0.6 : 1,
   };
   const linkStyle = { color: 'var(--blue-deep)', fontWeight: 600, textDecoration: 'underline', fontSize: 'var(--text-sm)' };
@@ -48,28 +44,27 @@ export default function ResetPassword() {
 
   if (!token) {
     return (
-      <div style={{ ...wrap, textAlign: 'center' }}>
-        <h1 style={{ fontSize: 'var(--text-lg)', fontWeight: 400, marginBottom: 12 }}>{tr('Invalid link')}</h1>
+      <NoteCard>
+        <h1 className="page-title">{tr('Invalid link')}</h1>
         <p style={{ color: 'var(--slate)', marginBottom: 24 }}>{tr('This reset link is missing its token.')}</p>
         <Link to="/forgot-password" style={linkStyle}>{tr('Request a new link')}</Link>
-      </div>
+      </NoteCard>
     );
   }
 
   if (done) {
     return (
-      <div style={{ ...wrap, textAlign: 'center' }}>
-        <div style={{ marginBottom: 16 }}><CircleCheck size={20} strokeWidth={1.75} color="var(--leaf)" aria-hidden="true" /></div>
-        <h1 style={{ fontSize: 'var(--text-lg)', fontWeight: 400, marginBottom: 12 }}>{tr('Password updated')}</h1>
+      <NoteCard>
+        <h1 className="page-title">{tr('Password updated')}</h1>
         <p style={{ color: 'var(--slate)', marginBottom: 24 }}>{tr('You can now log in with your new password.')}</p>
         <Link to="/login" style={linkStyle}>{tr('Go to log in →')}</Link>
-      </div>
+      </NoteCard>
     );
   }
 
   return (
-    <div style={wrap}>
-      <h1 style={{ fontSize: 'var(--text-lg)', fontWeight: 400, marginBottom: 8 }}>{tr('Choose a new password')}</h1>
+    <NoteCard>
+      <h1 className="page-title">{tr('Choose a new password')}</h1>
       <form onSubmit={submit} style={{ marginTop: 16 }}>
         <label htmlFor="rp-pw" style={labelStyle}>{tr('New password (at least 8 characters)')}</label>
         <SmoothInput
@@ -93,6 +88,6 @@ export default function ResetPassword() {
       <p style={{ marginTop: 18, fontSize: 'var(--text-sm)' }}>
         <Link to="/login" style={linkStyle}>{tr('Back to log in')}</Link>
       </p>
-    </div>
+    </NoteCard>
   );
 }

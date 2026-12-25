@@ -81,46 +81,15 @@ export default function EmergencyContacts() {
     <div style={{ minHeight: '100svh', background: 'var(--surface-pearl)', fontFamily: SFText }}>
       <NavBar />
 
+      <div className="page">
       <BlurFade delay={1}>
-        <div style={{
-          padding: 'clamp(32px, 7vw, 64px) 20px clamp(24px, 5vw, 48px)',
-          textAlign: 'center',
-        }}>
-          <div style={{
-            width: '64px',
-            height: '64px',
-            borderRadius: '16px',
-            background: 'var(--canvas)',
-            border: '1px solid var(--blue-soft)',
-            margin: '0 auto 24px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}>
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-            </svg>
-          </div>
-          <h1 style={{
-            fontSize: 'clamp(28px, 8vw, 48px)',
-            fontWeight: 400,
-            color: 'var(--ink)',
-            fontFamily: 'var(--font-display)',
-            letterSpacing: '-0.02em',
-            marginBottom: '12px',
-            lineHeight: 1.1,
-          }}>
-            {tr('Emergency Contacts')}
-          </h1>
-          <p style={{ fontSize: '17px', color: 'var(--ink-slate-2)', maxWidth: '420px', margin: '0 auto', lineHeight: 1.5 }}>
-            {tr("We'll alert these people if you don't check in for several days.")}
-          </p>
-        </div>
+        <h1 className="page-title">{tr('Emergency Contacts')}</h1>
+        <p className="page-lead">{tr("We'll alert these people if you don't check in for several days.")}</p>
       </BlurFade>
 
       {/* SOS mega-button */}
       <BlurFade delay={2}>
-        <div style={{ padding: '32px 24px 0', maxWidth: '640px', margin: '0 auto' }}>
+        <div style={{ marginBottom: '32px' }}>
           <button
             onClick={triggerSos}
             disabled={sosSending}
@@ -131,7 +100,8 @@ export default function EmergencyContacts() {
               color: 'var(--canvas)',
               border: 'none',
               borderRadius: '9999px',
-              height: '56px',
+              minHeight: '56px',
+              padding: '8px 24px',
               fontSize: '17px',
               fontWeight: 600,
               fontFamily: SF,
@@ -158,7 +128,6 @@ export default function EmergencyContacts() {
       </BlurFade>
 
       {/* Contacts section */}
-      <div style={{ maxWidth: '640px', margin: '0 auto', padding: '32px 24px 60px' }}>
 
         {/* Section header */}
         <BlurFade delay={3}>

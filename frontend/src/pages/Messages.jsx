@@ -206,7 +206,7 @@ function Thread({ connectionId, isFamilyThread, myUserId }) {
     }}>
      <div style={{
       width: '100%',
-      maxWidth: '860px',
+      maxWidth: 'calc(var(--page) + 2 * var(--gutter))',
       height: '100%',
       background: 'var(--canvas)',
       display: 'flex',

@@ -234,13 +234,10 @@ export default function MyFamily({ embedded = false }) {
     <div style={embedded ? { fontFamily: SFText } : { minHeight: '100svh', background: 'var(--surface-pearl)', fontFamily: SFText }}>
       {!embedded && <NavBar />}
 
-      <div style={embedded ? undefined : { maxWidth: '640px', margin: '0 auto', padding: '32px 24px 60px' }}>
+      <div className={embedded ? undefined : 'page'}>
 
-        {/* Page title — embedded matches the dashboard's serif panel headings */}
         <BlurFade delay={2}>
-          <h1 style={embedded
-            ? { fontFamily: 'var(--font-display)', fontSize: 'var(--text-lg)', fontWeight: 400, letterSpacing: '-0.02em', color: 'var(--ink)', margin: '8px 0 0' }
-            : sectionH}>
+          <h1 className="page-title">
             {tr('My Family')}
             <span style={{ fontSize: '16px', fontWeight: 400, color: 'var(--ink-3)', marginLeft: '8px' }}>
               ({seatCount}/{FAMILY_MAX})

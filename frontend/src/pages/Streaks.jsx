@@ -98,7 +98,7 @@ export default function Streaks() {
         alignItems: 'center', justifyContent: 'flex-start',
         background: 'var(--surface-pearl)', padding: '28px 36px',
       }}>
-        <div style={{ width: '100%', maxWidth: '420px' }}>
+        <div style={{ width: '100%', maxWidth: '420px', textAlign: 'center' }}>
 
           {/* Greeting */}
           <p className="streaks-greeting" style={{

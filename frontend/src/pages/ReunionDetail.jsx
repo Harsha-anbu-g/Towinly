@@ -50,7 +50,7 @@ export default function ReunionDetail() {
     return (
       <div style={{ minHeight: '100svh', background: 'var(--surface-pearl)', fontFamily: SFText }}>
         <NavBar />
-        <main style={{ maxWidth: '680px', margin: '0 auto', padding: '32px 24px 60px' }}>
+        <main className="page">
           {failed ? (
             <p style={{ color: 'var(--ink-slate)' }}>
               {tr('Could not load this reunion.')}{' '}
@@ -91,9 +91,9 @@ export default function ReunionDetail() {
   return (
     <div style={{ minHeight: '100svh', background: 'var(--surface-pearl)', fontFamily: SFText }}>
       <NavBar />
-      <main style={{ maxWidth: '680px', margin: '0 auto', padding: '32px 24px 60px' }}>
-        <Link to="/reunion" className="btn-text" style={{ padding: '8px 0', display: 'inline-flex' }}>{tr('← All reunions')}</Link>
-        <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 400, letterSpacing: '-0.02em', fontSize: 'var(--text-xl)', color: 'var(--ink)', margin: '8px 0 0' }}>
+      <main className="page">
+        <Link to="/reunion" className="page-back">{tr('All reunions')}</Link>
+        <h1 className="page-title" style={{ margin: 0 }}>
           {reunion.institution}
         </h1>
         {sub && <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', margin: '6px 0 0' }}>{sub}</p>}

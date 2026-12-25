@@ -318,23 +318,10 @@ export default function UserProfile() {
   return (
     <div style={{ minHeight: '100svh', background: 'var(--surface-pearl)' }}>
       <NavBar />
-      <div style={{ maxWidth: '680px', margin: '0 auto', padding: '32px 20px 80px' }}>
+      <div className="page">
 
         {/* Back */}
-        <button
-          onClick={() => navigate(-1)}
-          style={{
-            background: 'none', border: 'none', cursor: 'pointer',
-            display: 'flex', alignItems: 'center', gap: '6px',
-            fontFamily: 'inherit', fontSize: 'var(--text-sm)', color: 'var(--blue-deep)', fontWeight: 600,
-            marginBottom: '16px', padding: 0, minHeight: '44px',
-          }}
-        >
-          <svg aria-hidden width="10" height="16" viewBox="0 0 10 16" fill="none">
-            <path d="M8.5 1L1.5 8L8.5 15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>
-          {tr('Back')}
-        </button>
+        <button type="button" className="page-back" onClick={() => navigate(-1)}>{tr('Back')}</button>
 
         {loading && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>

@@ -63,25 +63,25 @@ const TEXT_STYLE = {
 const LINK_STYLE = { ...TEXT_STYLE, display: 'inline-flex', alignItems: 'center', minHeight: '44px', textDecoration: 'underline' };
 
 /**
- * Regular in-flow footer shown at the bottom-right END of the page (Landing,
+ * Regular in-flow footer on the centre line at the END of the page (Landing,
  * Login, Register, Feedback). It scrolls with the content like a normal footer —
  * you only see it once you reach the end of the page, not pinned to the
  * screen. Pass `style` (e.g. `{ marginTop: 'auto' }`) to let it sink to the
- * bottom of a flex-column container, and `align="center"` on a centred page.
+ * bottom of a flex-column container.
  */
-export default function SiteFooter({ style, align = 'end' }) {
+export default function SiteFooter({ style }) {
   return (
     <footer style={{
       width: '100%',
       boxSizing: 'border-box',
       padding: '24px 28px 6px',
-      textAlign: align,
+      textAlign: 'center',
       ...style,
     }}>
       <nav aria-label={tr('Footer')} style={{
         display: 'flex',
         flexWrap: 'wrap',
-        justifyContent: align,
+        justifyContent: 'center',
         gap: '0 20px',
       }}>
         {PAGE_LINKS.map(({ label, to }) => (
@@ -92,7 +92,7 @@ export default function SiteFooter({ style, align = 'end' }) {
       </nav>
       <nav aria-label={tr('Towinly on social media')} style={{
         display: 'flex',
-        justifyContent: align,
+        justifyContent: 'center',
         gap: '20px',
         marginBottom: '6px',
       }}>

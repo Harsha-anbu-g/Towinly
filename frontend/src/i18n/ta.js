@@ -2830,8 +2830,8 @@ export default {
     "{name} வேறு ஒருவரைத் தேர்வு செய்யச் சொல்லப்படுவார். விருந்தினர் பட்டியல் அப்படியே இருக்கும்.",
   "{name} will plan it. They have been told.":
     "{name} திட்டமிடுவார். அவருக்குத் தெரிவிக்கப்பட்டது.",
-  "← All reunions":
-    "← எல்லா மீள்சந்திப்புகளும்",
+  "All reunions":
+    "எல்லா மீள்சந்திப்புகளும்",
   "What sharing gives them":
     "பகிர்வு அவர்களுக்கு என்ன தருகிறது",
   "{friends} from friends + {own} from your profile and family = {score} points":

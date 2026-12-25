@@ -279,26 +279,13 @@ export default function MessagesInbox() {
       <NavBar />
 
       <BlurFade delay={1}>
-        <div style={{
-          maxWidth: '640px', margin: '0 auto',
-          padding: '32px 16px 0',
-        }}>
-          <h1 style={{
-            fontSize: 'var(--text-lg)', fontWeight: 400,
-            color: 'var(--ink)',
-            fontFamily: 'var(--font-display)',
-            letterSpacing: '-0.02em',
-            margin: '0 0 6px',
-          }}>
-            {tr('Messages')}
-          </h1>
-          <p style={{ fontSize: '16px', color: 'var(--ink-slate-2)', margin: 0, lineHeight: 1.5 }}>
-            {tr('Your conversations with trusted connections.')}
-          </p>
+        <div className="page" style={{ paddingBottom: 0 }}>
+          <h1 className="page-title">{tr('Messages')}</h1>
+          <p className="page-lead">{tr('Your conversations with trusted connections.')}</p>
         </div>
       </BlurFade>
 
-      <div style={{ maxWidth: '640px', margin: '0 auto', padding: '24px 16px 60px' }}>
+      <div className="page" style={{ paddingTop: 0 }}>
         {loading && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
             {[0, 1, 2].map(i => (

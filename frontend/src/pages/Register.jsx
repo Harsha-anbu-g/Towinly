@@ -170,7 +170,7 @@ function HeroPanel() {
       </div>
 
       {/* Feature bullets: at the foot of the photo, under the hands, on the darker wash */}
-      <div style={{ position: 'absolute', left: '48px', right: '48px', bottom: '52px', zIndex: 2 }}>
+      <div style={{ position: 'absolute', left: '48px', right: '48px', bottom: '96px', zIndex: 2 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           {[tr('Free to join, no credit card'), tr('Phone and ID checks you can see'), tr('Your data stays private')].map((text) => (
             <div key={text} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>

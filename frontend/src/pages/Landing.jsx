@@ -205,7 +205,7 @@ export default function Landing() {
           </section>
         ))}
       </main>
-      <SiteFooter align="center" style={{ padding: '24px 20px 32px', borderTop: '1px solid var(--border)' }} />
+      <SiteFooter style={{ padding: '24px 20px 32px', borderTop: '1px solid var(--border)' }} />
       <LandingTrail scrollerRef={scrollerRef} partsRef={partsRef} count={SECTIONS.length + 1} />
     </div>
   );

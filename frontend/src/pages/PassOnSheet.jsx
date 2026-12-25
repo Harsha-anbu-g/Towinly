@@ -89,25 +89,11 @@ export default function PassOnSheet() {
     <div style={{ minHeight: '100svh', background: 'var(--surface-pearl)', fontFamily: SFText }}>
       <NavBar />
 
-      <main style={{ maxWidth: '680px', margin: '0 auto', padding: '32px 24px 60px' }}>
+      <main className="page">
         <BlurFade delay={2}>
-          <Link to="/what-i-pass-on?tab=sealed" style={backLink}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-              strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M15 18l-6-6 6-6" />
-            </svg>
-            {SHEET.back}
-          </Link>
-
-          <h1 style={{
-            fontFamily: 'var(--font-display)', fontWeight: 400, letterSpacing: '-0.02em',
-            fontSize: 'var(--text-xl)', color: 'var(--ink)', margin: '14px 0 0',
-          }}>
-            {SHEET.pageTitle}
-          </h1>
-          <p style={{ fontSize: '17px', color: 'var(--ink-3)', lineHeight: 1.55, margin: '8px 0 0' }}>
-            {SHEET.pageLead}
-          </p>
+          <Link to="/what-i-pass-on?tab=sealed" className="page-back">{SHEET.back}</Link>
+          <h1 className="page-title">{SHEET.pageTitle}</h1>
+          <p className="page-lead">{SHEET.pageLead}</p>
         </BlurFade>
 
         {failed && <Plain>{SHEET.failed}</Plain>}
@@ -183,15 +169,6 @@ function Plain({ children }) {
   );
 }
 
-const backLink = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: '6px',
-  minHeight: '44px',
-  fontSize: '16px',
-  color: 'var(--blue-deep)',
-  textDecoration: 'none',
-};
 
 const saveRow = {
   display: 'flex',

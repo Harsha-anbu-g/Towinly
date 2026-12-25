@@ -42,11 +42,9 @@ export default function BlockedPeople() {
   return (
     <div style={{ minHeight: '100svh', background: 'var(--surface-pearl)' }}>
       <NavBar />
-      <main style={{ maxWidth: '640px', margin: '0 auto', padding: '24px 20px 80px' }}>
-        <Link to="/profile" style={{ display: 'inline-flex', alignItems: 'center', minHeight: '44px', color: 'var(--blue-deep)', fontWeight: 600, fontSize: 'var(--text-sm)', textDecoration: 'none' }}>
-          ‹ {tr('Profile')}
-        </Link>
-        <h1 style={{ fontSize: 'var(--text-xl)', margin: '8px 0 16px' }}>{tr('Blocked people')}</h1>
+      <main className="page">
+        <Link to="/profile" className="page-back">{tr('Profile')}</Link>
+        <h1 className="page-title">{tr('Blocked people')}</h1>
 
         {failed && <LoadFailed onRetry={load} />}
         {!failed && !people && <p style={{ color: 'var(--ink-slate)' }}>{tr('Loading…')}</p>}

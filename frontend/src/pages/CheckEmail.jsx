@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLocation, Link } from 'react-router-dom';
-import { Mail } from 'lucide-react';
 import { useToast } from '../context/useToast';
+import NoteCard from '../components/NoteCard';
 import { resendVerification } from '../api/auth';
 import { tr } from '../i18n';
 import emphasize from '../i18n/emphasize';
@@ -27,20 +27,15 @@ export default function CheckEmail() {
     }
   };
 
-  const card = {
-    maxWidth: 460, margin: '0 auto', padding: '64px 24px', textAlign: 'center',
-    fontFamily: `-apple-system, 'SF Pro Text', system-ui, sans-serif`, color: 'var(--ink-deep)',
-  };
   const primaryBtn = {
-    background: 'var(--action-fill)', color: 'var(--action-ink)', border: 'none', borderRadius: 10,
+    background: 'var(--action-fill)', color: 'var(--action-ink)', border: 'none', borderRadius: 9999,
     padding: '12px 22px', fontSize: 17, fontWeight: 600, cursor: sending ? 'default' : 'pointer',
     opacity: sending ? 0.6 : 1, width: '100%', marginBottom: 12,
   };
 
   return (
-    <div style={card}>
-      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 16 }}><Mail size={20} strokeWidth={1.75} aria-hidden="true" /></div>
-      <h1 style={{ fontSize: 24, fontWeight: 400, marginBottom: 12 }}>{tr('Confirm your email')}</h1>
+    <NoteCard>
+      <h1 className="page-title">{tr('Confirm your email')}</h1>
       <p style={{ color: 'var(--slate)', marginBottom: 8 }}>
         {email
           ? tr('We sent a confirmation link to {email}.').split('{email}').map((part, i) => (i === 0 ? part : <span key={i}><strong>{email}</strong>{part}</span>))
@@ -63,6 +58,6 @@ export default function CheckEmail() {
       <Link to="/login" style={{ color: 'var(--blue-deep)', fontWeight: 600, textDecoration: 'underline', fontSize: 'var(--text-sm)' }}>
         {tr('Back to log in')}
       </Link>
-    </div>
+    </NoteCard>
   );
 }

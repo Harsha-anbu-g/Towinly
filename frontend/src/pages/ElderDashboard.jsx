@@ -763,12 +763,12 @@ export default function ElderDashboard() {
     <div style={{ minHeight: '100svh', background: 'var(--surface-pearl)', fontFamily: "-apple-system, 'SF Pro Text', system-ui, sans-serif" }}>
       <NavBar tabs={tabBar} />
 
-      <div className="dash-content">
+      <main className="dash-content">
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           {/* My Helpers tab (landing) */}
           {tab === 'connections' && (
             <div role="tabpanel" aria-labelledby="dash-tab-connections" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-lg)', fontWeight: 400, letterSpacing: '-0.02em', color: 'var(--ink)', margin: '8px 0 0' }}>
+              <h1 className="sr-only">
                 {tr('My Helpers')}
               </h1>
               {loading && (
@@ -989,7 +989,7 @@ export default function ElderDashboard() {
           {/* Add Friends tab */}
           {tab === 'friends' && (
             <div role="tabpanel" aria-labelledby="dash-tab-friends" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-lg)', fontWeight: 400, letterSpacing: '-0.02em', color: 'var(--ink)', margin: '8px 0 0' }}>
+              <h1 className="sr-only">
                 {tr('Add Friends')}
               </h1>
               <SegmentedTabs segments={friendsSegments} value={activeFriendsSeg} onChange={setFriendsSeg} label={tr('Add Friends sections')} />
@@ -1144,11 +1144,7 @@ export default function ElderDashboard() {
           {/* My Help tab */}
           {tab === 'needs' && (
             <div role="tabpanel" aria-labelledby="dash-tab-needs" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
-                <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-lg)', fontWeight: 400, letterSpacing: '-0.02em', color: 'var(--ink)', margin: 0 }}>
-                  {tr('Posted Help')}
-                </h1>
-              </div>
+              <h1 className="sr-only">{tr('Posted Help')}</h1>
               {loading && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                   {[1,2].map(i => (
@@ -1348,18 +1344,13 @@ export default function ElderDashboard() {
 
           {/* Post Request form — lives inside My Requests */}
           {tab === 'post' && (
-            <div role="region" aria-label={tr('Ask Help')} style={{ background: 'var(--canvas)', borderRadius: '18px', padding: '28px', border: '1px solid var(--border)' }}>
-              <button type="button" onClick={() => setTab('needs')} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: 'none', border: 'none', color: 'var(--blue-deep)', fontSize: 'var(--text-sm)', fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', padding: 0, marginBottom: '16px' }}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-                {tr('Back')}
-              </button>
-              <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-xl)', fontWeight: 400, color: 'var(--ink)', letterSpacing: '-0.02em', margin: '0 0 6px' }}>
-                {tr('Ask Help')}
-              </h1>
-              <p style={{ fontSize: '16px', color: 'var(--ink-slate)', margin: '0 0 24px' }}>
+            <div role="region" aria-label={tr('Ask Help')}>
+              <button type="button" className="page-back" onClick={() => setTab('needs')}>{tr('Back')}</button>
+              <h1 className="page-title">{tr('Ask Help')}</h1>
+              <p className="page-lead">
                 {tr('Tell us what you need. Helpers near you will offer to assist. It only takes a minute.')}
               </p>
-              <form onSubmit={postNeed} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+              <form onSubmit={postNeed} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '20px', background: 'var(--canvas)', borderRadius: '18px', padding: '28px', border: '1px solid var(--border)' }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   <label htmlFor="need-title" style={{ fontSize: '16px', fontWeight: 600, color: 'var(--ink)' }}>{tr('What do you need help with?')}</label>
                   <SmoothInput id="need-title" value={needForm.title} onChange={e => setNeedForm(f => ({...f, title: e.target.value}))}
@@ -1436,7 +1427,7 @@ export default function ElderDashboard() {
           )}
 
         </div>
-      </div>
+      </main>
     </div>
   );
 }

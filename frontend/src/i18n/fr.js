@@ -2830,8 +2830,8 @@ export default {
     "On demandera à {name} de choisir quelqu'un d'autre. La liste des invités reste.",
   "{name} will plan it. They have been told.":
     "{name} l'organisera. La personne a été prévenue.",
-  "← All reunions":
-    "← Toutes les retrouvailles",
+  "All reunions":
+    "Toutes les retrouvailles",
   "What sharing gives them":
     "Ce que le partage leur donne",
   "{friends} from friends + {own} from your profile and family = {score} points":

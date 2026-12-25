@@ -253,13 +253,11 @@ export default function FamilyHome() {
     <div style={{ minHeight: '100svh', background: 'var(--surface-pearl)', fontFamily: SFText }}>
       <NavBar tabs={tabBar} />
 
-      <div style={{ maxWidth: '640px', margin: '0 auto', padding: '32px 24px 60px' }}>
+      <main className="dash-content">
 
         {tab === 'parents' && (<>
-        {/* Page title — the big hero card was removed on the user's call (2026-07-18);
-            adding a parent now lives on its own top tab (user call 2026-07-19). */}
         <BlurFade delay={2}>
-          <h1 style={{ ...sectionH, margin: '0 0 16px' }}>{tr('My Parents')}</h1>
+          <h1 className="sr-only">{tr('My Parents')}</h1>
         </BlurFade>
 
         {/* Someone has asked me to hold a key to their Sealed box. Sits with the other
@@ -464,7 +462,7 @@ export default function FamilyHome() {
 
         {tab === 'add' && (
         <BlurFade delay={2}>
-          <h1 style={{ ...sectionH, margin: '0 0 16px' }}>{tr('Add your parent')}</h1>
+          <h1 className="sr-only">{tr('Add your parent')}</h1>
           <div style={cardStyle}>
             <p style={{ fontSize: '16px', color: 'var(--ink-3)', marginBottom: '18px', lineHeight: 1.5 }}>
               {tr('Type their exact Towinly username, email or phone. They must say yes before you see anything.')}
@@ -501,8 +499,8 @@ export default function FamilyHome() {
         {tab === 'news' && (
         <BlurFade delay={5}>
           <div>
-            <h1 style={{ ...sectionH, margin: '0 0 6px' }}>{tr('News about your family')}</h1>
-            <p style={{ fontSize: '16px', color: 'var(--ink-3)', margin: '0 0 14px', lineHeight: 1.5 }}>
+            <h1 className="sr-only">{tr('News about your family')}</h1>
+            <p className="page-lead">
               {tr('Alerts appear here when something needs your attention. Nothing is sent by text or email.')}
             </p>
 
@@ -557,7 +555,7 @@ export default function FamilyHome() {
           </div>
         </BlurFade>
         )}
-      </div>
+      </main>
     </div>
   );
 }

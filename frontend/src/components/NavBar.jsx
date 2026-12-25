@@ -87,8 +87,6 @@ function AccountLink({ to, label, icon: Icon, onNavigate }) {
   );
 }
 
-const TABS_IN_BAR_MIN_WIDTH = 1180;
-
 export default function NavBar({ tabs = null }) {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
@@ -108,9 +106,6 @@ export default function NavBar({ tabs = null }) {
   // Collapse to the hamburger drawer below 1024px — the desktop rail
   // (logo + core links + Trust pill + SOS + account) needs ~1000px to fit.
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 1024);
-  // A dashboard's own tabs ride in the bar's middle once there is room for
-  // logo, tabs, Ask Help, the icons, SOS and the account circle on one row.
-  const [isWide, setIsWide] = useState(window.innerWidth > TABS_IN_BAR_MIN_WIDTH);
 
   const isElder = user?.role === 'ELDER' || user?.role === 'BOTH';
   const isFamilyRole = user?.role === 'FAMILY';
@@ -122,10 +117,7 @@ export default function NavBar({ tabs = null }) {
   const showFamilyHome = isFamilyRole || hasFamilySideLink;
 
   useEffect(() => {
-    const onResize = () => {
-      setIsMobile(window.innerWidth <= 1024);
-      setIsWide(window.innerWidth > TABS_IN_BAR_MIN_WIDTH);
-    };
+    const onResize = () => setIsMobile(window.innerWidth <= 1024);
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
@@ -243,16 +235,15 @@ export default function NavBar({ tabs = null }) {
 
   return (
     <>
-      <nav ref={navRef} style={{
+      <nav ref={navRef} className="page-bar" style={{
         background: 'var(--canvas)',
         height: '60px',
         display: 'flex',
         alignItems: 'center',
-        padding: '0 20px',
         position: 'sticky',
         top: 0,
         zIndex: 'var(--z-nav)',
-        borderBottom: '1px solid var(--border)',
+        borderBottom: tabs ? 'none' : '1px solid var(--border)',
       }}>
         {/* Brand */}
         <Link to="/dashboard" style={{
@@ -260,7 +251,6 @@ export default function NavBar({ tabs = null }) {
           letterSpacing: '-0.374px', color: 'var(--green-deep)',
           textDecoration: 'none', flexShrink: 0,
           display: 'inline-flex', alignItems: 'center', gap: '8px',
-          justifyContent: 'center',
           minHeight: '44px', minWidth: '44px', // elderly-first tap-target floor
           marginRight: isMobile ? 0 : '32px',
         }}>
@@ -268,9 +258,7 @@ export default function NavBar({ tabs = null }) {
           {!isMobile && tr('Towinly')}
         </Link>
 
-        {tabs && isWide
-          ? <div className="nav-center">{tabs}</div>
-          : !isMobile && <div style={{ flex: 1 }} />}
+        {!isMobile && <div style={{ flex: 1 }} />}
 
         {/* Desktop right actions */}
         {!isMobile && (
@@ -403,7 +391,7 @@ export default function NavBar({ tabs = null }) {
               aria-expanded={menuOpen}
               style={{
                 background: 'none', border: 'none', cursor: 'pointer',
-                minWidth: '44px', minHeight: '44px', padding: '8px',
+                minWidth: '44px', minHeight: '44px', padding: '8px', marginRight: '-11px',
                 display: 'flex', flexDirection: 'column', gap: '4px',
                 alignItems: 'center', justifyContent: 'center',
               }}
@@ -416,7 +404,7 @@ export default function NavBar({ tabs = null }) {
         )}
       </nav>
 
-      {tabs && !isWide && (
+      {tabs && (
         <div style={{
           position: 'sticky', top: '60px', zIndex: 'var(--z-sticky)',
           background: 'var(--canvas)', borderBottom: '1px solid var(--border)',

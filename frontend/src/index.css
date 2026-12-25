@@ -442,42 +442,20 @@ button, a, [role="button"], input, textarea, select, label, summary {
   --ease-arrive: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-/* PRIMED (from mount, .is-drawing): the parts start hidden and the tortoise is
-   shifted right so it draws centred. This holds — with NO animation — for the
-   one frame we wait past the page's first paint, so nothing flashes and the
-   draw doesn't stutter into the landing deck's initial layout. */
+/* PRIMED (from mount, .is-drawing): the parts start hidden. This holds — with
+   NO animation — for the one frame we wait past the page's first paint, so
+   nothing flashes and the draw doesn't stutter into the page's initial layout. */
 .tortoise-mark.is-drawing .tm-draw {
   stroke-dasharray: 1 1;            /* pathLength=1 => "1" is the whole path */
   stroke-dashoffset: 1;
 }
-.tortoise-mark.is-drawing .tm-cell {
-  opacity: 0;
-  transform: scale(0.9);            /* never scale(0) — nothing appears from nothing */
-  transform-box: fill-box;
-  transform-origin: center;
-}
-.tortoise-mark.logo-mark--intro {
-  transform: translateX(var(--intro-shift, 0px));   /* centred over the lockup */
-}
-/* "Towinly" is hidden behind its own clipped edge and slides in — a wipe done with
-   transform (GPU) not clip-path (repaint). The outer span reserves the text's
-   width; the inner is translated out of it to the left. */
-.logo-wordmark {
-  display: inline-block;
-  overflow: hidden;
-}
-.logo-wordmark .logo-wordmark-inner {
-  display: inline-block;
-  transform: translateX(-101%);
-}
+.tortoise-mark.is-drawing .tm-cell { opacity: 0; }
+.logo-wordmark { opacity: 0; }
 
 .chain-shell, .chain-line, .chain-head { stroke-dasharray: 1 1; stroke-dashoffset: 1; }
 .chain-shell { animation: intro-draw 1200ms var(--ease-draw) forwards; }
 .chain-cell {
   opacity: 0;
-  transform: scale(0.9);
-  transform-box: fill-box;
-  transform-origin: center;
   animation: intro-pop 200ms var(--ease-arrive) calc(1200ms + var(--i) * 70ms) forwards;
 }
 .chain-line { animation: intro-draw 300ms var(--ease-arrive) 1650ms forwards; }
@@ -487,16 +465,13 @@ button, a, [role="button"], input, textarea, select, label, summary {
 }
 
 @keyframes intro-draw { to { stroke-dashoffset: 0; } }
-@keyframes intro-pop  { to { opacity: 1; transform: scale(1); } }
-@keyframes intro-recenter { to { transform: translateX(0); } }
-@keyframes intro-wordmark { to { transform: translateX(0); } }
+@keyframes intro-pop  { to { opacity: 1; } }
+@keyframes intro-wordmark { to { opacity: 1; } }
 
 /* RUNNING (.is-running, added a frame later): the beats fire. */
 
 /* 0.0–1.2s  the shell, from the cleft at top centre, clockwise, back to it.
-   The mark's own transform (logo-mark--intro) isolates it to its own layer, so
-   these stroke repaints stay in a ~104px box and never touch the rest of the
-   page. (No will-change: SVG stroke can't be composited, so it just wastes VRAM.) */
+   (No will-change: SVG stroke can't be composited, so it just wastes VRAM.) */
 .tortoise-mark.is-running .tm-shell {
   animation: intro-draw 1200ms var(--ease-draw) forwards;
 }
@@ -520,14 +495,8 @@ button, a, [role="button"], input, textarea, select, label, summary {
   animation: intro-pop 200ms var(--ease-arrive) forwards;
   animation-delay: calc(2000ms + var(--i) * 70ms);
 }
-/* 2.65s  the mark slides left into place as "Towinly" wipes in to fill the space
-   it vacates — the wordmark reads as pushing it aside. */
-.tortoise-mark.logo-mark--intro.is-running {
-  animation: intro-recenter 460ms var(--ease-arrive) 2650ms forwards;
-}
-.logo-wordmark.is-writing .logo-wordmark-inner {
-  animation: intro-wordmark 460ms var(--ease-arrive) 2650ms forwards;
-}
+/* 2.65s  "Towinly" fades in under the tortoise. Nothing on the page slides. */
+.logo-wordmark.is-writing { animation: intro-wordmark 460ms ease 2650ms forwards; }
 
 /* Arrival at the last stop of the landing journey line: the stop blooms green
    (green = achieved, the tortoise finished the walk). Transform/opacity only;
@@ -1076,27 +1045,23 @@ img {
     grid-template-columns: 1fr;
     grid-template-areas: "e-head" "e-have" "e-need" "h-head" "h-have" "h-need";
   }
-  .landing-title  { font-size: 32px !important; }
-  .landing-cards  { grid-template-columns: 1fr !important; }
-  .landing-split  { flex-direction: column !important; gap: 28px !important; }
-  .landing-split-text { text-align: center !important; }
-  .landing-split-text .landing-title,
-  .landing-split-text .landing-lead { text-align: center !important; margin-inline: auto !important; }
+  .landing-title  { font-size: min(32px, 8.4vw) !important; }
 }
 
 /* ── Landing page: one ordinary scrolling page ─────────────────────────────
-   Sticky top bar (Join always in reach) → hero: words and role doors on the
-   left, the brand intro large on the right → the story sections, each with generous room around it →
-   footer. The journey line stands on the right edge (LandingTrail.jsx), so
-   content keeps a gutter clear of it. */
+   Everything stands on one centre line and shares one left and one right edge
+   (--page wide, never closer than --gutter to the window): top bar, hero,
+   sections, cards. Each part fills one screen under the sticky top bar. The
+   journey line stands on the right edge (LandingTrail.jsx), inside the gutter. */
 .landing-page {
+  --page: 1040px; --gutter: 64px; --bar: 73px;
   position: relative; height: 100%; min-height: 0;
   overflow-y: auto; overflow-x: hidden;
 }
 .landing-topbar {
   position: sticky; top: 0; z-index: var(--z-nav);
   display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px;
-  padding: 14px 40px;
+  padding: 14px max(var(--gutter), (100% - var(--page)) / 2);
   background: #FAF8F3;
   border-bottom: 1px solid var(--border);
 }
@@ -1108,18 +1073,34 @@ img {
 }
 .landing-section:focus { outline: none; }
 
-.landing-hero {
-  display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: 56px; align-items: center; align-content: center;
-  /* The first screen is exactly one screen (under the 72px top bar), with
-     its content centred up and down. */
-  min-height: calc(100svh - 72px); box-sizing: border-box;
-  max-width: 1080px; margin: 0 auto; padding: 48px 64px 48px 40px;
+.landing-hero, .landing-section {
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; box-sizing: border-box;
+  min-height: calc(100svh - var(--bar)); scroll-margin-top: var(--bar);
+  padding: 40px max(var(--gutter), (100% - var(--page)) / 2);
+  text-align: center;
 }
-.landing-hero-brand { display: flex; justify-content: center; }
-.landing-hero, .landing-section { scroll-margin-top: 72px; }
+.landing-hero { padding-block: clamp(24px, 5svh, 40px); }
+.landing-hero-brand { margin-bottom: 20px; }
+.landing-hero-title {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: baseline; justify-items: start;
+  width: max-content; margin: 0 auto; white-space: nowrap;
+}
+.landing-hero-title * { transition: none; }
+.landing-hero-title > :first-child { justify-self: end; }
+.landing-hero-head p > span, .landing-hero-bond > span { line-height: 0; }
+.landing-hero-title > .landing-hero-bond { grid-column: 1 / -1; justify-self: center; font-size: 0.5em; line-height: 1.4; }
+.chain { width: 2.3em; height: 0.69em; margin: 0 0.28em; overflow: visible; transform: translateY(calc(0.345em - 0.5ex)); }
+.chain-way { transform-origin: 40px 12px; }
+.landing-hero-title--stack { grid-template-columns: auto; }
+.landing-hero-title--stack > * { justify-self: center !important; }
+.landing-hero-title--stack > .chain { width: 2em; height: 2em; margin: 0.12em 0; transform: none; }
+.landing-hero-title--stack .chain-way { transform: rotate(90deg); }
+.landing-intro {
+  font-size: clamp(20px, 1.9vw, 25px); line-height: 1.5; text-wrap: balance;
+  max-width: 33em; margin: 24px auto 30px;
+}
 
-.landing-roles { display: flex; flex-wrap: wrap; gap: 10px; }
+.landing-roles { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .landing-role {
   display: inline-flex; align-items: center; gap: 8px;
   min-height: 48px; padding: 0 22px;
@@ -1132,7 +1113,15 @@ img {
 .landing-role:hover { border-color: var(--blue); }
 
 /* Each part reads as its own page: a hairline and a lot of air between them. */
-.landing-section { border-top: 1px solid var(--border); padding: 140px 64px 140px 40px; }
+.landing-section { border-top: 1px solid var(--border); padding-block: clamp(32px, 7svh, 72px); }
+.landing-cards {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px;
+  margin-top: 36px; text-align: left;
+}
+.landing-climb {
+  --climb-logo: 270px; --rung: 13px;
+  display: flex; align-items: center; justify-content: center; gap: 88px; margin-top: 32px;
+}
 
 /* The journey line: a window fixed to the right edge, vertically centred.
    The tortoise sits in its middle; the track slides under it and fades out
@@ -1171,22 +1160,33 @@ img {
   transition: transform 240ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-@media (max-width: 860px) {
-  .landing-hero { grid-template-columns: 1fr; gap: 40px; padding: 40px 56px 40px 20px; }
-  .landing-hero-brand { justify-content: flex-start; }
+@media (min-width: 941px) and (max-height: 790px) {
+  .landing-section { padding-block: 20px; }
+  .landing-climb { --rung: 6px; margin-top: 16px; }
 }
-@media (max-width: 900px) {
+@media (min-width: 941px) and (max-height: 700px) {
+  .landing-hero-brand { margin-bottom: 12px; }
+  .landing-intro { margin-block: 16px 22px; }
+  .landing-section { padding-block: 16px; }
+}
+@media (max-width: 940px) {
   .landing-demo { display: none !important; }
+  .landing-cards { grid-template-columns: minmax(0, 480px); justify-content: center; }
+  .landing-climb { --climb-logo: 148px; flex-direction: column; gap: 20px; }
 }
-@media (max-width: 640px) {
-  .landing-topbar { padding: 10px 16px; }
-  .landing-auth { order: 1; margin-left: auto; }
-  .landing-hero-brand { display: none; }
-  .landing-hero { min-height: 0; align-content: start; padding-top: 32px; }
-  .landing-trail { display: none; }
+@media (max-width: 740px) {
+  .landing-page { --gutter: 20px; --bar: 117px; }
+  .landing-topbar { padding-block: 10px; column-gap: 8px; }
+  .landing-auth { order: 1; margin-left: auto; gap: 8px; }
   .landing-topbar > nav { order: 2; flex-basis: 100%; margin-left: 0 !important; }
-  .landing-section { padding: 96px 52px 96px 20px; }
-  .landing-trail { right: max(4px, env(safe-area-inset-right)); }
+  .landing-hero-brand { display: none; }
+  .landing-hero { min-height: 0; align-content: start; padding-block: 32px 48px; }
+  .landing-section { min-height: 0; padding-block: 72px; }
+  .landing-trail { display: none; }
+}
+@media (max-width: 400px) {
+  .landing-page { --gutter: 16px; }
+  .landing-auth > :last-child { padding-inline: 14px !important; }
 }
 
 /* ── Floating "Give Feedback" button ──────────────────────────────────────
@@ -1408,14 +1408,6 @@ body:has(.sos-btn) .sos-float { display: none; }
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
 }
-
-/* The front page's headline spans the whole first screen on ONE line at
-   every width; useOneLine in Landing.jsx shrinks it to fit (38px at most). */
-.landing-hero-head { grid-column: 1 / -1; min-width: 0; }
-.landing-hero-title { font-size: 38px; white-space: nowrap; width: max-content; max-width: none; }
-.landing-hero-title--wrap { white-space: normal; width: auto; text-wrap: balance; }
-/* Headline row sits close to the text under it; the columns keep their 56px. */
-.landing-hero { row-gap: 28px; }
 
 /* Notifications page, and the room its bell takes in a narrow top bar. */
 .notice-list { list-style: none; margin: 0; padding: 0; background: var(--canvas); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; }

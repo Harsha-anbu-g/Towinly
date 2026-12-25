@@ -1,9 +1,7 @@
 import { createRenderer } from './renderer';
 import { ACTS, createMotion } from './motion';
 
-const REACH = 1.4;
 const WHOLE = 0.95;
-const TAP = { move: 8, ms: 400 };
 
 function paintWith(gl, css) {
   try {
@@ -25,13 +23,12 @@ export function mountStage(host, { act, still = false }) {
   let ticket = 0;
   let onScreen = false;
   let started = still;
-  let grip = null;
 
   const fit = () => {
-    const side = Math.round(host.clientWidth * REACH * Math.min(window.devicePixelRatio || 1, 2));
+    const side = Math.round(host.clientWidth * Math.min(window.devicePixelRatio || 1, 2));
     if (canvas.width !== side) canvas.width = canvas.height = side;
   };
-  const show = (frame) => paint(frame, { width: canvas.width, height: canvas.height, scale: 1 / REACH });
+  const show = (frame) => paint(frame, { width: canvas.width, height: canvas.height });
   const tick = (now) => {
     ticket = 0;
     const { frame, moving } = motion.step(now);
@@ -72,24 +69,5 @@ export function mountStage(host, { act, still = false }) {
 
   watcher.observe(host);
   on(document, 'visibilitychange', wake);
-  on(host, 'pointerdown', (e) => {
-    if (e.isPrimary && !e.button && !e.ctrlKey) grip = { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp };
-  });
-  on(window, 'pointermove', (e) => {
-    if (e.pointerId !== grip?.id) return;
-    if (!e.buttons) { grip = null; return; }
-    motion.spin((e.clientX - grip.x) / host.clientWidth);
-    wake();
-  });
-  const release = (e) => {
-    if (e.pointerId !== grip?.id) return;
-    const tapped = e.type === 'pointerup' && Math.hypot(e.clientX - grip.x, e.clientY - grip.y) < TAP.move && e.timeStamp - grip.at < TAP.ms;
-    grip = null;
-    if (tapped) motion.hide();
-    motion.home();
-    wake();
-  };
-  on(window, 'pointerup', release);
-  on(window, 'pointercancel', release);
   return stop;
 }

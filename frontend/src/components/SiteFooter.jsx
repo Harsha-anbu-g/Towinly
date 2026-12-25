@@ -67,21 +67,21 @@ const LINK_STYLE = { ...TEXT_STYLE, display: 'inline-flex', alignItems: 'center'
  * Login, Register, Feedback). It scrolls with the content like a normal footer —
  * you only see it once you reach the end of the page, not pinned to the
  * screen. Pass `style` (e.g. `{ marginTop: 'auto' }`) to let it sink to the
- * bottom of a flex-column container.
+ * bottom of a flex-column container, and `align="center"` on a centred page.
  */
-export default function SiteFooter({ style }) {
+export default function SiteFooter({ style, align = 'end' }) {
   return (
     <footer style={{
       width: '100%',
       boxSizing: 'border-box',
       padding: '24px 28px 6px',
-      textAlign: 'right',
+      textAlign: align,
       ...style,
     }}>
       <nav aria-label={tr('Footer')} style={{
         display: 'flex',
         flexWrap: 'wrap',
-        justifyContent: 'flex-end',
+        justifyContent: align,
         gap: '0 20px',
       }}>
         {PAGE_LINKS.map(({ label, to }) => (
@@ -92,7 +92,7 @@ export default function SiteFooter({ style }) {
       </nav>
       <nav aria-label={tr('Towinly on social media')} style={{
         display: 'flex',
-        justifyContent: 'flex-end',
+        justifyContent: align,
         gap: '20px',
         marginBottom: '6px',
       }}>

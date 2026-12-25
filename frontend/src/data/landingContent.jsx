@@ -36,133 +36,66 @@ const GOLD_TEXT = 'var(--gold-deep)';     // small (sub-19px-bold) gold text —
 
 // The front page uses two text sizes only (owner call 2026-12-20, "uniform the
 // size"): every heading at HEADING, everything else at TEXT.
-export const HEADING = '46px';
+const HEADING = '46px';
 export const TEXT = 'var(--text-base)';
 
 // ── Presentational helpers ───────────────────────────────────────────────
+// Every section is built the same way, on the page's centre line: title, lead,
+// one figure, one closing note.
 
-function Title({ children, align = 'left' }) {
+function Title({ children }) {
   return (
-    // h2, not h1 — the tagline on slide 1 is the page's single h1; every
-    // other slide title is a section heading. Sizing is inline, so the
-    // rendered look is unchanged.
     <h2 className="landing-title" style={{
       fontFamily: SERIF, fontSize: HEADING, fontWeight: 400, color: INK,
-      letterSpacing: '-0.02em', lineHeight: 1.1, textAlign: align,
-      margin: '0 0 16px', maxWidth: '20ch',
-      marginLeft: align === 'center' ? 'auto' : 0,
-      marginRight: align === 'center' ? 'auto' : 0,
+      letterSpacing: '-0.02em', lineHeight: 1.1, textWrap: 'balance', margin: '0 0 16px',
     }}>{children}</h2>
   );
 }
 
-function Lead({ children, align = 'left' }) {
-  const center = align === 'center';
-  return (
-    <p className="landing-lead" style={{
-      fontFamily: SF, fontSize: TEXT, color: SLATE, lineHeight: 1.6,
-      textAlign: align, maxWidth: '54ch',
-      margin: center ? '0 auto' : 0,
-    }}>{children}</p>
-  );
-}
-
-function Body({ children, align = 'left' }) {
-  const center = align === 'center';
+function Lead({ children }) {
   return (
     <p style={{
-      fontFamily: SF, fontSize: TEXT, color: 'var(--ink-2)', lineHeight: 1.62,
-      textAlign: align, maxWidth: '58ch',
-      margin: center ? '0 auto 16px' : '0 0 16px',
+      fontFamily: SF, fontSize: TEXT, color: SLATE, lineHeight: 1.6,
+      maxWidth: '58ch', margin: '0 auto', textWrap: 'balance',
     }}>{children}</p>
   );
 }
 
-// Content column for the single-message text slides. Centered composition
-// (user-requested): the short manifesto-style slides read best centered, like
-// the cover; the two split slides (trust/rooting) stay left-aligned editorial.
-function Slide({ children }) {
+function Note({ children }) {
   return (
-    <div style={{ textAlign: 'center', width: '100%' }}>{children}</div>
+    <p style={{
+      fontFamily: SF, fontSize: TEXT, color: 'var(--ink-2)', lineHeight: 1.6,
+      maxWidth: '62ch', margin: '28px auto 0', textWrap: 'balance',
+    }}>{children}</p>
   );
 }
 
-function MiniCard({ title, badge, stars, compact, icon: Icon, children }) {
+function Card({ title, badge, icon: Icon, children }) {
   return (
     <div style={{
       background: 'var(--canvas)', border: `1px solid ${HAIR}`,
-      borderRadius: compact ? '14px' : '18px',
-      padding: compact ? '12px 16px' : '24px 26px', textAlign: 'left',
+      borderRadius: '14px', padding: '18px 20px 20px',
     }}>
-      {/* Large cards: a tinted icon chip above the title (role cards, slide 2) */}
-      {Icon && !compact && (
-        <span style={{
-          width: '44px', height: '44px', borderRadius: '50%', marginBottom: '12px',
-          background: 'var(--surface-2)',
-          border: `1px solid ${HAIR}`,
-          display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-          color: SLATE,
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', minHeight: '30px', marginBottom: '6px' }}>
+        <h3 style={{
+          fontFamily: SANS, fontSize: TEXT, fontWeight: 600, color: INK, margin: 0,
+          letterSpacing: '-0.2px', display: 'inline-flex', alignItems: 'center', gap: '8px',
         }}>
-          <Icon size={21} strokeWidth={2} />
-        </span>
-      )}
-      <div style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        gap: '8px', marginBottom: compact ? '4px' : '8px',
-      }}>
-        <p style={{
-          fontFamily: SANS, fontSize: TEXT, fontWeight: 600,
-          color: INK, margin: 0, letterSpacing: '-0.2px',
-          display: 'inline-flex', alignItems: 'center', gap: '8px',
-        }}>
-          {/* Compact cards: a small inline icon before the title (score cards, slide 4) */}
-          {Icon && compact && <Icon size={15} strokeWidth={2.2} style={{ color: SLATE, flexShrink: 0 }} />}
+          <Icon size={16} strokeWidth={2.2} aria-hidden="true" style={{ color: SLATE, flexShrink: 0 }} />
           {title}
-        </p>
+        </h3>
         {badge && (
           <span style={{
             fontFamily: SANS, fontSize: TEXT, fontWeight: 600, color: GOLD_TEXT,
             background: WASH, border: `1px solid ${SKYLINE}`, borderRadius: '9999px',
-            padding: '2px 10px', whiteSpace: 'nowrap', flexShrink: 0,
+            padding: '1px 10px', whiteSpace: 'nowrap', flexShrink: 0,
           }}>{badge}</span>
         )}
       </div>
-      {stars && (
-        <div aria-label={tr('five stars')} style={{ display: 'flex', gap: '4px', marginBottom: compact ? '5px' : '9px' }}>
-          {Array.from({ length: 5 }).map((_, i) => (
-            <span key={i} style={{ fontSize: compact ? '13px' : '16px', lineHeight: 1, color: GOLD }}>★</span>
-          ))}
-        </div>
-      )}
-      <p style={{
-        fontFamily: SF, fontSize: TEXT, color: SLATE,
-        lineHeight: 1.5, margin: 0,
-      }}>
+      <p style={{ fontFamily: SF, fontSize: TEXT, color: SLATE, lineHeight: 1.5, margin: 0, textWrap: 'balance' }}>
         {children}
       </p>
     </div>
-  );
-}
-
-function CardGrid({ children }) {
-  return (
-    <div className="landing-cards" style={{
-      display: 'grid', gap: '14px', maxWidth: '600px', margin: '4px auto 0',
-      gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-    }}>{children}</div>
-  );
-}
-
-// A quiet slab that carries a single important caveat/number below a Lead.
-// Centers itself inside centered slides; the split slides pass align="left".
-function NoteBox({ children, align = 'center' }) {
-  return (
-    <div style={{
-      background: 'var(--canvas)', border: `1px solid ${HAIR}`,
-      borderRadius: '14px', padding: '16px 20px', maxWidth: '58ch',
-      margin: align === 'center' ? '0 auto' : '0', fontFamily: SF, fontSize: TEXT,
-      color: SLATE, lineHeight: 1.6, textAlign: 'left',
-    }}>{children}</div>
   );
 }
 
@@ -184,7 +117,7 @@ const STAGE_ICONS = {
 function StageLadder({ stages }) {
   const ordered = stages;
   return (
-    <div style={{ width: 'fit-content', maxWidth: '360px', margin: '0 auto' }}>
+    <div style={{ width: 'max-content', maxWidth: '100%', textAlign: 'left' }}>
       {ordered.map((s, i) => {
         const isGoal = i === ordered.length - 1;
         const isBottom = i === ordered.length - 1;
@@ -202,21 +135,19 @@ function StageLadder({ stages }) {
                 color: SLATE, flexShrink: 0,
               }}>
                 {isGoal
-                  ? <img src="/logo.png" alt={tr('Towinly')} draggable="false"
-                      loading="lazy" decoding="async"
-                      style={{ width: 26, height: 26, objectFit: 'contain', transform: 'rotate(90deg)' }} />
+                  ? <TortoiseMark size={28} />
                   : (() => { const I = STAGE_ICONS[s]; return I ? <I size={15} strokeWidth={2.2} /> : i + 1; })()}
               </div>
               {!isBottom && (
-                <div style={{ flex: 1, width: '1.5px', minHeight: '10px', background: SKYLINE }} />
+                <div style={{ flex: 1, width: '1.5px', minHeight: 'min(10px, var(--rung))', background: SKYLINE }} />
               )}
             </div>
 
             {/* Label, vertically centred on its node */}
             <div style={{
-              minHeight: `${size}px`,
-              display: 'flex', alignItems: 'center', gap: '10px',
-              paddingBottom: isBottom ? 0 : '13px',
+              flex: 1, minHeight: `${size}px`,
+              display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '4px clamp(12px, 3vw, 32px)',
+              paddingBottom: isBottom ? 0 : 'var(--rung)',
             }}>
               <span style={{
                 fontFamily: isGoal ? SERIF : SF,
@@ -239,118 +170,94 @@ function StageLadder({ stages }) {
 }
 
 // ── The sections ─────────────────────────────────────────────────────
-// Each section: { id, wide?, render() }
+// Each section: { id, render() }
 
 export const SECTIONS = [
   {
     id: 'trust',
-    wide: true,
     render: () => (
-      <div className="landing-split" style={{ display: 'flex', alignItems: 'center', gap: '52px' }}>
-        {/* Left: story */}
-        <div className="landing-split-text" style={{ flex: 1, textAlign: 'left' }}>
-          <Title align="left">
-            <span style={{ color: GOLD, display: 'inline-flex', alignItems: 'center', gap: '12px' }}>
-              <TrustShell size={40} strokeWidth={1.6} aria-hidden="true" style={{ flexShrink: 0 }} />
-              {tr('Trust Score')}
-            </span>
-          </Title>
-          <Lead align="left">
-            {emphasize(tr('Letting someone new into your life is a big step. So every member has a *Trust Score*, visible to elders before they ever say yes.'), (part) => <span style={{ color: GOLD, fontWeight: 600 }}>{part}</span>)}
-          </Lead>
-          <div style={{ height: '18px' }} />
-          <NoteBox align="left">
-            {emphasize(tr('Each person you help can earn you a *maximum of 15 points*, so your score grows with every help you finish.'), (part) => <strong style={{ color: INK }}>{part}</strong>)}
-          </NoteBox>
-          <div style={{ height: '14px' }} />
-          <Body align="left">
-            {emphasize(tr('The higher your score, the *bigger the help* people trust you with.'), (part) => <strong style={{ color: GOLD_TEXT }}>{part}</strong>)}
-          </Body>
-        </div>
-
-        {/* Right: three score cards + total */}
-        <div style={{ flexShrink: 0, width: '288px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          <MiniCard title={tr('Profile')} badge="+3" compact icon={BadgeCheck}>
+      <div>
+        <Title>
+          <span style={{ color: GOLD, display: 'inline-flex', alignItems: 'center', gap: '12px' }}>
+            <TrustShell size={40} strokeWidth={1.6} aria-hidden="true" style={{ flexShrink: 0 }} />
+            {tr('Trust Score')}
+          </span>
+        </Title>
+        <Lead>
+          {emphasize(tr('Letting someone new into your life is a big step. So every member has a *Trust Score*, visible to elders before they ever say yes.'), (part) => <span style={{ color: GOLD, fontWeight: 600 }}>{part}</span>)}
+        </Lead>
+        <div className="landing-cards">
+          <Card title={tr('Profile')} badge="+3" icon={BadgeCheck}>
             {tr('A photo, a checked phone number, and an ID our team reviews.')}
-          </MiniCard>
-          <MiniCard title={tr('Trust Ladder')} badge="+7" compact icon={TrendingUp}>
+          </Card>
+          <Card title={tr('Trust Ladder')} badge="+7" icon={TrendingUp}>
             {tr('With each new person you climb the same seven steps, points earned as that friendship grows.')}
-          </MiniCard>
-          <MiniCard title={tr('Review')} badge="+5" stars compact icon={Star}>
+          </Card>
+          <Card title={tr('Review')} badge="+5" icon={Star}>
             {tr('Star ratings from the people they have already helped.')}
-          </MiniCard>
-          {/* The total, as two whole lines: the sum, then what it counts. Same
-              font throughout so the numbers sit on one baseline. */}
-          <p style={{
-            background: 'var(--canvas)', border: `1px solid ${HAIR}`, borderRadius: '12px', padding: '10px 14px',
-            margin: 0, textAlign: 'center', fontFamily: SF, fontSize: TEXT, lineHeight: 1.4, color: SLATE,
-          }}>
-            <span style={{ display: 'block', whiteSpace: 'nowrap', fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>
-              3 + 7 + 5 = <strong style={{ color: GOLD, fontWeight: 700 }}>15</strong>
-            </span>
-            <span style={{ display: 'block' }}>{tr('points per connection')}</span>
-          </p>
+          </Card>
         </div>
+        <p style={{
+          fontFamily: SF, fontSize: TEXT, fontWeight: 500, color: INK, lineHeight: 1.4,
+          margin: '20px 0 0', fontVariantNumeric: 'tabular-nums',
+        }}>
+          3 + 7 + 5 = <strong style={{ color: GOLD, fontWeight: 700 }}>15</strong> {tr('points per connection')}
+        </p>
+        <Note>
+          {emphasize(tr('Each person you help can earn you a *maximum of 15 points*, so your score grows with every help you finish.'), (part) => <strong style={{ color: INK }}>{part}</strong>)}{' '}
+          {emphasize(tr('The higher your score, the *bigger the help* people trust you with.'), (part) => <strong style={{ color: GOLD_TEXT }}>{part}</strong>)}
+        </Note>
       </div>
     ),
   },
   {
     id: 'rooting',
-    wide: true,
     render: () => (
-      <div className="landing-split" style={{ display: 'flex', alignItems: 'center', gap: '52px' }}>
-        {/* Left: the story */}
-        <div className="landing-split-text" style={{ flex: 1, textAlign: 'left' }}>
-          <LogoStage act="trust" size={148}>
+      <div>
+        <Title>
+          {emphasize(tr('Rooting (*Trust* Ladder): how trust grows'), (part) => <span style={{ color: GOLD }}>{part}</span>)}
+        </Title>
+        <Lead>
+          {tr('Like a tree growing roots, every friendship on Towinly grows slowly, through 7 simple stages.')}
+        </Lead>
+        <div className="landing-climb">
+          <LogoStage act="trust" size="var(--climb-logo)">
             <TortoiseMark size="100%" />
           </LogoStage>
-          <Title align="left">
-            {emphasize(tr('Rooting (*Trust* Ladder): how trust grows'), (part) => <span style={{ color: GOLD }}>{part}</span>)}
-          </Title>
-          <Lead align="left">
-            {tr('Like a tree growing roots, every friendship on Towinly grows slowly, through 7 simple stages.')}
-          </Lead>
-          <div style={{ height: '18px' }} />
-          <NoteBox align="left">
-            {emphasize(tr('*Both people must agree to every step.* Nothing personal, like a phone number, is shared until trust has grown.'), (part) => <strong style={{ color: INK }}>{part}</strong>)}
-          </NoteBox>
-        </div>
-
-        {/* Right: the ladder */}
-        <div style={{ flexShrink: 0 }}>
           <StageLadder stages={[
             'Just Connected', 'Messaging', 'Phone Ready', 'Video Ready',
             'Social Media', 'Ready to Meet', 'Fully Trusted',
           ]} />
         </div>
+        <Note>
+          {emphasize(tr('*Both people must agree to every step.* Nothing personal, like a phone number, is shared until trust has grown.'), (part) => <strong style={{ color: INK }}>{part}</strong>)}
+        </Note>
       </div>
     ),
   },
   {
     id: 'family',
     render: () => (
-      <Slide>
-        <Title align="center">{tr('Family can watch over')}</Title>
-        <Lead align="center">
+      <div>
+        <Title>{tr('Family can watch over')}</Title>
+        <Lead>
           {tr('An elder can invite up to five family members to stay close and step in if they are ever needed.')}
         </Lead>
-        <div style={{ height: '14px' }} />
-        <CardGrid>
-          <MiniCard title={tr('See the journey')} compact icon={Eye}>
+        <div className="landing-cards">
+          <Card title={tr('See the journey')} icon={Eye}>
             {tr('Watch each friendship climb its seven steps.')}
-          </MiniCard>
-          <MiniCard title={tr('Hear right away')} compact icon={Bell}>
+          </Card>
+          <Card title={tr('Hear right away')} icon={Bell}>
             {tr('Alerts the moment something needs attention.')}
-          </MiniCard>
-          <MiniCard title={tr('Help decide')} compact icon={Users}>
+          </Card>
+          <Card title={tr('Help decide')} icon={Users}>
             {tr('Look at a new helper and share their view.')}
-          </MiniCard>
-        </CardGrid>
-        <div style={{ height: '12px' }} />
-        <NoteBox>
+          </Card>
+        </div>
+        <Note>
           {tr('The elder is always in charge. One switch turns family sharing on or off, at any time.')}
-        </NoteBox>
-      </Slide>
+        </Note>
+      </div>
     ),
   },
 ];

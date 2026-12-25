@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { DRAW, CELLS, VIEWBOX, STROKE } from './tortoiseMarkPaths';
 import { useLogoIntro } from './useLogoIntro';
 import LogoStage from './logo3d/LogoStage';
@@ -113,53 +113,26 @@ export function DrawingTortoise({ className = '', style }) {
 }
 
 /**
- * The slide-1 hero lockup — the tortoise mark and the "Towinly" wordmark as one
- * unit — wired to play the intro on the first landing view of a session.
- *
- * The gate hook is called once, here, and drives both halves: the mark draws
- * itself in, then the wordmark wipes in from the left (see the .logo-wordmark
- * rule in index.css). On every later view — and for reduced-motion visitors —
- * both render finished and static. Styling comes from the caller so the content
- * file stays the source of truth for the brand type.
+ * The hero lockup: the tortoise with "Towinly" under it, both on one centre
+ * line. The tortoise draws itself in where it stands, then the name fades in;
+ * nothing slides. Reduced-motion visitors get both finished and static.
  */
-export function IntroBrandLockup({ wrapStyle, wordStyle, size = 104, gap = 16, markClassName = 'tortoise-lit' }) {
+export function IntroBrandLockup({ wordStyle, size = 104, gap = 8 }) {
   const play = useLogoIntro();
-  const wordRef = useRef(null);
-  const [shift, setShift] = useState(0);
+  const running = useIntroRun(play);
   const [settled, setSettled] = useState(!play);
 
-  // While it draws, the tortoise sits centred over the whole lockup; when
-  // "Towinly" arrives it slides back left into place, so the wordmark reads as
-  // pushing it aside. The slide distance is half of (gap + wordmark width) —
-  // measured, so it stays exact at any mark size or rendered text width.
-  useLayoutEffect(() => {
-    if (!play || !wordRef.current) return;
-    setShift((gap + wordRef.current.getBoundingClientRect().width) / 2);
-  }, [play, gap]);
-
-  const running = useIntroRun(play);
-
   return (
-    <div style={{ ...wrapStyle, gap: `${gap}px` }}>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: `${gap}px` }}>
       <LogoStage act="lift" size={size} ready={settled}>
-        <TortoiseMark
-          className={`${markClassName}${play ? ' logo-mark--intro' : ''}`}
-          size="100%"
-          animated={play}
-          running={running}
-          title={tr('Towinly tortoise logo')}
-          style={{ objectFit: 'contain', ...(play ? { '--intro-shift': `${shift}px` } : null) }}
-          onAnimationEnd={(e) => { if (e.animationName === 'intro-recenter') setSettled(true); }}
-        />
+        <TortoiseMark className="tortoise-lit" size="100%" animated={play} running={running} title={tr('Towinly tortoise logo')} />
       </LogoStage>
-      {/* The wipe is done with overflow + a translated inner span (transform,
-          GPU-composited) rather than clip-path (which repaints every frame). */}
       <span
-        ref={wordRef}
         className={play ? `logo-wordmark${running ? ' is-writing' : ''}` : undefined}
         style={wordStyle}
+        onAnimationEnd={() => setSettled(true)}
       >
-        <span className="logo-wordmark-inner">{tr('Towinly')}</span>
+        {tr('Towinly')}
       </span>
     </div>
   );

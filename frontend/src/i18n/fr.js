@@ -1496,7 +1496,7 @@ export default {
   "Rides":
     "Transports",
   "Rooting (*Trust* Ladder): how trust grows":
-    "Enracinement (échelle de *confiance*) : comment la confiance grandit",
+    "Enracinement (échelle de *confiance*) : comment la confiance grandit",
   "SEC":
     "SEC",
   "SOS":
@@ -2399,8 +2399,6 @@ export default {
     "échanger vos réseaux sociaux",
   "family member":
     "membre de la famille",
-  "five stars":
-    "cinq étoiles",
   "is helping you":
     "vous aide",
   "is waiting for you.":
@@ -2864,8 +2862,10 @@ export default {
     "Des vérifications de téléphone et d'identité visibles",
   "Main":
     "Navigation principale",
-  "Young Helpers, connected by *trust*.":
-    "jeunes aidants, reliés par la *confiance*.",
+  "Young Helpers":
+    "Jeunes aidants",
+  "(connected by *trust*)":
+    "(reliés par la *confiance*)",
   "and":
     "et",
   "Grandparents":

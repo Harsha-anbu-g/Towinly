@@ -114,9 +114,16 @@ describe('the brand lockup', () => {
     const mark = screen.getByRole('img', { name: 'Towinly tortoise logo' });
     fireEvent.animationEnd(mark, { animationName: 'intro-draw' });
     expect(mountStage).not.toHaveBeenCalled();
-    fireEvent.animationEnd(mark, { animationName: 'intro-recenter' });
+    fireEvent.animationEnd(screen.getByText('Towinly'), { animationName: 'intro-wordmark' });
     await scrollIntoView();
     await waitFor(() => expect(mountStage).toHaveBeenCalledWith(expect.any(HTMLElement), { act: 'lift', still: false }));
+  });
+
+  it('stands the name under the tortoise, so neither has to slide aside', () => {
+    render(<IntroBrandLockup size={150} />);
+    const lockup = screen.getByText('Towinly').parentElement;
+    expect(lockup).toHaveStyle({ flexDirection: 'column', alignItems: 'center' });
+    expect(screen.getByRole('img', { name: 'Towinly tortoise logo' }).style.transform).toBe('');
   });
 
   it('shows the finished 3D logo, without the intro, to people who asked for less motion', async () => {

@@ -77,8 +77,8 @@ describe('3D logo stage', () => {
     runFrames(400);
     expect(frames).toHaveLength(0);
     const calls = drawn.mock.calls.length;
-    expect(calls).toBeGreaterThan(90);
-    expect(calls).toBeLessThan(115);
+    expect(calls).toBeGreaterThan(45);
+    expect(calls).toBeLessThan(65);
   });
 
   it('pauses off screen and in a hidden tab, and carries on when it is back', () => {
@@ -122,57 +122,23 @@ describe('3D logo stage', () => {
     pretend(gl);
     mount({ act: 'lift' });
     const canvas = host.querySelector('canvas');
-    expect(canvas.width).toBe(210);
+    expect(canvas.width).toBe(150);
     Object.defineProperty(host, 'clientWidth', { value: 200, configurable: true });
     window.dispatchEvent(new Event('resize'));
-    expect(canvas.width).toBe(280);
+    expect(canvas.width).toBe(200);
   });
 
-  describe('under a mouse', () => {
-    const TUCK_FRAMES = 121;
-    const point = (target, type, at) => target.dispatchEvent(Object.assign(new Event(type, { bubbles: true }), { pointerId: 1, isPrimary: true, pointerType: 'mouse', button: 0, buttons: 1, clientX: 0, clientY: 0, ...at }));
-    const framesDrawn = () => {
-      const before = drawn.mock.calls.length;
-      runFrames(400, 9000);
-      return drawn.mock.calls.length - before;
-    };
-    const click = (button, keys) => {
-      point(host, 'pointerdown', { button, ...keys });
-      point(window, 'pointerup', { button, buttons: 0 });
-    };
-    beforeEach(() => {
-      pretend(gl);
-      mount({ act: 'lift' });
-      onScreen(1);
-      runFrames(400);
+  it('stays perfectly still under a mouse or a finger', () => {
+    pretend(gl);
+    mount({ act: 'lift' });
+    onScreen(1);
+    runFrames(400);
+    const before = drawn.mock.calls.length;
+    [[host, 'pointerdown', 0], [window, 'pointermove', 60], [window, 'pointerup', 60], [host, 'click', 60]].forEach(([target, type, clientX]) => {
+      target.dispatchEvent(Object.assign(new Event(type, { bubbles: true }), { pointerId: 1, isPrimary: true, button: 0, buttons: 1, clientX, clientY: 0 }));
     });
-
-    it('stays put while the mouse only moves across the page', () => {
-      point(window, 'pointermove', { clientX: 900, clientY: 700, buttons: 0 });
-      expect(frames).toHaveLength(0);
-    });
-
-    it.each([['middle', 1], ['right', 2], ['Control', 0, { ctrlKey: true }]])('does nothing on a %s click', (_name, button, keys) => {
-      click(button, keys);
-      expect(framesDrawn()).toBeLessThan(TUCK_FRAMES);
-    });
-
-    it('hides on a left click, even after a right click whose release was swallowed by the menu', () => {
-      point(host, 'pointerdown', { button: 2, clientX: 40 });
-      click(0);
-      expect(framesDrawn()).toBeGreaterThanOrEqual(TUCK_FRAMES);
-    });
-
-    it('turns with a drag, and lets go once the button is up', () => {
-      const spin = vi.spyOn(Math, 'tanh');
-      point(host, 'pointerdown');
-      point(window, 'pointermove', { clientX: 60 });
-      expect(spin).toHaveBeenCalled();
-      spin.mockClear();
-      point(window, 'pointermove', { clientX: 90, buttons: 0 });
-      point(window, 'pointermove', { clientX: 120, buttons: 1 });
-      expect(spin).not.toHaveBeenCalled();
-    });
+    expect(frames).toHaveLength(0);
+    expect(drawn.mock.calls.length).toBe(before);
   });
 
   it('leaves nothing behind when it is stopped', () => {

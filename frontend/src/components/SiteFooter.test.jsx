@@ -45,6 +45,15 @@ describe('SiteFooter', () => {
     ])
   })
 
+  it('stands on the centre line of a centred page, and on the right elsewhere', () => {
+    const { rerender } = render(<SiteFooter />)
+    const footer = screen.getByRole('contentinfo')
+    expect(footer).toHaveStyle({ textAlign: 'end' })
+    rerender(<MemoryRouter><SiteFooter align="center" /></MemoryRouter>)
+    expect(footer).toHaveStyle({ textAlign: 'center' })
+    footer.querySelectorAll('nav').forEach((nav) => expect(nav).toHaveStyle({ justifyContent: 'center' }))
+  })
+
   it('keeps the copyright line', () => {
     render(<SiteFooter />)
     expect(screen.getByText(/All rights reserved/i)).toBeInTheDocument()

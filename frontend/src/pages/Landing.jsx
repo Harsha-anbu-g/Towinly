@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { Armchair, HandHeart, Users } from 'lucide-react';
-import { SECTIONS, HEADING, TEXT } from '../data/landingContent';
+import { SECTIONS, TEXT } from '../data/landingContent';
 import { IntroBrandLockup } from '../components/TortoiseMark';
 import { CELLS, DRAW } from '../components/tortoiseMarkPaths';
 import LandingTrail from '../components/LandingTrail';
@@ -39,9 +39,9 @@ function TopBar() {
     <header className="landing-topbar">
       <Link to="/" style={{
         display: 'inline-flex', alignItems: 'center', gap: '8px', textDecoration: 'none',
-        fontFamily: SFD, fontSize: '21px', fontWeight: 600, color: 'var(--ink)', letterSpacing: '-0.374px',
+        fontFamily: SFD, fontSize: '19px', fontWeight: 600, color: 'var(--ink)', letterSpacing: '-0.3px',
       }}>
-        <img className="tortoise-lit" src="/tortoise-logo-alpha.png" alt="" style={{ width: 32, height: 32, objectFit: 'contain' }} />
+        <img className="tortoise-lit" src="/tortoise-logo-alpha.png" alt="" style={{ width: 28, height: 28, objectFit: 'contain' }} />
         {tr('Towinly')}
       </Link>
       <nav aria-label={tr('Main')} style={{ display: 'inline-flex', alignItems: 'center', gap: '16px', marginLeft: 'auto', flexWrap: 'wrap' }}>
@@ -66,18 +66,16 @@ const CELL_DS = CELLS.map((cell) => cell.at(-1));
 
 function TwoWayArrow() {
   return (
-    <svg viewBox="0 0 80 24" aria-hidden="true" focusable="false" style={{
-      display: 'inline-block', flexShrink: 0,
-      width: '2.5em', height: '0.75em', margin: '0 0.3em', verticalAlign: '-0.05em',
-      overflow: 'visible',
-    }}>
+    <svg className="chain" viewBox="0 0 80 24" aria-hidden="true" focusable="false">
       <g fill="none" stroke="var(--trust-gold)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-        <path className="chain-line" pathLength="1" d="M31 12 H2" />
-        <path className="chain-head" pathLength="1" d="M2 12 L8 6" />
-        <path className="chain-head" pathLength="1" d="M2 12 L8 18" />
-        <path className="chain-line" pathLength="1" d="M49 12 H78" />
-        <path className="chain-head" pathLength="1" d="M78 12 L72 6" />
-        <path className="chain-head" pathLength="1" d="M78 12 L72 18" />
+        <g className="chain-way">
+          <path className="chain-line" pathLength="1" d="M31 12 H2" />
+          <path className="chain-head" pathLength="1" d="M2 12 L8 6" />
+          <path className="chain-head" pathLength="1" d="M2 12 L8 18" />
+          <path className="chain-line" pathLength="1" d="M49 12 H78" />
+          <path className="chain-head" pathLength="1" d="M78 12 L72 6" />
+          <path className="chain-head" pathLength="1" d="M78 12 L72 18" />
+        </g>
         <g transform="translate(40 12) scale(0.037) translate(-625 -695)">
           <path className="chain-shell" pathLength="1" d={SHELL_D} strokeWidth="59"
             strokeLinejoin="miter" strokeMiterlimit="4" />
@@ -90,32 +88,34 @@ function TwoWayArrow() {
   );
 }
 
-// Keeps the headline on one line while it can stay readable: measure it at the
-// largest size and shrink it to fit. Below the floor it wraps instead.
-const HEADLINE_MAX_PX = 38;
-const HEADLINE_MIN_PX = 28;
-function useOneLine(ref) {
+const HEADLINE = { largest: 60, smallest: 34, stacked: 44 };
+
+function useFitHeadline(ref) {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || typeof ResizeObserver === 'undefined') return undefined;
-    const fit = () => {
-      el.classList.remove('landing-hero-title--wrap');
-      el.style.fontSize = `${HEADLINE_MAX_PX}px`;
-      const room = el.parentElement.clientWidth;
+    const sizeToFit = (largest) => {
+      el.style.fontSize = `${largest}px`;
       const need = el.scrollWidth;
-      if (!(need > room && need > 0)) return;
-      const size = Math.floor(HEADLINE_MAX_PX * room / need * 10) / 10;
-      if (size >= HEADLINE_MIN_PX) {
-        el.style.fontSize = `${size}px`;
-        return;
-      }
-      el.style.fontSize = `${HEADLINE_MIN_PX}px`;
-      el.classList.add('landing-hero-title--wrap');
+      if (!need) return largest;
+      const size = Math.min(largest, Math.floor(largest * el.parentElement.clientWidth / need * 10) / 10);
+      el.style.fontSize = `${size}px`;
+      return size;
+    };
+    const fit = () => {
+      el.classList.remove('landing-hero-title--stack');
+      if (sizeToFit(HEADLINE.largest) >= HEADLINE.smallest) return;
+      el.classList.add('landing-hero-title--stack');
+      sizeToFit(HEADLINE.stacked);
     };
     fit();
-    // The serif font arrives after first paint and is wider than the fallback.
-    document.fonts?.ready.then(fit);
-    const ro = new ResizeObserver(fit);
+    document.fonts?.ready.then(() => { if (el.scrollWidth > el.parentElement.clientWidth) fit(); });
+    let room = el.parentElement.clientWidth;
+    const ro = new ResizeObserver(() => {
+      if (el.parentElement.clientWidth === room) return;
+      room = el.parentElement.clientWidth;
+      fit();
+    });
     ro.observe(el.parentElement);
     return () => ro.disconnect();
   }, [ref]);
@@ -125,69 +125,58 @@ const INTRO_LINKS = ['trust', 'rooting'];
 
 function Hero({ partRef, onJump }) {
   const headlineRef = useRef(null);
-  useOneLine(headlineRef);
+  useFitHeadline(headlineRef);
   return (
     <section ref={partRef} className="landing-hero" aria-labelledby="landing-hero-title">
-      {/* Across the whole first screen: the brand line, then one line that says
-          who meets whom, with a two-way arrow where the "and" was. */}
+      <div className="landing-hero-brand">
+        <IntroBrandLockup
+          size="clamp(76px, 12svh, 104px)"
+          gap={4}
+          wordStyle={{ fontFamily: SFD, fontSize: '26px', fontWeight: 600, color: 'var(--ink)', letterSpacing: '-0.5px', lineHeight: 1.2 }}
+        />
+      </div>
       <div className="landing-hero-head">
         <p style={{
           fontFamily: SERIF, fontSize: '22px', fontWeight: 400, color: 'var(--ink-slate)',
-          letterSpacing: '-0.01em', margin: '0 0 10px',
+          letterSpacing: '-0.01em', lineHeight: 1.3, margin: '0 0 6px',
         }}>
           {emphasize(tr('It takes *two* To Win.'), (part) => <span style={{ fontStyle: 'italic' }}>{part}</span>)}
         </p>
         <h1 ref={headlineRef} id="landing-hero-title" className="landing-hero-title" style={{
           fontFamily: SERIF, fontWeight: 400, color: 'var(--ink)',
-          letterSpacing: '-0.02em', lineHeight: 1.15, margin: 0, transition: 'none',
+          letterSpacing: '-0.02em', lineHeight: 1.12, transition: 'none',
         }}>
-          {tr('Grandparents')}
+          <span>{tr('Grandparents')}</span>
           <TwoWayArrow />
           <span className="sr-only"> {tr('and')} </span>
-          {emphasize(tr('Young Helpers, connected by *trust*.'), (part) => <span style={{ color: 'var(--trust-gold)', fontStyle: 'italic' }}>{part}</span>)}
+          <span>{tr('Young Helpers')}</span>
+          <span className="landing-hero-bond">
+            {' '}{emphasize(tr('(connected by *trust*)'), (part) => <span style={{ color: 'var(--trust-gold)', fontStyle: 'italic' }}>{part}</span>)}
+          </span>
         </h1>
       </div>
-      <div>
-        <p style={{
-          fontFamily: SF, fontSize: TEXT, color: 'var(--ink-2)', lineHeight: 1.6,
-          maxWidth: '52ch', margin: '0 0 28px',
-        }}>
-          {emphasize(tr('A place where elders connect with younger people for company and daily help, with a *trust score* and *trust ladder* that keeps every connection safe.'), (part, i) => (
-            <a href={`#${INTRO_LINKS[i]}`} className="landing-jump" onClick={(e) => { e.preventDefault(); onJump(INTRO_LINKS[i]); }}>{part}</a>
-          ))}
-        </p>
-
-        <p id="landing-role-label" style={{
-          fontFamily: SF, fontSize: TEXT, fontWeight: 600, color: 'var(--ink)', margin: '0 0 10px',
-        }}>
-          {tr('First, who are you joining as?')}
-        </p>
-        <div role="group" aria-labelledby="landing-role-label" className="landing-roles">
-          {ROLE_DOORS.map(({ role, label, Icon }) => (
-            <Link key={role} to={`/register?role=${role}`} className="landing-role">
-              <Icon size={18} strokeWidth={2} aria-hidden="true" />
-              {label()}
-            </Link>
-          ))}
-        </div>
-        <p style={{ fontFamily: SF, fontSize: TEXT, color: 'var(--ink-slate)', margin: '16px 0 0' }}>
-          {tr('Just want to see how it works?')}{' '}
-          <Link to="/login" style={{ color: 'var(--blue-deep)', fontWeight: 600 }}>{tr('Try the demo')}</Link>
-        </p>
+      <p className="landing-intro" style={{ fontFamily: SF, color: 'var(--ink-2)' }}>
+        {emphasize(tr('A place where elders connect with younger people for company and daily help, with a *trust score* and *trust ladder* that keeps every connection safe.'), (part, i) => (
+          <a href={`#${INTRO_LINKS[i]}`} className="landing-jump" onClick={(e) => { e.preventDefault(); onJump(INTRO_LINKS[i]); }}>{part}</a>
+        ))}
+      </p>
+      <p id="landing-role-label" style={{
+        fontFamily: SF, fontSize: TEXT, fontWeight: 600, color: 'var(--ink)', margin: '0 0 12px',
+      }}>
+        {tr('First, who are you joining as?')}
+      </p>
+      <div role="group" aria-labelledby="landing-role-label" className="landing-roles">
+        {ROLE_DOORS.map(({ role, label, Icon }) => (
+          <Link key={role} to={`/register?role=${role}`} className="landing-role">
+            <Icon size={18} strokeWidth={2} aria-hidden="true" />
+            {label()}
+          </Link>
+        ))}
       </div>
-
-      {/* Where the photo was: the brand, playing its intro. */}
-      <div className="landing-hero-brand">
-        {/* The brand intro: the tortoise draws itself in, then "Towinly" wipes
-            in and pushes it into place. Once per session; reduced-motion
-            visitors get it finished. */}
-        <IntroBrandLockup
-          size="clamp(150px, 15vw, 210px)"
-          gap={10}
-          wrapStyle={{ display: 'inline-flex', alignItems: 'center' }}
-          wordStyle={{ fontFamily: SFD, fontSize: '52px', fontWeight: 600, color: 'var(--ink)', letterSpacing: '-1.2px' }}
-        />
-      </div>
+      <p style={{ fontFamily: SF, fontSize: TEXT, color: 'var(--ink-slate)', margin: '16px 0 0' }}>
+        {tr('Just want to see how it works?')}{' '}
+        <Link to="/login" style={{ color: 'var(--blue-deep)', fontWeight: 600 }}>{tr('Try the demo')}</Link>
+      </p>
     </section>
   );
 }
@@ -212,13 +201,11 @@ export default function Landing() {
         <Hero partRef={part(0)} onJump={jumpTo} />
         {SECTIONS.map((s, i) => (
           <section key={s.id} id={s.id} tabIndex={-1} ref={part(i + 1)} className="landing-section">
-            <div style={{ maxWidth: s.wide ? '880px' : '760px', margin: '0 auto' }}>
-              {s.render()}
-            </div>
+            {s.render()}
           </section>
         ))}
       </main>
-      <SiteFooter style={{ padding: '24px 64px 32px 40px', borderTop: '1px solid var(--border)' }} />
+      <SiteFooter align="center" style={{ padding: '24px 20px 32px', borderTop: '1px solid var(--border)' }} />
       <LandingTrail scrollerRef={scrollerRef} partsRef={partsRef} count={SECTIONS.length + 1} />
     </div>
   );

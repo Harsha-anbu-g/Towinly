@@ -3,6 +3,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import NavBar from '../components/NavBar';
 import TrustJourney from '../components/TrustJourney';
 import HelperFamilyUpdates from '../components/HelperFamilyUpdates';
+import ListSearch, { SearchMiss } from '../components/ListSearch';
+import { filterByQuery } from '../lib/searchFilter';
 import LoadFailed from '../components/LoadFailed';
 import PausedCard from '../components/PausedCard';
 import SegmentedTabs, { SegmentEmpty } from '../components/SegmentedTabs';
@@ -284,6 +286,7 @@ export default function HelperDashboard() {
   const [loading, setLoading] = useState(true);
   const [friendsFailed, setFriendsFailed] = useState(false);
   const [needsFailed, setNeedsFailed] = useState(false);
+  const [elderQuery, setElderQuery] = useState('');
   const [appliedFailed, setAppliedFailed] = useState(false);
   const [location, setLocation] = useState(null);
   const [locationStatus, setLocationStatus] = useState('idle');
@@ -584,9 +587,13 @@ export default function HelperDashboard() {
     { id: 'active',   label: tr('Trusted Elders'), count: elderCounts.active },
     { id: 'building', label: tr('Building Trust'), count: elderCounts.building },
   ];
-  const inSegment = friendships
-    .filter(c => (c.currentTrustLevel === 'TRUSTED') === (activeEldersSeg !== 'building'))
-    .sort(sortConnections);
+  const inSegment = filterByQuery(
+    friendships
+      .filter(c => (c.currentTrustLevel === 'TRUSTED') === (activeEldersSeg !== 'building'))
+      .sort(sortConnections),
+    elderQuery,
+    c => [c.otherUserName],
+  );
   const visibleConnections = inSegment.filter(c => c.status === 'ACTIVE');
   const pausedConnections = inSegment.filter(c => c.status === 'PAUSED');
   const eldersEmptyText = {
@@ -763,7 +770,11 @@ export default function HelperDashboard() {
               {!loading && connections.length > 0 && (
                 <SegmentedTabs segments={elderSegments} value={activeEldersSeg} onChange={setEldersSeg} label={tr('My Elders sections')} />
               )}
-              {!loading && connections.length > 0 && inSegment.length === 0 && (
+              {!loading && friendships.length > 0 && (
+                <ListSearch value={elderQuery} onChange={setElderQuery} />
+              )}
+              {!loading && friendships.length > 0 && inSegment.length === 0 && elderQuery.trim() && <SearchMiss query={elderQuery} />}
+              {!loading && connections.length > 0 && inSegment.length === 0 && !elderQuery.trim() && (
                 <SegmentEmpty icon={<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>}>
                   {eldersEmptyText}
                 </SegmentEmpty>

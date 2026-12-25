@@ -1,14 +1,17 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import NavBar from '../components/NavBar';
+import BlockButton from '../components/BlockButton';
 import LoadFailed from '../components/LoadFailed';
 import Avatar from '../components/ui/Avatar';
 import TrustBadge from '../components/TrustBadge';
 import TrustShell from '../components/TrustShell';
+import { listBlockedPeople, unblockPerson } from '../api/blocks';
 import { getUserProfile } from '../api/messages';
 import { listUserReviews } from '../api/profile';
 import { listMyConnections, sendConnectionRequest, findLiveConnectionWith, respondToConnection } from '../api/connections';
 import { useAuth } from '../context/useAuth';
+import { useToast } from '../context/useToast';
 import { FROM_PAGE } from '../components/passOnLocks';
 import { parseServerDate } from '../lib/utils';
 import { tr } from '../i18n';
@@ -233,13 +236,51 @@ function SkeletonCard({ tall }) {
   );
 }
 
+function BlockedCard({ id, name, onUnblocked }) {
+  const { toast } = useToast();
+  const [busy, setBusy] = useState(false);
+  const heading = useRef(null);
+
+  useEffect(() => {
+    heading.current?.closest('.app-scroll')?.scrollTo?.({ top: 0, behavior: 'instant' });
+    heading.current?.focus({ preventScroll: true });
+  }, []);
+
+  async function unblock() {
+    setBusy(true);
+    try {
+      await unblockPerson(id);
+      onUnblocked();
+    } catch {
+      toast.error(tr('Could not unblock right now. Please try again.'));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section style={CARD}>
+      <h1 ref={heading} tabIndex={-1} style={{ fontSize: 'var(--text-xl)', lineHeight: 1.3, margin: 0, overflowWrap: 'anywhere', outline: 'none' }}>
+        {tr("You've blocked {name}", { name: name || tr('this person') })}
+      </h1>
+      <p style={{ fontSize: '16px', color: 'var(--ink-slate)', lineHeight: 1.6, margin: '8px 0 16px' }}>
+        {tr("You won't see their help requests or messages. If this was a mistake, you can undo it.")}
+      </p>
+      <button type="button" className="ghost-btn" style={{ minHeight: '44px' }} onClick={unblock} disabled={busy}>
+        {tr('Unblock')}
+      </button>
+    </section>
+  );
+}
+
 export default function UserProfile() {
   const { id } = useParams();
+  const { user } = useAuth() || {};
   const navigate = useNavigate();
   const [profile, setProfile]   = useState(null);
   const [reviews, setReviews]   = useState([]);
   const [loading, setLoading]   = useState(true);
   const [error, setError]       = useState('');
+  const [blocked, setBlocked]   = useState(null);
 
   const load = useCallback(() => {
     Promise.all([
@@ -247,7 +288,11 @@ export default function UserProfile() {
       listUserReviews(id),
     ])
       .then(([p, r]) => { setProfile(p); setReviews(r || []); })
-      .catch(() => setError(tr('Could not load this profile.')))
+      .catch(async () => {
+        const person = (await listBlockedPeople().catch(() => [])).find(p => p.userId === id);
+        if (person) setBlocked(person);
+        else setError(tr('Could not load this profile.'));
+      })
       .finally(() => setLoading(false));
   }, [id]);
 
@@ -311,7 +356,11 @@ export default function UserProfile() {
           </div>
         )}
 
-        {profile && (
+        {blocked && (
+          <BlockedCard id={id} name={blocked.name} onUnblocked={() => { setBlocked(null); setLoading(true); load(); }} />
+        )}
+
+        {profile && !blocked && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
 
             {/* Identity */}
@@ -444,6 +493,10 @@ export default function UserProfile() {
                 </div>
               )}
             </Section>
+
+            {user && user.userId !== id && (
+              <BlockButton personId={id} name={profile.name} onBlocked={() => setBlocked({ name: profile.name })} />
+            )}
 
           </div>
         )}

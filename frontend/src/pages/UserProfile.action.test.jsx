@@ -9,6 +9,7 @@ vi.mock('../api/axios', () => ({ default: { get: vi.fn(), post: vi.fn() } }))
 vi.mock('../components/NavBar', () => ({ default: () => <nav /> }))
 const auth = { user: { userId: 'me', role: 'HELPER' } }
 vi.mock('../context/useAuth', () => ({ useAuth: () => auth }))
+vi.mock('../context/useToast', () => ({ useToast: () => ({ toast: {} }) }))
 
 import api from '../api/axios'
 import UserProfile from './UserProfile'

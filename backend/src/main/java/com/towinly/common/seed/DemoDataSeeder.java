@@ -1,5 +1,6 @@
 package com.towinly.common.seed;
 
+import com.towinly.block.repository.UserBlockRepository;
 import com.towinly.common.entity.User;
 import com.towinly.common.enums.*;
 import com.towinly.common.repository.UserRepository;
@@ -162,6 +163,7 @@ public class DemoDataSeeder implements ApplicationRunner {
     private final FamilyDelegatedPowerRepository familyDelegatedPowerRepository;
     private final com.towinly.family.repository.FamilyPowerRequestRepository familyPowerRequestRepository;
     private final ReportRepository reportRepository;
+    private final UserBlockRepository userBlockRepository;
     private final TrustProgressionLogRepository trustProgressionLogRepository;
     private final PasswordEncoder passwordEncoder;
     private final TrustScoreService trustScoreService;
@@ -757,6 +759,7 @@ public class DemoDataSeeder implements ApplicationRunner {
      */
     private void purgeDemoContent(User u) {
         UUID id = u.getId();
+        userBlockRepository.deleteAllByBlockerId(id);
         messageRepository.deleteByConnectionUserIdOrSenderId(id);
         needRepository.findByElderIdOrderByCreatedAtDesc(id, Pageable.unpaged())
                 .forEach(n -> {

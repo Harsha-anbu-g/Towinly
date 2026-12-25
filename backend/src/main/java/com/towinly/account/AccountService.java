@@ -4,6 +4,7 @@ import com.towinly.common.entity.User;
 import com.towinly.common.persistence.AfterCommit;
 import com.towinly.common.persistence.AdvisoryLocking;
 import com.towinly.common.repository.UserRepository;
+import com.towinly.common.seed.DemoDataSeeder;
 import com.towinly.connection.entity.Connection;
 import com.towinly.connection.repository.ConnectionRepository;
 import com.towinly.emergency.entity.EmergencyContact;
@@ -206,6 +207,9 @@ public class AccountService {
      */
     @Transactional
     public void deleteOwnAccount(UUID userId) {
+        if (userRepository.findById(userId).map(User::getEmail).filter(DemoDataSeeder.DEMO_EMAILS::contains).isPresent()) {
+            throw new IllegalStateException("The demo accounts can't be deleted.");
+        }
         if (releaseGate.isReleased(userId)) {
             throw new IllegalArgumentException(cannotDeleteAfterRelease(releaseContact.email()));
         }

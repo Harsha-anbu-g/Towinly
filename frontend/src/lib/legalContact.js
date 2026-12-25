@@ -8,9 +8,8 @@ import { tr } from '../i18n';
  * loud by `RELEASE_CONTACT` in components/passOnLocks.js). When it is unset, these pages say
  * so plainly rather than naming a mailbox.
  *
- * The reason is the sentence the address appears in. There is no screen anywhere in Towinly
- * that exports your data or deletes your account — the endpoints exist on the server, nothing
- * in the app calls them — so this address is the only route a person has to either. Both pages
+ * The reason is the sentence the address appears in: it is where a person writes when
+ * exporting their data or deleting their account on the profile page does not work. Both pages
  * shipped a `support@` and a `privacy@` on a reserved documentation domain until now, in the
  * very sentence telling somebody where to write to have their data deleted. A reserved domain
  * cannot receive mail; a plausible-looking address on the real domain would be worse still,

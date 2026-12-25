@@ -5,6 +5,7 @@ import { getFamilyJourney } from '../api/family';
 import { getUserProfile, listMessages, markMessagesSeen, reportUser, sendMessage } from '../api/messages';
 import { pollVisible } from '../lib/pollVisible';
 import { parseServerDate } from '../lib/utils';
+import BlockButton from '../components/BlockButton';
 import LoadFailed from '../components/LoadFailed';
 import { ResumeButton } from '../components/PausedCard';
 import Avatar from '../components/ui/Avatar';
@@ -355,6 +356,9 @@ function Thread({ connectionId, isFamilyThread, myUserId }) {
               </button>
             </div>
           </form>
+          {!isFamilyThread && (
+            <BlockButton personId={otherUserId} name={otherName} onBlocked={() => navigate('/messages', { replace: true })} style={{ marginTop: '8px', padding: '8px 0' }} />
+          )}
         </div>
       )}
 

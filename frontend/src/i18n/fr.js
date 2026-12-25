@@ -3014,4 +3014,118 @@ export default {
     "Votre ville apparaît sur votre carte et votre profil.",
   "Hidden. Others still see how far away you are.":
     "Masquée. Les autres voient encore à quelle distance vous êtes.",
+  "Towinly - my information.txt":
+    "Towinly - mes informations.txt",
+  "Your Towinly information":
+    "Vos informations Towinly",
+  "This is everything Towinly holds about you on the day it was made. Keep it somewhere safe. Towinly does not keep a copy of this file for you.":
+    "Voici tout ce que Towinly détient sur vous à la date de sa création. Gardez-le en lieu sûr. Towinly ne garde pas de copie de ce fichier pour vous.",
+  "Nothing here.":
+    "Rien ici.",
+  "(nothing)":
+    "(rien)",
+  "What is inside these is not in this file. Towinly locks your Sealed box with your password and cannot read it, so it cannot copy it out for you. To keep what is inside, open your Sealed box and save each thing yourself.":
+    "Leur contenu n'est pas dans ce fichier. Towinly verrouille votre coffre scellé avec votre mot de passe et ne peut pas le lire, donc ne peut pas le copier pour vous. Pour garder ce qu'il contient, ouvrez votre coffre scellé et enregistrez chaque chose vous-même.",
+  "Saved. Your copy of your information is in your downloads.":
+    "Enregistré. La copie de vos informations est dans vos téléchargements.",
+  "We could not make your copy. Please try again.":
+    "Nous n'avons pas pu créer votre copie. Veuillez réessayer.",
+  "Made on {day}.":
+    "Créé le {day}.",
+  "Your helper profile":
+    "Votre profil d'aidant",
+  "The help you asked for":
+    "L'aide que vous avez demandée",
+  "Reviews you wrote":
+    "Avis que vous avez écrits",
+  "Reviews people wrote about you":
+    "Avis écrits sur vous",
+  "Your emergency contacts":
+    "Vos contacts d'urgence",
+  "Your connections":
+    "Vos liens",
+  "Your family":
+    "Votre famille",
+  "What your family was told":
+    "Ce que votre famille a appris",
+  "What your family can do for you":
+    "Ce que votre famille peut faire pour vous",
+  "What your family asked to do":
+    "Ce que votre famille a demandé à faire",
+  "Your stories and letters":
+    "Vos histoires et vos lettres",
+  "What is in your Sealed box":
+    "Ce qu'il y a dans votre coffre scellé",
+  "Your Keyholders":
+    "Vos gardiens des clés",
+  "Your Sealed box settings":
+    "Les paramètres de votre coffre scellé",
+  "Who opened your Sealed box":
+    "Qui a ouvert votre coffre scellé",
+  "Search":
+    "Rechercher",
+  "No matches for “{trim}”.":
+    "Aucun résultat pour « {trim} ».",
+  "Blocked. You won't see this person anymore.":
+    "Bloqué. Vous ne verrez plus cette personne.",
+  "Could not block right now. Please try again.":
+    "Impossible de bloquer pour l'instant. Veuillez réessayer.",
+  "Block this person":
+    "Bloquer cette personne",
+  "Block {who}?":
+    "Bloquer {who}?",
+  "Block":
+    "Bloquer",
+  "Your account has been deleted.":
+    "Votre compte a été supprimé.",
+  "Could not delete the account right now. Please try again.":
+    "Impossible de supprimer le compte pour l'instant. Veuillez réessayer.",
+  "Blocked people":
+    "Personnes bloquées",
+  "Send me a copy of my data":
+    "M'envoyer une copie de mes données",
+  "Delete my account":
+    "Supprimer mon compte",
+  "Delete your account?":
+    "Supprimer votre compte?",
+  "This permanently removes your profile, friendships, messages, and requests. It cannot be undone.":
+    "Ceci supprime pour toujours votre profil, vos amitiés, vos messages et vos demandes. C'est définitif.",
+  "Keep my account":
+    "Garder mon compte",
+  "Are you absolutely sure?":
+    "En êtes-vous tout à fait sûr?",
+  "There is no way back after this.":
+    "Il n'y a pas de retour possible.",
+  "Delete forever":
+    "Supprimer pour toujours",
+  "{value} can appear again.":
+    "{value} peut de nouveau apparaître.",
+  "They can appear again.":
+    "Cette personne peut de nouveau apparaître.",
+  "Could not unblock right now. Please try again.":
+    "Impossible de débloquer pour l'instant. Veuillez réessayer.",
+  "You haven't blocked anyone. If someone ever makes you uncomfortable, open their profile and choose \"Block this person\". Their requests and messages will disappear for you.":
+    "Vous n'avez bloqué personne. Si quelqu'un vous met mal à l'aise, ouvrez son profil et choisissez « Bloquer cette personne ». Ses demandes et ses messages disparaîtront pour vous.",
+  "Someone":
+    "Quelqu'un",
+  "Unblock":
+    "Débloquer",
+  "Unblock {value}?":
+    "Débloquer {value}?",
+  "Their profile, requests, and messages can appear for you again.":
+    "Son profil, ses demandes et ses messages pourront de nouveau apparaître pour vous.",
+  "Keep blocked":
+    "Garder bloqué",
+  "You won't see their help requests or messages. If this was a mistake, you can undo it.":
+    "Vous ne verrez plus ses demandes d'aide ni ses messages. Si c'était une erreur, vous pouvez l'annuler.",
+  "You've blocked {name}":
+    "Vous avez bloqué {name}",
+  "Blocked. If you two had a friendship, it may come back if you unblock them.":
+    "Bloqué. Si vous aviez une amitié, elle peut revenir si vous débloquez cette personne.",
+  "You won't see their help requests or messages anymore, and any friendship ends. You can change your mind later in Profile → Blocked people.":
+    "Vous ne verrez plus ses demandes d'aide ni ses messages, et toute amitié prend fin. Vous pourrez changer d'avis plus tard dans Profil → Personnes bloquées.",
+  "Your stories, letters and Sealed box go too.":
+    "Vos histoires, vos lettres et votre Coffre scellé disparaissent aussi.",
+  "Unblock {value}":
+    "Débloquer {value}",
 };

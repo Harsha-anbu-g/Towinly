@@ -4,6 +4,8 @@ import NavBar from '../components/NavBar';
 import TrustJourney from '../components/TrustJourney';
 import ElderFamilyUpdates from '../components/ElderFamilyUpdates';
 import { applicantsLabel } from '../lib/copy';
+import ListSearch, { SearchMiss } from '../components/ListSearch';
+import { filterByQuery } from '../lib/searchFilter';
 import LoadFailed from '../components/LoadFailed';
 import PausedCard from '../components/PausedCard';
 import SegmentedTabs, { SegmentEmpty } from '../components/SegmentedTabs';
@@ -228,6 +230,8 @@ export default function ElderDashboard() {
   const [loading, setLoading] = useState(true);
   const [friendsFailed, setFriendsFailed] = useState(false);
   const [needsFailed, setNeedsFailed] = useState(false);
+  const [helperQuery, setHelperQuery] = useState('');
+  const [needQuery, setNeedQuery] = useState('');
   const [cancelConfirm, setCancelConfirm] = useState(null);
   const [helpers, setHelpers] = useState([]);
   // Other elders nearby, to be friends who just chat (PEER connections).
@@ -585,9 +589,13 @@ export default function ElderDashboard() {
     { id: 'active',   label: tr('Trusted Helpers'), count: helperCounts.active },
     { id: 'building', label: tr('Building Trust'),  count: helperCounts.building },
   ];
-  const inSegment = friendships
-    .filter(c => (c.currentTrustLevel === 'TRUSTED') === (activeHelpersSeg === 'active'))
-    .sort(sortConnections);
+  const inSegment = filterByQuery(
+    friendships
+      .filter(c => (c.currentTrustLevel === 'TRUSTED') === (activeHelpersSeg === 'active'))
+      .sort(sortConnections),
+    helperQuery,
+    c => [c.otherUserName],
+  );
   const visibleConnections = inSegment.filter(c => c.status === 'ACTIVE');
   const pausedConnections = inSegment.filter(c => c.status === 'PAUSED');
   const helpersEmptyText = {
@@ -699,7 +707,11 @@ export default function ElderDashboard() {
     { id: 'ASSIGNED',  label: tr('In Progress'),      count: needCounts.ASSIGNED },
     { id: 'COMPLETED', label: tr('Completed'),        count: needCounts.COMPLETED },
   ];
-  const visibleNeeds = [...myNeeds].filter(n => n.status === activeNeedsSeg).sort(sortNeeds);
+  const visibleNeeds = filterByQuery(
+    [...myNeeds].filter(n => n.status === activeNeedsSeg).sort(sortNeeds),
+    needQuery,
+    n => [n.title, ...(n.applications || []).map(a => a.helperName)],
+  );
   const needsEmptyText = {
     OPEN:      tr('No open help right now. Post help and helpers nearby will offer to assist.'),
     ASSIGNED:  tr('Nothing in progress yet. Once you choose a helper, the help shows here to mark complete.'),
@@ -782,7 +794,11 @@ export default function ElderDashboard() {
               {!loading && friendships.length > 0 && (
                 <SegmentedTabs segments={helperSegments} value={activeHelpersSeg} onChange={setHelpersSeg} label={tr('My Helpers sections')} />
               )}
-              {!loading && friendships.length > 0 && inSegment.length === 0 && (
+              {!loading && friendships.length > 0 && (
+                <ListSearch value={helperQuery} onChange={setHelperQuery} />
+              )}
+              {!loading && friendships.length > 0 && inSegment.length === 0 && helperQuery.trim() && <SearchMiss query={helperQuery} />}
+              {!loading && friendships.length > 0 && inSegment.length === 0 && !helperQuery.trim() && (
                 <SegmentEmpty icon={<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>}>
                   {helpersEmptyText}
                 </SegmentEmpty>
@@ -1156,7 +1172,11 @@ export default function ElderDashboard() {
               {!loading && myNeeds.length > 0 && (
                 <SegmentedTabs segments={needsSegments} value={activeNeedsSeg} onChange={setNeedsSeg} label={tr('Posted Help sections')} />
               )}
-              {!loading && myNeeds.length > 0 && visibleNeeds.length === 0 && (
+              {!loading && myNeeds.length > 0 && (
+                <ListSearch value={needQuery} onChange={setNeedQuery} />
+              )}
+              {!loading && myNeeds.length > 0 && visibleNeeds.length === 0 && needQuery.trim() && <SearchMiss query={needQuery} />}
+              {!loading && myNeeds.length > 0 && visibleNeeds.length === 0 && !needQuery.trim() && (
                 <SegmentEmpty icon={<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>}>
                   {needsEmptyText}
                 </SegmentEmpty>

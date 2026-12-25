@@ -100,6 +100,7 @@ class DemoDataSeederPassOnTest {
             "demo.arthur@towin.app", "demo.lakshmi@towin.app", "demo.meena@towin.app");
 
     @Mock UserRepository userRepository;
+    @Mock com.towinly.block.repository.UserBlockRepository userBlockRepository;
     @Mock ElderProfileRepository elderProfileRepository;
     @Mock HelperProfileRepository helperProfileRepository;
     @Mock ConnectionRepository connectionRepository;

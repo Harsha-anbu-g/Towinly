@@ -269,7 +269,7 @@ export function privacySections(email) {
         + 'we will say it here once we have.' },
 
     { h: 'Deleting your account',
-      p: 'If you ask us to delete your account, we remove your profile and your photo, your '
+      p: 'When you delete your account, we remove your profile and your photo, your '
         + 'messages, your reviews, your help requests, your stories, your letters, and '
         + 'everything in your Sealed box. Your Keyholders are not told, and there is nothing '
         + 'left to be passed on afterwards, so please be sure. One thing does not go with you: '
@@ -277,15 +277,10 @@ export function privacySections(email) {
         + 'words and they stay.' },
 
     { h: 'Asking for a copy of your information',
-      p: email
-        ? 'You can change or remove most things yourself from your profile page. For a copy of '
-          + 'everything we hold about you, or to have your account deleted, write to us at the '
-          + 'address at the bottom of this page. There is no button for either in the app yet.'
-        : 'You can change or remove most things yourself from your profile page. For a copy of '
-          + 'everything we hold about you, or to have your account deleted, you would write to '
-          + 'us, but there is no button for either in the app yet, and no address set to write '
-          + 'to. So today there is no way to ask us for either, and we would rather say that '
-          + 'plainly than point you at a mailbox that cannot answer.' },
+      p: 'You can change or remove most things yourself from your profile page. Under Account '
+        + 'on that page you can also download a copy of the information we hold about you, or '
+        + 'delete your account.'
+        + (email ? ' If something does not work, write to us at the address at the bottom of this page.' : '') },
 
     { h: 'Children',
       p: 'Towinly is not meant for anybody under 18. If we find out we have collected '

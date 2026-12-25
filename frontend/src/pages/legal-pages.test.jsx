@@ -100,10 +100,10 @@ describe('no address that cannot receive mail', () => {
     expect(contact.p).toBe(LEGAL_CONTACT.noAddressYet)
   })
 
-  it('tells a person there is no way to ask for a copy or a deletion either', () => {
+  it('points to the profile page for a copy or a deletion, with or without an address', () => {
     const rights = privacySections(null).find(s => /copy of your information/i.test(s.h))
 
-    expect(rights.p).toMatch(/no address set to write to/i)
+    expect(rights.p).toMatch(/download a copy.*or delete your account/i)
     expect(rights.p).not.toMatch(/at the bottom of this page/i)
   })
 

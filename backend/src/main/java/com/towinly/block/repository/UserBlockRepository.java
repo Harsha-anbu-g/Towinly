@@ -19,6 +19,10 @@ public interface UserBlockRepository extends JpaRepository<UserBlock, UUID> {
     @Modifying
     void deleteByBlockerIdAndBlockedId(UUID blockerId, UUID blockedId);
 
+    @Modifying
+    @Query("DELETE FROM UserBlock b WHERE b.blocker.id = :blockerId")
+    void deleteAllByBlockerId(@Param("blockerId") UUID blockerId);
+
     /**
      * Everyone hidden from this user, in BOTH directions: the people they blocked and the
      * people who blocked them. One query, ids only; the listings subtract the set.

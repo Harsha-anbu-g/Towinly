@@ -64,6 +64,7 @@ import static org.mockito.Mockito.verify;
 class DemoDataSeederFamilyTest {
 
     @Mock UserRepository userRepository;
+    @Mock com.towinly.block.repository.UserBlockRepository userBlockRepository;
     @Mock ElderProfileRepository elderProfileRepository;
     @Mock HelperProfileRepository helperProfileRepository;
     @Mock ConnectionRepository connectionRepository;

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Star as StarIcon } from 'lucide-react';
 import { useAuth } from '../context/useAuth';
 import NavBar from '../components/NavBar';
+import AccountData from '../components/AccountData';
 import TownSwitch from '../components/TownSwitch';
 import Avatar from '../components/ui/Avatar';
 import TrustBadge from '../components/TrustBadge';
@@ -878,6 +879,7 @@ export default function ProfileEdit() {
                     {profileData.hasPassword ? tr('Change Password') : tr('Set a Password')}
                   </button>
                 )}
+                <AccountData />
               </div>
             </BlurFade>
 

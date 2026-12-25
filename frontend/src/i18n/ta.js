@@ -3014,4 +3014,118 @@ export default {
     "உங்கள் ஊர் உங்கள் அட்டையிலும் சுயவிவரத்திலும் தெரியும்.",
   "Hidden. Others still see how far away you are.":
     "மறைக்கப்பட்டுள்ளது. நீங்கள் எவ்வளவு தூரத்தில் இருக்கிறீர்கள் என்பது மற்றவர்களுக்குத் தெரியும்.",
+  "Towinly - my information.txt":
+    "Towinly - என் தகவல்கள்.txt",
+  "Your Towinly information":
+    "உங்கள் Towinly தகவல்கள்",
+  "This is everything Towinly holds about you on the day it was made. Keep it somewhere safe. Towinly does not keep a copy of this file for you.":
+    "இது உருவாக்கப்பட்ட நாளில் Towinly உங்களைப் பற்றி வைத்திருக்கும் அனைத்தும். பாதுகாப்பான இடத்தில் வையுங்கள். இந்தக் கோப்பின் நகலை Towinly உங்களுக்காக வைத்திருப்பதில்லை.",
+  "Nothing here.":
+    "இங்கே எதுவும் இல்லை.",
+  "(nothing)":
+    "(எதுவும் இல்லை)",
+  "What is inside these is not in this file. Towinly locks your Sealed box with your password and cannot read it, so it cannot copy it out for you. To keep what is inside, open your Sealed box and save each thing yourself.":
+    "இவற்றின் உள்ளடக்கம் இந்தக் கோப்பில் இல்லை. Towinly உங்கள் முத்திரைப் பெட்டியை உங்கள் கடவுச்சொல்லால் பூட்டுகிறது, அதைப் படிக்க முடியாது, எனவே உங்களுக்காக நகலெடுக்க முடியாது. உள்ளே இருப்பதை வைத்துக்கொள்ள, உங்கள் முத்திரைப் பெட்டியைத் திறந்து ஒவ்வொன்றையும் நீங்களே சேமியுங்கள்.",
+  "Saved. Your copy of your information is in your downloads.":
+    "சேமிக்கப்பட்டது. உங்கள் தகவல்களின் நகல் உங்கள் பதிவிறக்கங்களில் உள்ளது.",
+  "We could not make your copy. Please try again.":
+    "உங்கள் நகலை உருவாக்க முடியவில்லை. மீண்டும் முயலவும்.",
+  "Made on {day}.":
+    "{day} அன்று உருவாக்கப்பட்டது.",
+  "Your helper profile":
+    "உங்கள் உதவியாளர் சுயவிவரம்",
+  "The help you asked for":
+    "நீங்கள் கேட்ட உதவி",
+  "Reviews you wrote":
+    "நீங்கள் எழுதிய மதிப்புரைகள்",
+  "Reviews people wrote about you":
+    "உங்களைப் பற்றி மற்றவர்கள் எழுதிய மதிப்புரைகள்",
+  "Your emergency contacts":
+    "உங்கள் அவசரத் தொடர்புகள்",
+  "Your connections":
+    "உங்கள் இணைப்புகள்",
+  "Your family":
+    "உங்கள் குடும்பம்",
+  "What your family was told":
+    "உங்கள் குடும்பத்திற்குச் சொல்லப்பட்டவை",
+  "What your family can do for you":
+    "உங்கள் குடும்பம் உங்களுக்காகச் செய்யக்கூடியவை",
+  "What your family asked to do":
+    "உங்கள் குடும்பம் செய்யக் கேட்டவை",
+  "Your stories and letters":
+    "உங்கள் கதைகளும் கடிதங்களும்",
+  "What is in your Sealed box":
+    "உங்கள் முத்திரைப் பெட்டியில் என்ன இருக்கிறது",
+  "Your Keyholders":
+    "உங்கள் சாவி காப்பாளர்கள்",
+  "Your Sealed box settings":
+    "உங்கள் முத்திரைப் பெட்டி அமைப்புகள்",
+  "Who opened your Sealed box":
+    "உங்கள் முத்திரைப் பெட்டியைத் திறந்தவர்கள்",
+  "Search":
+    "தேடுங்கள்",
+  "No matches for “{trim}”.":
+    "“{trim}”-க்குப் பொருத்தங்கள் இல்லை.",
+  "Blocked. You won't see this person anymore.":
+    "தடுக்கப்பட்டது. இனி இந்த நபரைப் பார்க்க மாட்டீர்கள்.",
+  "Could not block right now. Please try again.":
+    "இப்போது தடுக்க முடியவில்லை. மீண்டும் முயலவும்.",
+  "Block this person":
+    "இந்த நபரைத் தடுக்கவும்",
+  "Block {who}?":
+    "{who}-ஐத் தடுக்கவா?",
+  "Block":
+    "தடு",
+  "Your account has been deleted.":
+    "உங்கள் கணக்கு நீக்கப்பட்டது.",
+  "Could not delete the account right now. Please try again.":
+    "இப்போது கணக்கை நீக்க முடியவில்லை. மீண்டும் முயலவும்.",
+  "Blocked people":
+    "தடுக்கப்பட்டவர்கள்",
+  "Send me a copy of my data":
+    "என் தரவின் நகலை அனுப்பு",
+  "Delete my account":
+    "என் கணக்கை நீக்கு",
+  "Delete your account?":
+    "உங்கள் கணக்கை நீக்கவா?",
+  "This permanently removes your profile, friendships, messages, and requests. It cannot be undone.":
+    "இது உங்கள் சுயவிவரம், நட்புகள், செய்திகள், கோரிக்கைகளை நிரந்தரமாக நீக்கும். திரும்பப் பெற முடியாது.",
+  "Keep my account":
+    "என் கணக்கை வைத்திரு",
+  "Are you absolutely sure?":
+    "உறுதியாகவா?",
+  "There is no way back after this.":
+    "இதன் பிறகு திரும்ப வழியில்லை.",
+  "Delete forever":
+    "நிரந்தரமாக நீக்கு",
+  "{value} can appear again.":
+    "{value} மீண்டும் தோன்றலாம்.",
+  "They can appear again.":
+    "அவர்கள் மீண்டும் தோன்றலாம்.",
+  "Could not unblock right now. Please try again.":
+    "இப்போது தடையை நீக்க முடியவில்லை. மீண்டும் முயலவும்.",
+  "You haven't blocked anyone. If someone ever makes you uncomfortable, open their profile and choose \"Block this person\". Their requests and messages will disappear for you.":
+    "நீங்கள் யாரையும் தடுக்கவில்லை. யாராவது உங்களுக்குச் சங்கடம் தந்தால், அவர்களின் சுயவிவரத்தைத் திறந்து \"இந்த நபரைத் தடுக்கவும்\" என்பதைத் தேர்ந்தெடுங்கள். அவர்களின் கோரிக்கைகளும் செய்திகளும் உங்களுக்கு மறைந்துவிடும்.",
+  "Someone":
+    "ஒருவர்",
+  "Unblock":
+    "தடையை நீக்கு",
+  "Unblock {value}?":
+    "{value}-இன் தடையை நீக்கவா?",
+  "Their profile, requests, and messages can appear for you again.":
+    "அவர்களின் சுயவிவரம், கோரிக்கைகள், செய்திகள் மீண்டும் உங்களுக்குத் தோன்றலாம்.",
+  "Keep blocked":
+    "தடுத்தபடியே வை",
+  "You won't see their help requests or messages. If this was a mistake, you can undo it.":
+    "அவர்களின் உதவிக் கோரிக்கைகளையும் செய்திகளையும் பார்க்க மாட்டீர்கள். இது தவறு என்றால், செயல்தவிர்க்கலாம்.",
+  "You've blocked {name}":
+    "நீங்கள் {name}-ஐத் தடுத்துள்ளீர்கள்",
+  "Blocked. If you two had a friendship, it may come back if you unblock them.":
+    "தடுக்கப்பட்டது. உங்களுக்குள் நட்பு இருந்தால், தடையை நீக்கும்போது அது திரும்ப வரலாம்.",
+  "You won't see their help requests or messages anymore, and any friendship ends. You can change your mind later in Profile → Blocked people.":
+    "அவர்களின் உதவிக் கோரிக்கைகளையும் செய்திகளையும் இனி பார்க்க மாட்டீர்கள், எந்த நட்பும் முடியும். பின்னர் சுயவிவரம் → தடுக்கப்பட்டவர்கள் என்பதில் மனம் மாற்றிக்கொள்ளலாம்.",
+  "Your stories, letters and Sealed box go too.":
+    "உங்கள் கதைகள், கடிதங்கள், முத்திரைப் பெட்டி ஆகியவையும் நீக்கப்படும்.",
+  "Unblock {value}":
+    "{value}-இன் தடையை நீக்கு",
 };

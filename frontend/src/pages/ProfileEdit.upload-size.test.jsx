@@ -15,6 +15,8 @@ vi.mock('../context/useAuth', () => ({
   useAuth: () => ({ user: { role: 'ELDER', name: 'Margaret' }, logout: vi.fn() }),
 }))
 
+vi.mock('../context/useToast', () => ({ useToast: () => ({ toast: {} }) }))
+
 // NavBar pulls theme/toast/polling machinery — not under test here.
 vi.mock('../components/NavBar', () => ({ default: () => <nav /> }))
 

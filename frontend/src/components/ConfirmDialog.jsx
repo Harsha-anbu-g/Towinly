@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { tr } from '../i18n';
 
 const SFD = `-apple-system, 'SF Pro Display', system-ui, sans-serif`;
@@ -67,7 +68,7 @@ export default function ConfirmDialog({
 
   const accent = danger ? 'var(--red-deep)' : 'var(--blue)';
 
-  return (
+  return createPortal(
     <div
       onClick={() => { if (!loading) onCancel?.(); }}
       role="presentation"
@@ -107,7 +108,7 @@ export default function ConfirmDialog({
           )}
         </div>
         <div style={{
-          display: 'flex', gap: '10px',
+          display: 'flex', flexWrap: 'wrap', gap: '10px',
           padding: '0 26px 24px',
         }}>
           <button
@@ -115,7 +116,7 @@ export default function ConfirmDialog({
             onClick={() => { if (!loading) onCancel?.(); }}
             disabled={loading}
             style={{
-              flex: 1, height: '44px',
+              flex: '1 1 auto', minHeight: '44px', padding: '8px 16px',
               background: 'var(--canvas)', color: 'var(--ink-slate)',
               border: '1.5px solid var(--hairline-2)', borderRadius: '9999px',
               fontSize: '16px', fontWeight: 600, fontFamily: SFT,
@@ -129,7 +130,7 @@ export default function ConfirmDialog({
             onClick={() => { if (!loading) onConfirm?.(); }}
             disabled={loading}
             style={{
-              flex: 1, height: '44px',
+              flex: '1 1 auto', minHeight: '44px', padding: '8px 16px',
               background: accent, color: '#ffffff',
               border: 'none', borderRadius: '9999px',
               fontSize: '16px', fontWeight: 600, fontFamily: SFT,
@@ -145,6 +146,7 @@ export default function ConfirmDialog({
         @keyframes confirmFade { from { opacity: 0 } to { opacity: 1 } }
         @keyframes confirmPop  { from { opacity: 0; transform: scale(0.96) translateY(8px) } to { opacity: 1; transform: none } }
       `}</style>
-    </div>
+    </div>,
+    document.body,
   );
 }

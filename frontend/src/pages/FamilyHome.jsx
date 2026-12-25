@@ -11,6 +11,8 @@ import {
   removeFamilyLink,
 } from '../api/family';
 import { useToast } from '../context/useToast';
+import ListSearch, { SearchMiss } from '../components/ListSearch';
+import { filterByQuery } from '../lib/searchFilter';
 import LoadFailed from '../components/LoadFailed';
 import { pollVisible } from '../lib/pollVisible';
 import SmoothInput from '../components/SmoothInput';
@@ -145,6 +147,7 @@ export default function FamilyHome() {
   const [sending, setSending] = useState(false);
   const [formMsg, setFormMsg] = useState('');
   const [busyId, setBusyId] = useState(null);
+  const [query, setQuery] = useState('');
 
   // Guardian powers and trust standings are only ever acted on from a parent's
   // own page, so this list no longer fetches them.
@@ -171,9 +174,13 @@ export default function FamilyHome() {
 
   // This screen is the FAMILY seat: only show links where I'm the family side.
   const familySide = (list) => (list || []).filter(l => !l.iAmElder);
-  const elders = familySide(family.activeLinks);
-  const incoming = familySide(family.incomingRequests);
-  const outgoing = familySide(family.outgoingRequests);
+  const linked = familySide(family.activeLinks);
+  const everyone = [...linked, ...familySide(family.incomingRequests), ...familySide(family.outgoingRequests)];
+  const matching = (list) => filterByQuery(familySide(list), query, l => [l.otherUserName]);
+  const elders = matching(family.activeLinks);
+  const incoming = matching(family.incomingRequests);
+  const outgoing = matching(family.outgoingRequests);
+  const nothingFound = everyone.length > 0 && elders.length + incoming.length + outgoing.length === 0;
 
   async function sendRequest(e) {
     e.preventDefault();
@@ -260,6 +267,13 @@ export default function FamilyHome() {
             nothing at all when nobody has asked. */}
         <KeyholderAsk />
 
+        {everyone.length > 0 && (
+          <div style={{ marginBottom: '16px' }}>
+            <ListSearch value={query} onChange={setQuery} />
+            {nothingFound && <SearchMiss query={query} />}
+          </div>
+        )}
+
         {/* Incoming requests — an elder invited me */}
         {incoming.length > 0 && (
           <BlurFade delay={3}>
@@ -326,8 +340,8 @@ export default function FamilyHome() {
         {/* Linked elder cards */}
         <BlurFade delay={4}>
           <div>
-            {loaded && failed.links && elders.length === 0 && <LoadFailed onRetry={() => load()} />}
-            {loaded && !failed.links && elders.length === 0 && (
+            {loaded && failed.links && linked.length === 0 && <LoadFailed onRetry={() => load()} />}
+            {loaded && !failed.links && linked.length === 0 && (
               <div style={{ ...cardStyle, padding: '40px 24px', textAlign: 'center' }}>
                 <p style={{ fontSize: '16px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px', fontFamily: SF }}>
                   {tr('No parent linked yet')}

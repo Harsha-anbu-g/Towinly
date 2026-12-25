@@ -205,6 +205,17 @@ class AccountServiceTest {
         verify(userRepository).delete(user);
     }
 
+    @Test
+    void deleteOwnAccount_isRefusedForTheSharedDemoAccounts() {
+        user.setEmail(com.towinly.common.seed.DemoDataSeeder.DEMO_EMAILS.get(0));
+
+        assertThatThrownBy(() -> accountService.deleteOwnAccount(userId))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("The demo accounts can't be deleted.");
+
+        verify(userRepository, never()).delete(any());
+    }
+
     // ── once a person has been released, the account is not theirs to delete ──
 
     @Test

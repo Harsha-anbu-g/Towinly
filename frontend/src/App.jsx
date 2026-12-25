@@ -31,6 +31,7 @@ const FamilyParent = lazy(() => import('./pages/FamilyParent'));
 const Messages = lazy(() => import('./pages/Messages'));
 const MessagesInbox = lazy(() => import('./pages/MessagesInbox'));
 const Notifications = lazy(() => import('./pages/Notifications'));
+const BlockedPeople = lazy(() => import('./pages/BlockedPeople'));
 const Admin = lazy(() => import('./pages/Admin'));
 const Trust = lazy(() => import('./pages/Trust'));
 const Streaks = lazy(() => import('./pages/Streaks'));
@@ -171,6 +172,7 @@ function App() {
             <Route path="/auth/setup" element={<FinishSetup />} />
             <Route path="/dashboard" element={<PrivateRoute><DashboardRouter /></PrivateRoute>} />
             <Route path="/profile" element={<PrivateRoute><ProfileEdit /></PrivateRoute>} />
+            <Route path="/blocked" element={<PrivateRoute><BlockedPeople /></PrivateRoute>} />
             <Route path="/profile/change-password" element={<PrivateRoute><ChangePassword /></PrivateRoute>} />
             <Route path="/emergency-contacts" element={<ElderOnly><EmergencyContacts /></ElderOnly>} />
             <Route path="/family" element={<ElderOnly><MyFamily /></ElderOnly>} />

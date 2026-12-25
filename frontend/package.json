@@ -10,6 +10,7 @@
     "check:tokens": "node scripts/check-tokens.mjs",
     "test": "vitest",
     "test:run": "vitest run",
+    "test:journeys": "playwright test",
     "preview": "vite preview",
     "graph": "depcruise src --config .dependency-cruiser.cjs --output-type mermaid --output-to ../docs/architecture/frontend-deps.mmd",
     "graph:report": "depcruise src --config .dependency-cruiser.cjs --output-type html --output-to ../docs/architecture/frontend-deps.html"
@@ -31,6 +32,7 @@
   "devDependencies": {
     "@babel/parser": "^7.29.9",
     "@eslint/js": "^9.39.4",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.2.2",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",

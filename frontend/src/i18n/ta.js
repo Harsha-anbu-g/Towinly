@@ -2980,4 +2980,32 @@ export default {
     "{mins} நிமி",
   "Friendships, how they are today, and what you can do":
     "நட்புகள், இன்று அவர்கள் எப்படி இருக்கிறார்கள், நீங்கள் என்ன செய்யலாம்",
+  "{otherUserName} wants to be your friend":
+    "{otherUserName} உங்கள் நண்பராக விரும்புகிறார்",
+  "You and {otherUserName} are now friends":
+    "நீங்களும் {otherUserName}-உம் இப்போது நண்பர்கள்",
+  "New message from {otherUserName}":
+    "{otherUserName}-இடமிருந்து புதிய செய்தி",
+  "{unreadCount} new messages from {otherUserName}":
+    "{otherUserName}-இடமிருந்து {unreadCount} புதிய செய்திகள்",
+  "{helperName} offered to help with \"{title}\"":
+    "\"{title}\"-இல் உதவ {helperName} முன்வந்தார்",
+  "{elderName} said yes to your offer on \"{title}\"":
+    "\"{title}\"-க்கான உங்கள் உதவியை {elderName} ஏற்றார்",
+  "\"{title}\" went to someone else this time":
+    "\"{title}\" இந்த முறை வேறொருவருக்குச் சென்றது",
+  "{elderName} needs your attention":
+    "{elderName}-க்கு உங்கள் கவனம் தேவை",
+  "{name}: {body}":
+    "{name}: {body}",
+  "{ownerName} asked you to hold a key":
+    "{ownerName} உங்களைச் சாவியை வைத்திருக்கக் கேட்டார்",
+  "{reviewerName} wrote you a review":
+    "{reviewerName} உங்களுக்கு மதிப்புரை எழுதினார்",
+  "Notifications":
+    "அறிவிப்புகள்",
+  "Notifications, {newCount} new":
+    "அறிவிப்புகள், {newCount} புதியவை",
+  "Nothing new right now. Friend requests, offers and messages will show up here.":
+    "இப்போது புதிதாக எதுவும் இல்லை. நட்புக் கோரிக்கைகள், உதவிகள், செய்திகள் இங்கே தோன்றும்.",
 };

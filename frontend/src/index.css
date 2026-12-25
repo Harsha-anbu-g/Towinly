@@ -1416,3 +1416,17 @@ body:has(.sos-btn) .sos-float { display: none; }
 .landing-hero-title--wrap { white-space: normal; width: auto; text-wrap: balance; }
 /* Headline row sits close to the text under it; the columns keep their 56px. */
 .landing-hero { row-gap: 28px; }
+
+/* Notifications page, and the room its bell takes in a narrow top bar. */
+.notice-list { list-style: none; margin: 0; padding: 0; background: var(--canvas); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; }
+.notice-list li + li { border-top: 1px solid var(--border); }
+.notice-row { display: flex; align-items: center; gap: 14px; padding: 14px 18px; min-height: 44px; color: var(--ink); text-decoration: none; transition: background 150ms ease-out; }
+.notice-row.is-new { background: var(--blue-wash); }
+.notice-row:focus-visible { outline-offset: -3px; }
+@media (hover: hover) and (pointer: fine) { .notice-row:hover { background: var(--hover-wash); } }
+.notice-icon { width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.notice-title { display: block; font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; }
+.notice-row.is-new .notice-title { font-weight: 600; }
+.notice-body { display: block; font-size: var(--text-sm); color: var(--ink-slate); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.notice-time { font-size: var(--text-sm); color: var(--ink-slate); flex-shrink: 0; font-variant-numeric: tabular-nums; }
+@media (max-width: 480px) { a.nav-trust { display: none !important; } }

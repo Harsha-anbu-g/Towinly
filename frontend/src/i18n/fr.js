@@ -2980,4 +2980,32 @@ export default {
     "{mins} min",
   "Friendships, how they are today, and what you can do":
     "Amitiés, comment ça va aujourd'hui et ce que vous pouvez faire",
+  "{otherUserName} wants to be your friend":
+    "{otherUserName} veut être votre ami",
+  "You and {otherUserName} are now friends":
+    "Vous et {otherUserName} êtes maintenant amis",
+  "New message from {otherUserName}":
+    "Nouveau message de {otherUserName}",
+  "{unreadCount} new messages from {otherUserName}":
+    "{unreadCount} nouveaux messages de {otherUserName}",
+  "{helperName} offered to help with \"{title}\"":
+    "{helperName} a offert son aide pour « {title} »",
+  "{elderName} said yes to your offer on \"{title}\"":
+    "{elderName} a accepté votre offre pour « {title} »",
+  "\"{title}\" went to someone else this time":
+    "« {title} » est allé à quelqu'un d'autre cette fois",
+  "{elderName} needs your attention":
+    "{elderName} a besoin de votre attention",
+  "{name}: {body}":
+    "{name} : {body}",
+  "{ownerName} asked you to hold a key":
+    "{ownerName} vous a demandé de garder une clé",
+  "{reviewerName} wrote you a review":
+    "{reviewerName} vous a écrit un avis",
+  "Notifications":
+    "Notifications",
+  "Notifications, {newCount} new":
+    "Notifications, {newCount} nouvelles",
+  "Nothing new right now. Friend requests, offers and messages will show up here.":
+    "Rien de nouveau pour l'instant. Les demandes d'ami, les offres et les messages s'afficheront ici.",
 };

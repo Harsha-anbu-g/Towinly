@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Home, MessageCircle, User, Users, CalendarHeart, HelpCircle, Gamepad2, LogOut, Siren, Plus, Moon, HeartHandshake, ScrollText, Pencil } from 'lucide-react';
+import { Home, Bell, MessageCircle, User, Users, CalendarHeart, HelpCircle, Gamepad2, LogOut, Siren, Plus, Moon, HeartHandshake, ScrollText, Pencil } from 'lucide-react';
 import TrustShell from './TrustShell';
 import { useAuth } from '../context/useAuth';
 import { useTheme } from '../context/useTheme';
@@ -8,6 +8,7 @@ import ConfirmDialog from './ConfirmDialog';
 import { listFamilyLinks } from '../api/family';
 import { getUnreadMessageCount } from '../api/messages';
 import { pollVisible } from '../lib/pollVisible';
+import { loadNotifications, useNotifications } from '../lib/useNotifications';
 import { useSos } from '../context/useSos';
 import { askBeforeLeaving } from '../lib/leaveQuestion';
 import { tr } from '../i18n';
@@ -56,6 +57,19 @@ function MenuLink({ to, label, icon: Icon, pathname, onNavigate }) {
   );
 }
 
+function CountBadge({ count }) {
+  if (!(count > 0)) return null;
+  return (
+    <span aria-hidden="true" style={{
+      position: 'absolute', top: '2px', right: '0px',
+      background: 'var(--red)', color: 'var(--canvas)', fontSize: '13px',
+      fontWeight: 600, fontFamily: SF, borderRadius: '9999px',
+      padding: '1px 5px', minWidth: '16px', textAlign: 'center',
+      lineHeight: 1.5, pointerEvents: 'none',
+    }}>{count > 99 ? '99+' : count}</span>
+  );
+}
+
 const DrawerGap = () => <div aria-hidden="true" style={{ height: '16px' }} />;
 
 function AccountLink({ to, label, icon: Icon, onNavigate }) {
@@ -101,6 +115,7 @@ export default function NavBar({ tabs = null }) {
   const isElder = user?.role === 'ELDER' || user?.role === 'BOTH';
   const isFamilyRole = user?.role === 'FAMILY';
   const [unread, setUnread] = useState(0);
+  const { newCount } = useNotifications(user);
   // Non-FAMILY users who are someone's linked family also get the Family
   // Home entry (US-012) — checked once per mount.
   const [hasFamilySideLink, setHasFamilySideLink] = useState(false);
@@ -173,6 +188,11 @@ export default function NavBar({ tabs = null }) {
     }, 30000);
   }, [user]);
 
+  useEffect(() => {
+    if (!user) return;
+    return pollVisible(() => loadNotifications(user), 60000);
+  }, [user]);
+
   const drawerRow = { pathname, onNavigate: () => setMenuOpen(false) };
   const closeAccount = () => setAccountOpen(false);
 
@@ -193,21 +213,26 @@ export default function NavBar({ tabs = null }) {
       style={iconLinkStyle(pathname.startsWith('/messages'), 'var(--ink)')}
     >
       <MessageCircle size={24} strokeWidth={2} aria-hidden="true" />
-      {unread > 0 && (
-        <span style={{
-          position: 'absolute', top: '2px', right: '0px',
-          background: 'var(--red)', color: 'var(--canvas)', fontSize: '13px',
-          fontWeight: 600, fontFamily: SF, borderRadius: '9999px',
-          padding: '1px 5px', minWidth: '16px', textAlign: 'center',
-          lineHeight: 1.5, pointerEvents: 'none',
-        }}>{unread > 99 ? '99+' : unread}</span>
-      )}
+      <CountBadge count={unread} />
+    </Link>
+  );
+
+  const bellIcon = (
+    <Link
+      to="/notifications"
+      aria-label={newCount > 0 ? tr('Notifications, {newCount} new', { newCount }) : tr('Notifications')}
+      title={tr('Notifications')}
+      style={iconLinkStyle(pathname === '/notifications', 'var(--ink)')}
+    >
+      <Bell size={24} strokeWidth={2} aria-hidden="true" />
+      <CountBadge count={newCount} />
     </Link>
   );
 
   const trustIcon = !isFamilyRole && (
     <Link
       to="/trust"
+      className="nav-trust"
       aria-label={tr('Trust Score')}
       title={tr('Trust Score')}
       style={iconLinkStyle(trustActive, 'var(--trust-gold)')}
@@ -251,6 +276,7 @@ export default function NavBar({ tabs = null }) {
         {!isMobile && (
           <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
             {messagesIcon}
+            {bellIcon}
             {trustIcon}
             {isElder && (
               <button className="sos-btn" onClick={pressSos} disabled={sending}
@@ -351,6 +377,7 @@ export default function NavBar({ tabs = null }) {
         {isMobile && (
           <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '8px' }}>
             {messagesIcon}
+            {bellIcon}
             {trustIcon}
             {isElder && (
               <button className="sos-btn" onClick={pressSos} disabled={sending}
@@ -418,6 +445,7 @@ export default function NavBar({ tabs = null }) {
             {/* Three groups with space between them, so ten rows read as three
                 short lists: everyday, your people and safety, then extras. */}
             <MenuLink {...drawerRow} to="/dashboard" label={tr('Dashboard')} icon={Home} />
+            <MenuLink {...drawerRow} to="/notifications" label={tr('Notifications') + (newCount > 0 ? ` (${newCount})` : '')} icon={Bell} />
             <MenuLink {...drawerRow} to="/messages" label={tr('Messages') + (unread > 0 ? ` (${unread})` : '')} icon={MessageCircle} />
             {!isFamilyRole && <MenuLink {...drawerRow} to="/trust" label={tr('Trust Score')} icon={TrustShell} />}
             <MenuLink {...drawerRow} to="/profile" label={tr('Profile')} icon={User} />

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import NavBar from '../components/NavBar';
 import BlurFade from '../components/magic/BlurFade';
 import {
@@ -138,7 +138,8 @@ export default function FamilyHome() {
   const [alerts, setAlerts] = useState([]);
   const [journey, setJourney] = useState([]);
   // Same section-tab pattern as the elder/helper dashboards (user call 2026-07-19).
-  const [tab, setTab] = useState('parents');
+  const [searchParams] = useSearchParams();
+  const [tab, setTab] = useState(searchParams.get('tab') === 'news' ? 'news' : 'parents');
   const [loaded, setLoaded] = useState(false);
   const [form, setForm] = useState({ identifier: '', relationship: '' });
   const [sending, setSending] = useState(false);

@@ -30,6 +30,7 @@ const FamilyHome = lazy(() => import('./pages/FamilyHome'));
 const FamilyParent = lazy(() => import('./pages/FamilyParent'));
 const Messages = lazy(() => import('./pages/Messages'));
 const MessagesInbox = lazy(() => import('./pages/MessagesInbox'));
+const Notifications = lazy(() => import('./pages/Notifications'));
 const Admin = lazy(() => import('./pages/Admin'));
 const Trust = lazy(() => import('./pages/Trust'));
 const Streaks = lazy(() => import('./pages/Streaks'));
@@ -183,6 +184,7 @@ function App() {
             <Route path="/passed-on/:ownerId" element={<PrivateRoute><PassOnFrom /></PrivateRoute>} />
             <Route path="/family-home" element={<PrivateRoute><FamilyHome /></PrivateRoute>} />
             <Route path="/family-home/parent/:elderId" element={<PrivateRoute><FamilyParent /></PrivateRoute>} />
+            <Route path="/notifications" element={<PrivateRoute><Notifications /></PrivateRoute>} />
             <Route path="/messages" element={<PrivateRoute><MessagesInbox /></PrivateRoute>} />
             <Route path="/messages/:connectionId" element={<PrivateRoute><Messages /></PrivateRoute>} />
             {/* The daily check-in is an elder's signal to their family that they

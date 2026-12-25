@@ -108,7 +108,7 @@ app, the answer is Harsha.
 - Messages, names and anything people write stay in the words they were written in.
 
 ## Peekaboo game
-- **Peekaboo** is a one-minute memory game in the account menu. Winning or losing
+- **Peekaboo** is a one-minute memory game in the menu. Winning or losing
   does not matter; playing a little each day is the good part.
 
 ## The Trust Journey (7 stages)

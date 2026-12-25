@@ -71,6 +71,18 @@ describe('FamilyHome', () => {
     api.delete.mockResolvedValue({ data: {} })
   })
 
+  it('moves between the section tabs with the arrow, Home and End keys', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    const tab = (name) => screen.getByRole('tab', { name })
+    tab(/My Parents/).focus()
+    for (const [key, name] of [['{ArrowDown}', /Add Parent/], ['{ArrowRight}', /News/], ['{ArrowDown}', /My Parents/], ['{ArrowUp}', /News/], ['{Home}', /My Parents/], ['{End}', /News/]]) {
+      await user.keyboard(key)
+      expect(tab(name)).toHaveFocus()
+      expect(tab(name)).toHaveAttribute('aria-selected', 'true')
+    }
+  })
+
   it('loads links and alerts, shows the linked elder and both request lists', async () => {
     renderPage()
     expect(api.get).toHaveBeenCalledWith('/family/links')

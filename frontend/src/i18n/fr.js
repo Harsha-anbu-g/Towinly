@@ -583,6 +583,8 @@ export default {
     "Moyen",
   "Family":
     "Famille",
+  "More":
+    "Plus",
   "Family Home":
     "Accueil famille",
   "Family can watch over":
@@ -2003,8 +2005,8 @@ export default {
     "Utiliser ce que vous permettez dans l'onglet Agir pour moi. Ces pouvoirs ne fonctionnent que sur les amitiés que vous partagez.",
   "Use anything {name} lets you do for them. Those powers only work on shared friendships.":
     "Utiliser tout ce que {name} vous permet de faire pour lui. Ces pouvoirs ne fonctionnent que sur les amitiés partagées.",
-  "Use the *Add Parent* tab up top. They must accept before you're linked.":
-    "Utilisez l'onglet *Ajouter un parent* en haut. Votre parent doit accepter avant que vous soyez liés.",
+  "Use the *Add Parent* tab. They must accept before you're linked.":
+    "Utilisez l'onglet *Ajouter un parent*. Votre parent doit accepter avant que vous soyez liés.",
   "User":
     "Utilisateur",
   "Username":

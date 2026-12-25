@@ -103,11 +103,14 @@ export default function Feedback() {
         .fb-portfolio:hover { border-color: var(--trust-gold); }
         .fb-3col { display: grid; gap: 14px; }
         .fb-ratings { display: grid; gap: 10px; }
-        @media (min-width: 1025px) {
-          .fb-shell { grid-template-columns: minmax(0, 1fr) 400px; gap: 24px; }
-          .fb-ratings { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 40px; }
+        @media (min-width: 1025px) and (max-width: 1199px) {
+          .fb-shell { grid-template-columns: minmax(0, 1fr); }
+          .fb-left { position: static; }
         }
-        @media (min-width: 1200px) { .fb-3col { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+        @media (min-width: 1200px) {
+          .fb-shell { grid-template-columns: minmax(0, 1fr) 320px; }
+          .fb-3col { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
         @media (max-width: 860px) {
           .fb-shell { grid-template-columns: minmax(0, 1fr); }
           .fb-left { position: static; }

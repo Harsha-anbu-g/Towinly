@@ -29,6 +29,7 @@ import MyFamily from './MyFamily';
 import { toInitials } from '../lib/initials';
 import { tr } from '../i18n';
 import Spoken from '../components/Spoken';
+import { useWide } from '../lib/useWide';
 
 function TabBadge({ count }) {
   if (!count) return null;
@@ -185,6 +186,7 @@ export default function ElderDashboard() {
     return next;
   }, { replace: true });
   const tab = searchParams.get('tab') || 'connections';
+  const wide = useWide();
   // Switching tabs resets the sub-section, so each tab opens on its own default
   // (My Helpers → Active) instead of carrying over a segment picked in another
   // tab. A refresh keeps the current section because it reloads the URL as-is
@@ -720,7 +722,7 @@ export default function ElderDashboard() {
 
   const tabBar = (
     <div className="dash-tab-wrap">
-      <div className="dash-tab-scroll" role="tablist" aria-label={tr('Dashboard sections')}>
+      <div className="dash-tab-scroll" role="tablist" aria-orientation={wide ? 'vertical' : undefined} aria-label={tr('Dashboard sections')}>
         {tabs.map(([id, label, badge], index) => {
           const active = tab === id;
           const focusable = active || (index === 0 && !tabs.some(([tid]) => tid === tab));
@@ -735,8 +737,8 @@ export default function ElderDashboard() {
                 const ids = tabs.map(([tid]) => tid);
                 const i = ids.indexOf(tab);
                 let next = null;
-                if (e.key === 'ArrowRight') next = ids[(i + 1) % ids.length];
-                else if (e.key === 'ArrowLeft') next = ids[(i - 1 + ids.length) % ids.length];
+                if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = ids[(i + 1) % ids.length];
+                else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = ids[(i - 1 + ids.length) % ids.length];
                 else if (e.key === 'Home') next = ids[0];
                 else if (e.key === 'End') next = ids[ids.length - 1];
                 if (next) { e.preventDefault(); setTab(next); document.getElementById(`dash-tab-${next}`)?.focus(); }
@@ -750,8 +752,9 @@ export default function ElderDashboard() {
         })}
 
       </div>
-      {tab !== 'post' && (
-        <button type="button" className="btn-primary dash-ask" onClick={() => setTab('post')}>
+      {(wide || tab !== 'post') && (
+        <button type="button" className={tab === 'post' ? 'side-link dash-ask' : 'btn-primary dash-ask'}
+          aria-current={tab === 'post' ? 'page' : undefined} onClick={() => setTab('post')}>
           <TabIcon id="post" />
           {tr('Ask Help')}
         </button>
@@ -768,7 +771,7 @@ export default function ElderDashboard() {
           {/* My Helpers tab (landing) */}
           {tab === 'connections' && (
             <div role="tabpanel" aria-labelledby="dash-tab-connections" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <h1 className="sr-only">
+              <h1 className="sr-only dash-title">
                 {tr('My Helpers')}
               </h1>
               {loading && (
@@ -807,7 +810,7 @@ export default function ElderDashboard() {
               {!loading && visibleConnections.map((conn, i) => {
                 const avatar = <Avatar name={conn.otherUserName} photoUrl={conn.otherUserPhotoUrl} size={48} />;
                 return (
-                <div key={conn.id} className="wide-card" style={{
+                <div key={conn.id} className="wide-card tie" style={{
                   background: 'var(--canvas)', borderRadius: '18px', padding: '22px',
                   border: '1px solid var(--border)',
                   animation: `fadeSlideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) ${i * 0.05}s both`,
@@ -994,7 +997,7 @@ export default function ElderDashboard() {
           {/* Add Friends tab */}
           {tab === 'friends' && (
             <div role="tabpanel" aria-labelledby="dash-tab-friends" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <h1 className="sr-only">
+              <h1 className="sr-only dash-title">
                 {tr('Add Friends')}
               </h1>
               <SegmentedTabs segments={friendsSegments} value={activeFriendsSeg} onChange={setFriendsSeg} label={tr('Add Friends sections')} />
@@ -1153,7 +1156,7 @@ export default function ElderDashboard() {
           {/* My Help tab */}
           {tab === 'needs' && (
             <div role="tabpanel" aria-labelledby="dash-tab-needs" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <h1 className="sr-only">{tr('Posted Help')}</h1>
+              <h1 className="sr-only dash-title">{tr('Posted Help')}</h1>
               {loading && (
                 <div className="cards" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                   {[1,2].map(i => (

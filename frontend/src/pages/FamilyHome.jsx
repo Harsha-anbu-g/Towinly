@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Users, UserPlus, Newspaper } from 'lucide-react';
+import { useAuth } from '../context/useAuth';
+import { useWide } from '../lib/useWide';
 import NavBar from '../components/NavBar';
 import BlurFade from '../components/magic/BlurFade';
 import {
@@ -140,8 +143,10 @@ export default function FamilyHome() {
   const [alerts, setAlerts] = useState([]);
   const [journey, setJourney] = useState([]);
   // Same section-tab pattern as the elder/helper dashboards (user call 2026-07-19).
+  const { user } = useAuth();
+  const wide = useWide();
   const [searchParams] = useSearchParams();
-  const [tab, setTab] = useState(searchParams.get('tab') === 'news' ? 'news' : 'parents');
+  const [tab, setTab] = useState(['add', 'news'].includes(searchParams.get('tab')) ? searchParams.get('tab') : 'parents');
   const [loaded, setLoaded] = useState(false);
   const [form, setForm] = useState({ identifier: '', relationship: '' });
   const [sending, setSending] = useState(false);
@@ -224,18 +229,35 @@ export default function FamilyHome() {
 
   const f = (key) => ({ value: form[key], onChange: e => setForm(p => ({ ...p, [key]: e.target.value })) });
 
+  const moveTab = (e) => {
+    const all = [...e.currentTarget.parentElement.children];
+    const i = all.indexOf(e.currentTarget);
+    const next = {
+      ArrowRight: all[i + 1] ?? all[0], ArrowDown: all[i + 1] ?? all[0],
+      ArrowLeft: all.at(i - 1), ArrowUp: all.at(i - 1),
+      Home: all[0], End: all.at(-1),
+    }[e.key];
+    if (!next) return;
+    e.preventDefault();
+    next.click();
+    next.focus();
+  };
+
   const tabBar = (
     <div className="dash-tab-wrap">
-      <div className="dash-tab-scroll" role="tablist" aria-label={tr('Family sections')}>
-        {[['parents', tr('My Parents'), 0], ['add', tr('Add Parent'), 0], ['news', tr('News'), alerts.length]].map(([id, label, badge]) => {
+      <div className="dash-tab-scroll" role="tablist" aria-orientation={wide && user?.role === 'FAMILY' ? 'vertical' : undefined} aria-label={tr('Family sections')}>
+        {[['parents', tr('My Parents'), 0, Users], ['add', tr('Add Parent'), 0, UserPlus], ['news', tr('News'), alerts.length, Newspaper]].map(([id, label, badge, Icon]) => {
           const active = tab === id;
           return (
             <button
               key={id}
               role="tab"
               aria-selected={active}
+              tabIndex={active ? 0 : -1}
               onClick={() => setTab(id)}
+              onKeyDown={moveTab}
             >
+              {wide && user?.role === 'FAMILY' && <Icon size={20} strokeWidth={2} aria-hidden="true" />}
               {label}
               {badge > 0 && (
                 <span className="dash-tab-badge" style={{
@@ -257,7 +279,7 @@ export default function FamilyHome() {
 
         {tab === 'parents' && (<>
         <BlurFade delay={2}>
-          <h1 className="sr-only">{tr('My Parents')}</h1>
+          <h1 className="sr-only dash-title">{tr('My Parents')}</h1>
         </BlurFade>
 
         {/* Someone has asked me to hold a key to their Sealed box. Sits with the other
@@ -349,7 +371,7 @@ export default function FamilyHome() {
                   {tr('No parent linked yet')}
                 </p>
                 <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-3)', margin: 0 }}>
-                  {emphasize(tr("Use the *Add Parent* tab up top. They must accept before you're linked."), (part) => <strong>{part}</strong>)}
+                  {emphasize(tr("Use the *Add Parent* tab. They must accept before you're linked."), (part) => <strong>{part}</strong>)}
                 </p>
               </div>
             )}
@@ -475,7 +497,7 @@ export default function FamilyHome() {
 
         {tab === 'add' && (
         <BlurFade delay={2}>
-          <h1 className="sr-only">{tr('Add your parent')}</h1>
+          <h1 className="sr-only dash-title">{tr('Add your parent')}</h1>
           <div style={cardStyle}>
             <p style={{ fontSize: '16px', color: 'var(--ink-3)', marginBottom: '18px', lineHeight: 1.5 }}>
               {tr('Type their exact Towinly username, email or phone. They must say yes before you see anything.')}
@@ -514,7 +536,7 @@ export default function FamilyHome() {
         {tab === 'news' && (
         <BlurFade delay={5}>
           <div>
-            <h1 className="sr-only">{tr('News about your family')}</h1>
+            <h1 className="sr-only dash-title">{tr('News about your family')}</h1>
             <p className="page-lead">
               {tr('Alerts appear here when something needs your attention. Nothing is sent by text or email.')}
             </p>

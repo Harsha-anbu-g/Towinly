@@ -24,6 +24,7 @@ import DiscoverCard from '../components/DiscoverCard';
 import { parseServerDate } from '../lib/utils';
 import { toInitials } from '../lib/initials';
 import { tr } from '../i18n';
+import { useWide } from '../lib/useWide';
 
 function TabBadge({ count }) {
   if (!count) return null;
@@ -260,6 +261,7 @@ export default function HelperDashboard() {
     return next;
   }, { replace: true });
   const tab = searchParams.get('tab') || 'connections';
+  const wide = useWide();
   const setTab = (next) => setSearchParams(prev => {
     const p = new URLSearchParams(prev);
     p.set('tab', next);
@@ -708,7 +710,7 @@ export default function HelperDashboard() {
 
   const tabBar = (
     <div className="dash-tab-wrap">
-      <div className="dash-tab-scroll" role="tablist" aria-label={tr('Dashboard sections')}>
+      <div className="dash-tab-scroll" role="tablist" aria-orientation={wide ? 'vertical' : undefined} aria-label={tr('Dashboard sections')}>
         {tabs.map(([id, label, badge]) => {
           const active = tab === id;
           return (
@@ -722,8 +724,8 @@ export default function HelperDashboard() {
                 const ids = tabs.map(([tid]) => tid);
                 const i = ids.indexOf(tab);
                 let next = null;
-                if (e.key === 'ArrowRight') next = ids[(i + 1) % ids.length];
-                else if (e.key === 'ArrowLeft') next = ids[(i - 1 + ids.length) % ids.length];
+                if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = ids[(i + 1) % ids.length];
+                else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = ids[(i - 1 + ids.length) % ids.length];
                 else if (e.key === 'Home') next = ids[0];
                 else if (e.key === 'End') next = ids[ids.length - 1];
                 if (next) { e.preventDefault(); setTab(next); document.getElementById(`dash-tab-${next}`)?.focus(); }
@@ -748,7 +750,7 @@ export default function HelperDashboard() {
           {/* My Elders tab (landing) */}
           {tab === 'connections' && (
             <div role="tabpanel" aria-labelledby="dash-tab-connections" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <h1 className="sr-only">
+              <h1 className="sr-only dash-title">
                 {tr('My Elders')}
               </h1>
               {loading && (
@@ -787,7 +789,7 @@ export default function HelperDashboard() {
               {visibleConnections.map((conn, i) => {
                 const avatar = <Avatar name={conn.otherUserName} photoUrl={conn.otherUserPhotoUrl} size={48} />;
                 return (
-                <div key={conn.id} className="wide-card" style={{
+                <div key={conn.id} className="wide-card tie" style={{
                   background: 'var(--canvas)', borderRadius: '18px', padding: '22px',
                   border: '1px solid var(--border)',
                   animation: `fadeSlideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) ${i * 0.05}s both`,
@@ -962,7 +964,7 @@ export default function HelperDashboard() {
           {/* Add Friends tab — invites you got, requests you sent, and finding new elders */}
           {tab === 'requests' && (
             <div role="tabpanel" aria-labelledby="dash-tab-requests" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <h1 className="sr-only">
+              <h1 className="sr-only dash-title">
                 {tr('Add Friends')}
               </h1>
               <SegmentedTabs segments={friendsSegments} value={friendsSeg} onChange={setFriendsSeg} label={tr('Add Friends sections')} />
@@ -1007,7 +1009,7 @@ export default function HelperDashboard() {
           {tab === 'browse' && (
             <div role="tabpanel" aria-labelledby="dash-tab-browse" style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
               <div>
-                <h1 className="sr-only">{tr('Offer Help')}</h1>
+                <h1 className="sr-only dash-title">{tr('Offer Help')}</h1>
                 <p className="page-lead" style={{ marginBottom: 0 }}>
                   {tr('Elders nearby who could use a hand. Offer to help with one tap.')}
                 </p>

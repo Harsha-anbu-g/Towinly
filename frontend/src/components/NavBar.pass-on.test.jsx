@@ -9,7 +9,7 @@
 // the page itself keeps its title. These tests assert the nav label, not the page
 // heading, so the two can be worded for their own places.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 
@@ -46,13 +46,17 @@ describe('NavBar — the way in to What I pass on', () => {
 
   afterEach(() => setWidth(1024))
 
-  it('offers it in the desktop account menu, not the top bar', async () => {
+  it('offers it in the laptop side menu, not in the account menu', async () => {
     const user = userEvent.setup()
     setWidth(1280)
     renderNav()
-    expect(screen.queryByRole('link', { name: /my boxes/i })).not.toBeInTheDocument()
+    const side = within(screen.getByRole('navigation', { name: 'Menu' }))
+    expect(side.queryByRole('link', { name: /my boxes/i })).not.toBeInTheDocument()
+    await user.click(side.getByRole('button', { name: 'Family' }))
+    expect(side.getByRole('link', { name: /my boxes/i })).toHaveAttribute('href', '/what-i-pass-on')
     await user.click(screen.getByRole('button', { name: /account/i }))
-    expect(await screen.findByRole('menuitem', { name: /my boxes/i })).toHaveAttribute('href', '/what-i-pass-on')
+    expect(await screen.findByRole('menuitem', { name: 'Profile' })).toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: /my boxes/i })).not.toBeInTheDocument()
   })
 
   it('keeps only icons for messages and trust score in the desktop top bar', async () => {

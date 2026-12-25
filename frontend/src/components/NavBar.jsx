@@ -13,6 +13,7 @@ import { useSos } from '../context/useSos';
 import { askBeforeLeaving } from '../lib/leaveQuestion';
 import { tr } from '../i18n';
 import LanguagePicker from './LanguagePicker';
+import SideMenu from './SideMenu';
 
 const SF = `-apple-system, 'SF Pro Text', system-ui, sans-serif`;
 const SFD = `-apple-system, 'SF Pro Display', system-ui, sans-serif`;
@@ -189,6 +190,8 @@ export default function NavBar({ tabs = null, refreshKey = 0 }) {
   const closeAccount = () => setAccountOpen(false);
 
   const trustActive = pathname === '/trust';
+  const tabsInSide = !isMobile && (isFamilyRole || pathname !== '/family-home');
+  const tabsInPage = tabsInSide ? null : tabs;
 
   const iconLinkStyle = (active, color) => ({
     position: 'relative', textDecoration: 'none',
@@ -243,7 +246,7 @@ export default function NavBar({ tabs = null, refreshKey = 0 }) {
         position: 'sticky',
         top: 0,
         zIndex: 'var(--z-nav)',
-        borderBottom: tabs ? 'none' : '1px solid var(--border)',
+        borderBottom: tabsInPage && isMobile ? 'none' : '1px solid var(--border)',
       }}>
         {/* Brand */}
         <Link to="/dashboard" style={{
@@ -306,6 +309,7 @@ export default function NavBar({ tabs = null, refreshKey = 0 }) {
                   background: 'var(--canvas)', borderRadius: '14px',
                   border: '1px solid var(--border)', boxShadow: 'var(--shadow-menu)',
                   padding: '8px', minWidth: '280px', zIndex: 'var(--z-menu)',
+                  maxHeight: 'calc(100svh - 72px)', overflowY: 'auto',
                 }}>
                   <div style={{ padding: '8px 12px 10px', borderBottom: '1px solid var(--hairline)', marginBottom: '6px' }}>
                     <p style={{ fontSize: '16px', fontWeight: 600, color: 'var(--ink)', margin: 0, fontFamily: SF }}>
@@ -316,19 +320,18 @@ export default function NavBar({ tabs = null, refreshKey = 0 }) {
                     )}
                   </div>
                   <AccountLink onNavigate={closeAccount} to="/profile" label={tr('Profile')} icon={User} />
-                  {isElder && <AccountLink onNavigate={closeAccount} to="/family" label={tr('My Family')} icon={Users} />}
-                  {isElder && <AccountLink onNavigate={closeAccount} to="/what-i-pass-on" label={tr('My boxes')} icon={ScrollText} />}
-                  {showFamilyHome && <AccountLink onNavigate={closeAccount} to="/family-home" label={tr('Family Home')} icon={HeartHandshake} />}
-                  {isElder && <AccountLink onNavigate={closeAccount} to="/emergency-contacts" label={tr('Emergency Contacts')} icon={Siren} />}
-                  <AccountLink onNavigate={closeAccount} to="/reunion" label={tr('Reunion')} icon={CalendarHeart} />
-                  {/* Peekaboo and Guide live here, not in the top bar: they are
-                      occasional, and in the bar they sat in one cluster with SOS
-                      (Hick: fewer top-level choices; proximity: a game does not
-                      belong beside the emergency button). */}
-                  <div aria-hidden="true" style={{ height: '1px', background: 'var(--hairline)', margin: '6px 0' }} />
-                  <AccountLink onNavigate={closeAccount} to="/game" label={tr('Peekaboo')} icon={Gamepad2} />
-                  <AccountLink onNavigate={closeAccount} to="/how-it-works" label={tr('Guide')} icon={HelpCircle} />
-                  <AccountLink onNavigate={closeAccount} to="/feedback" label={tr('Give feedback')} icon={Pencil} />
+                  {pathname.startsWith('/messages/') && (
+                    <div role="presentation" className="account-more">
+                      {isElder && <AccountLink onNavigate={closeAccount} to="/family" label={tr('My Family')} icon={Users} />}
+                      {isElder && <AccountLink onNavigate={closeAccount} to="/what-i-pass-on" label={tr('My boxes')} icon={ScrollText} />}
+                      {showFamilyHome && <AccountLink onNavigate={closeAccount} to="/family-home" label={tr('Family Home')} icon={HeartHandshake} />}
+                      {isElder && <AccountLink onNavigate={closeAccount} to="/emergency-contacts" label={tr('Emergency Contacts')} icon={Siren} />}
+                      <AccountLink onNavigate={closeAccount} to="/reunion" label={tr('Reunion')} icon={CalendarHeart} />
+                      <AccountLink onNavigate={closeAccount} to="/game" label={tr('Peekaboo')} icon={Gamepad2} />
+                      <AccountLink onNavigate={closeAccount} to="/how-it-works" label={tr('Guide')} icon={HelpCircle} />
+                      <AccountLink onNavigate={closeAccount} to="/feedback" label={tr('Give feedback')} icon={Pencil} />
+                    </div>
+                  )}
                   <button role="switch" aria-checked={nightOn} onClick={toggleTheme} style={{
                     display: 'flex', width: '100%', alignItems: 'center', justifyContent: 'space-between',
                     minHeight: '44px', padding: '10px 12px', borderRadius: '10px',
@@ -404,12 +407,17 @@ export default function NavBar({ tabs = null, refreshKey = 0 }) {
         )}
       </nav>
 
-      {tabs && (
-        <div style={{
+      {!isMobile && user && (
+        <SideMenu tabs={tabsInSide ? tabs : null} role={user.role} isElder={isElder}
+          showFamilyHome={showFamilyHome && !isFamilyRole} pathname={pathname} />
+      )}
+
+      {tabsInPage && (
+        <div className="tab-band" style={{
           position: 'sticky', top: '60px', zIndex: 'var(--z-sticky)',
           background: 'var(--canvas)', borderBottom: '1px solid var(--border)',
         }}>
-          {tabs}
+          {tabsInPage}
         </div>
       )}
 

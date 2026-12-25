@@ -583,6 +583,8 @@ export default {
     "சுமார்",
   "Family":
     "குடும்பம்",
+  "More":
+    "மேலும்",
   "Family Home":
     "குடும்ப முகப்பு",
   "Family can watch over":
@@ -2003,8 +2005,8 @@ export default {
     "எனக்காகச் செயல்படு தாவலில் நீங்கள் அனுமதிப்பதைப் பயன்படுத்தலாம். அந்த அதிகாரங்கள் நீங்கள் பகிரும் நட்புகளில் மட்டுமே செயல்படும்.",
   "Use anything {name} lets you do for them. Those powers only work on shared friendships.":
     "{name} உங்களை அவர்களுக்காகச் செய்ய அனுமதிப்பதைப் பயன்படுத்தலாம். அந்த அதிகாரங்கள் பகிரப்பட்ட நட்புகளில் மட்டுமே செயல்படும்.",
-  "Use the *Add Parent* tab up top. They must accept before you're linked.":
-    "மேலே உள்ள *பெற்றோரைச் சேர்* தாவலைப் பயன்படுத்துங்கள். நீங்கள் இணைக்கப்படும் முன் அவர்கள் ஏற்க வேண்டும்.",
+  "Use the *Add Parent* tab. They must accept before you're linked.":
+    "*பெற்றோரைச் சேர்* தாவலைப் பயன்படுத்துங்கள். நீங்கள் இணைக்கப்படும் முன் அவர்கள் ஏற்க வேண்டும்.",
   "User":
     "பயனர்",
   "Username":

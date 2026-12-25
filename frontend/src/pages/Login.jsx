@@ -179,7 +179,9 @@ export default function Login() {
       <div className="auth-form" style={{ flexDirection: 'column', paddingBottom: 0 }}>
         <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', minHeight: 0 }}>
         <div style={{ width: '100%', maxWidth: '420px' }}>
-          <LanguagePicker style={{ marginBottom: '16px' }} />
+          <LanguagePicker style={{ marginBottom: '24px' }} />
+
+          <DemoAccounts />
 
           {/* Form card */}
           <div className="auth-card" style={{
@@ -326,9 +328,6 @@ export default function Login() {
               </button>
             </form>
 
-          </div>
-          <div style={{ marginTop: '28px' }}>
-            <DemoAccounts />
           </div>
 
         </div>

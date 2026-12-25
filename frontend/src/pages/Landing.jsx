@@ -48,6 +48,7 @@ function TopBar() {
         <LanguagePicker />
       </nav>
       <div className="landing-auth">
+        <Link to="/login" className="landing-demo" style={TEXT_LINK}>{tr('Try the demo')}</Link>
         <Link to="/login" style={TEXT_LINK}>{tr('Log in')}</Link>
         <Link to="/register" style={{
           ...TEXT_LINK, padding: '0 22px', borderRadius: '9999px',
@@ -120,7 +121,9 @@ function useOneLine(ref) {
   }, [ref]);
 }
 
-function Hero({ partRef }) {
+const INTRO_LINKS = ['trust', 'rooting'];
+
+function Hero({ partRef, onJump }) {
   const headlineRef = useRef(null);
   useOneLine(headlineRef);
   return (
@@ -149,7 +152,9 @@ function Hero({ partRef }) {
           fontFamily: SF, fontSize: TEXT, color: 'var(--ink-2)', lineHeight: 1.6,
           maxWidth: '52ch', margin: '0 0 28px',
         }}>
-          {tr('A place where elders connect with younger people for company and daily help, with a trust score and trust ladder that keeps every connection safe.')}
+          {emphasize(tr('A place where elders connect with younger people for company and daily help, with a *trust score* and *trust ladder* that keeps every connection safe.'), (part, i) => (
+            <a href={`#${INTRO_LINKS[i]}`} className="landing-jump" onClick={(e) => { e.preventDefault(); onJump(INTRO_LINKS[i]); }}>{part}</a>
+          ))}
         </p>
 
         <p id="landing-role-label" style={{
@@ -177,7 +182,7 @@ function Hero({ partRef }) {
             in and pushes it into place. Once per session; reduced-motion
             visitors get it finished. */}
         <IntroBrandLockup
-          size={150}
+          size="clamp(150px, 15vw, 210px)"
           gap={10}
           wrapStyle={{ display: 'inline-flex', alignItems: 'center' }}
           wordStyle={{ fontFamily: SFD, fontSize: '52px', fontWeight: 600, color: 'var(--ink)', letterSpacing: '-1.2px' }}
@@ -191,6 +196,12 @@ export default function Landing() {
   const scrollerRef = useRef(null);
   const partsRef = useRef([]);
   const part = (i) => (el) => { partsRef.current[i] = el; };
+  const jumpTo = (id) => {
+    const section = partsRef.current[SECTIONS.findIndex((s) => s.id === id) + 1];
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    section?.focus({ preventScroll: true });
+    section?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+  };
 
   return (
     // This element is the page's scroll box: 100% of the app shell's scroll
@@ -198,9 +209,9 @@ export default function Landing() {
     <div ref={scrollerRef} className="landing-canvas landing-page">
       <TopBar />
       <main>
-        <Hero partRef={part(0)} />
+        <Hero partRef={part(0)} onJump={jumpTo} />
         {SECTIONS.map((s, i) => (
-          <section key={s.id} ref={part(i + 1)} className="landing-section">
+          <section key={s.id} id={s.id} tabIndex={-1} ref={part(i + 1)} className="landing-section">
             <div style={{ maxWidth: s.wide ? '880px' : '760px', margin: '0 auto' }}>
               {s.render()}
             </div>

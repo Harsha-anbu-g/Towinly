@@ -81,8 +81,8 @@ export default {
     "உங்களுக்கு ஒரு கடிதம்",
   "A one-minute game for your memory. Win or lose doesn't matter, what counts is playing a little each day. The playing itself is the good part.":
     "உங்கள் நினைவாற்றலுக்கான ஒரு நிமிட விளையாட்டு. வெற்றியோ தோல்வியோ முக்கியமில்லை; ஒவ்வொரு நாளும் சிறிது விளையாடுவதுதான் முக்கியம். விளையாடுவதே நல்லது.",
-  "A place where elders connect with younger people for company and daily help, with a trust score and trust ladder that keeps every connection safe.":
-    "மூத்தவர்கள் துணைக்கும் அன்றாட உதவிக்கும் இளையவர்களுடன் இணையும் இடம். நம்பிக்கை மதிப்பெண்ணும் நம்பிக்கை ஏணியும் ஒவ்வொரு இணைப்பையும் பாதுகாப்பாக வைக்கின்றன.",
+  "A place where elders connect with younger people for company and daily help, with a *trust score* and *trust ladder* that keeps every connection safe.":
+    "மூத்தவர்கள் துணைக்கும் அன்றாட உதவிக்கும் இளையவர்களுடன் இணையும் இடம். *நம்பிக்கை மதிப்பெண்ணும்* *நம்பிக்கை ஏணியும்* ஒவ்வொரு இணைப்பையும் பாதுகாப்பாக வைக்கின்றன.",
   "A ride to the doctor on Tuesday":
     "செவ்வாய் அன்று மருத்துவரிடம் செல்ல வாகன உதவி",
   "A safer place for elders and helpers to meet, talk, and grow trust at their own pace.":
@@ -2870,8 +2870,6 @@ export default {
     "நீங்கள் பார்க்கக்கூடிய தொலைபேசி மற்றும் அடையாளச் சரிபார்ப்பு",
   "Main":
     "முதன்மை வழிசெலுத்தல்",
-  "Demo":
-    "டெமோ",
   "Young Helpers, connected by *trust*.":
     "இளம் உதவியாளர்கள், *நம்பிக்கை*யால் இணைந்தவர்கள்.",
   "and":

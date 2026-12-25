@@ -1,8 +1,8 @@
 // The landing page is one ordinary scrolling page, like every large site we
 // studied: the way in is on the first screen, each side has its own door, and
 // the footer carries the site's pages.
-import { describe, it, expect, beforeAll } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { describe, it, expect, vi, beforeAll } from 'vitest'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import Landing from './Landing'
 import { SECTIONS } from '../data/landingContent'
@@ -20,6 +20,7 @@ describe('Landing', () => {
     const bar = screen.getByRole('banner')
     expect(href(bar, 'Join')).toBe('/register')
     expect(href(bar, 'Log in')).toBe('/login')
+    expect(href(bar, 'Try the demo')).toBe('/login')
     expect(within(bar).queryByRole('link', { name: 'For helpers' })).not.toBeInTheDocument()
   })
 
@@ -44,6 +45,20 @@ describe('Landing', () => {
     expect(href(hero, 'Family')).toBe('/register?role=FAMILY')
     expect(href(hero, 'Try the demo')).toBe('/login')
     expect(within(hero).queryByRole('img', { name: /handshake/i })).not.toBeInTheDocument()
+  })
+
+  it.each([['trust score', 'Trust Score'], ['trust ladder', /Trust Ladder/]])('takes a tap on "%s" in the intro to its section', (word, title) => {
+    open()
+    const section = screen.getByRole('heading', { level: 2, name: title }).closest('section')
+    section.scrollIntoView = vi.fn()
+    fireEvent.click(screen.getByRole('link', { name: word }))
+    expect(section.scrollIntoView).toHaveBeenCalledTimes(1)
+    expect(section).toHaveFocus()
+  })
+
+  it('puts the flat trust shell beside the Trust Score title', () => {
+    open()
+    expect(screen.getByRole('heading', { level: 2, name: 'Trust Score' }).querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
   })
 
   it('keeps the language picker in the top bar', () => {

@@ -16,6 +16,9 @@ import {
 } from 'lucide-react';
 import { tr } from '../i18n';
 import emphasize from '../i18n/emphasize';
+import TortoiseMark from '../components/TortoiseMark';
+import TrustShell from '../components/TrustShell';
+import LogoStage from '../components/logo3d/LogoStage';
 
 const SERIF = `'Newsreader', Georgia, 'Times New Roman', serif`;  // headings + tagline, weight 400
 const SANS  = `-apple-system, 'SF Pro Display', system-ui, sans-serif`; // wordmark, labels, UI numerals
@@ -190,8 +193,8 @@ function StageLadder({ stages }) {
           <div key={s} style={{ display: 'flex', gap: '16px', alignItems: 'stretch' }}>
             {/* Rail: node + connector line down to the next node. */}
             <div style={{ width: '44px', display: 'flex', flexDirection: 'column', alignItems: 'center', flexShrink: 0 }}>
-              <div style={{
-                width: `${size}px`, height: `${size}px`, borderRadius: '50%',
+              <div className="ladder-node" style={{
+                '--i': i, width: `${size}px`, height: `${size}px`, borderRadius: '50%',
                 background: isGoal ? 'var(--canvas)' : WASH,
                 border: isGoal ? `1px solid ${SKYLINE}` : `1.5px solid ${SKYLINE}`,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -247,7 +250,10 @@ export const SECTIONS = [
         {/* Left: story */}
         <div className="landing-split-text" style={{ flex: 1, textAlign: 'left' }}>
           <Title align="left">
-            <span style={{ color: GOLD }}>{tr('Trust Score')}</span>
+            <span style={{ color: GOLD, display: 'inline-flex', alignItems: 'center', gap: '12px' }}>
+              <TrustShell size={40} strokeWidth={1.6} aria-hidden="true" style={{ flexShrink: 0 }} />
+              {tr('Trust Score')}
+            </span>
           </Title>
           <Lead align="left">
             {emphasize(tr('Letting someone new into your life is a big step. So every member has a *Trust Score*, visible to elders before they ever say yes.'), (part) => <span style={{ color: GOLD, fontWeight: 600 }}>{part}</span>)}
@@ -295,6 +301,9 @@ export const SECTIONS = [
       <div className="landing-split" style={{ display: 'flex', alignItems: 'center', gap: '52px' }}>
         {/* Left: the story */}
         <div className="landing-split-text" style={{ flex: 1, textAlign: 'left' }}>
+          <LogoStage act="trust" size={148}>
+            <TortoiseMark size="100%" />
+          </LogoStage>
           <Title align="left">
             {emphasize(tr('Rooting (*Trust* Ladder): how trust grows'), (part) => <span style={{ color: GOLD }}>{part}</span>)}
           </Title>

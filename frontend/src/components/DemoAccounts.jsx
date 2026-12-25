@@ -13,8 +13,6 @@ const DEMO = {
   FAMILY: { identifier: 'demo.sarah@towin.app', password: 'DemoSarah!2026' },
 };
 
-/* The site's one demo quick-way-in, shown on the log-in page. The create-account
-   page links here instead of repeating it. */
 export default function DemoAccounts() {
   const navigate = useNavigate();
   const { login } = useAuth();
@@ -50,14 +48,14 @@ export default function DemoAccounts() {
         position: 'absolute', top: '-11px', left: '50%', transform: 'translateX(-50%)',
         background: 'var(--action-fill)', color: 'var(--action-ink)',
         fontSize: '13px', fontWeight: 600,
-        padding: '3px 12px', borderRadius: '9999px',
+        padding: '3px 12px', borderRadius: '9999px', whiteSpace: 'nowrap',
       }}>
-        {tr('Demo')}
+        {tr('Try the demo')}
       </span>
       <p style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink)', textAlign: 'center', margin: '0 0 10px' }}>
         {tr('Just want to see how it works?')}
       </p>
-      <div style={{ display: 'flex', gap: '8px' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
         {[
           { role: 'ELDER', label: tr('Elder'), name: tr('Try as an Elder') },
           { role: 'HELPER', label: tr('Helper'), name: tr('Try as a Helper') },

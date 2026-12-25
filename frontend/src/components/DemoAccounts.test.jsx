@@ -1,4 +1,4 @@
-// One demo block for the whole site. It lives on the log-in page and must tell
+// One demo block, shown on the log-in and sign-up pages. It must tell
 // the truth when the server is rate-limiting, the way the old inline copy did.
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
@@ -26,5 +26,6 @@ describe('DemoAccounts', () => {
     render(<MemoryRouter><Login /></MemoryRouter>)
     expect(screen.getAllByRole('button', { name: /try as an elder/i })).toHaveLength(1)
     expect(screen.getAllByText('Just want to see how it works?')).toHaveLength(1)
+    expect(screen.getAllByText('Try the demo')).toHaveLength(1)
   })
 })

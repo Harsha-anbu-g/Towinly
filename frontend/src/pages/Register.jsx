@@ -4,6 +4,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import { registerAccount } from '../api/auth';
 import SiteFooter from '../components/SiteFooter';
 import SmoothInput from '../components/SmoothInput';
+import DemoAccounts from '../components/DemoAccounts';
 import LegalDraftNotice from '../components/LegalDraftNotice';
 import LegalSections from '../components/LegalSections';
 import { termsSections, privacySections } from '../lib/legalCopy';
@@ -308,7 +309,9 @@ export default function Register() {
       <div className="auth-form" style={{ flexDirection: 'column', paddingBottom: 0 }}>
         <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', minHeight: 0 }}>
         <div style={{ width: '100%', maxWidth: '420px' }}>
-          <LanguagePicker style={{ marginBottom: '8px' }} />
+          <LanguagePicker style={{ marginBottom: '24px' }} />
+
+          <DemoAccounts />
 
           {/* Form card — same shell as Login */}
           <div className="auth-card" style={{

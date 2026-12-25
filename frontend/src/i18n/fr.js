@@ -81,8 +81,8 @@ export default {
     "Une lettre pour vous",
   "A one-minute game for your memory. Win or lose doesn't matter, what counts is playing a little each day. The playing itself is the good part.":
     "Un jeu d'une minute pour votre mémoire. Gagner ou perdre n'a pas d'importance : ce qui compte, c'est de jouer un peu chaque jour. Le bienfait, c'est de jouer.",
-  "A place where elders connect with younger people for company and daily help, with a trust score and trust ladder that keeps every connection safe.":
-    "Un lieu où les aînés rencontrent des plus jeunes pour de la compagnie et de l'aide au quotidien, avec un score et une échelle de confiance qui protègent chaque lien.",
+  "A place where elders connect with younger people for company and daily help, with a *trust score* and *trust ladder* that keeps every connection safe.":
+    "Un lieu où les aînés rencontrent des plus jeunes pour de la compagnie et de l'aide au quotidien, avec un *score* et une *échelle de confiance* qui protègent chaque lien.",
   "A ride to the doctor on Tuesday":
     "Un transport chez le médecin mardi",
   "A safer place for elders and helpers to meet, talk, and grow trust at their own pace.":
@@ -2870,8 +2870,6 @@ export default {
     "Des vérifications de téléphone et d'identité visibles",
   "Main":
     "Navigation principale",
-  "Demo":
-    "Démo",
   "Young Helpers, connected by *trust*.":
     "jeunes aidants, reliés par la *confiance*.",
   "and":

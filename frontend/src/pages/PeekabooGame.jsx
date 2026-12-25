@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import NavBar from '../components/NavBar';
+import TortoiseMark from '../components/TortoiseMark';
+import LogoStage from '../components/logo3d/LogoStage';
+import { loadStage } from '../components/logo3d/load';
 import { tr } from '../i18n';
 
 const SF  = `-apple-system, 'SF Pro Display', system-ui, sans-serif`;
@@ -60,6 +63,8 @@ export default function PeekabooGame() {
   // is matched. Computing this during render replaces the two
   // setState-in-effect calls the hooks rules flag.
   const phase = timeLeft <= 0 ? 'lost' : cards.every(c => c.matched) ? 'won' : 'playing';
+
+  useEffect(() => { loadStage(); }, []);
 
   useEffect(() => {
     if (phase !== 'playing') return;
@@ -219,7 +224,11 @@ export default function PeekabooGame() {
       {phase !== 'playing' && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 'var(--z-modal)' }}>
           <div style={{ background: 'var(--canvas)', borderRadius: '18px', padding: '48px 40px', maxWidth: '340px', width: '90%', textAlign: 'center', border: '1px solid var(--border)' }}>
-            <img src="/logo.png" alt={tr('tortoise')} style={{ width: 80, height: 80, objectFit: 'contain', marginBottom: '16px' }} />
+            <div style={{ marginBottom: '16px' }}>
+              <LogoStage act="greet" size={104}>
+                <TortoiseMark size="100%" title={tr('tortoise')} />
+              </LogoStage>
+            </div>
             <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-xl)', fontWeight: 400, color: 'var(--ink)', margin: '0 0 10px', letterSpacing: '-0.02em' }}>
               {phase === 'won' ? tr('You found them all') : tr("Time's up")}
             </h2>

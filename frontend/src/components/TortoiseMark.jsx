@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { DRAW, CELLS, VIEWBOX, STROKE } from './tortoiseMarkPaths';
 import { useLogoIntro } from './useLogoIntro';
+import LogoStage from './logo3d/LogoStage';
 import { tr } from '../i18n';
 
 /**
@@ -125,6 +126,7 @@ export function IntroBrandLockup({ wrapStyle, wordStyle, size = 104, gap = 16, m
   const play = useLogoIntro();
   const wordRef = useRef(null);
   const [shift, setShift] = useState(0);
+  const [settled, setSettled] = useState(!play);
 
   // While it draws, the tortoise sits centred over the whole lockup; when
   // "Towinly" arrives it slides back left into place, so the wordmark reads as
@@ -139,14 +141,17 @@ export function IntroBrandLockup({ wrapStyle, wordStyle, size = 104, gap = 16, m
 
   return (
     <div style={{ ...wrapStyle, gap: `${gap}px` }}>
-      <TortoiseMark
-        className={`${markClassName}${play ? ' logo-mark--intro' : ''}`}
-        size={size}
-        animated={play}
-        running={running}
-        title={tr('Towinly tortoise logo')}
-        style={{ objectFit: 'contain', ...(play ? { '--intro-shift': `${shift}px` } : null) }}
-      />
+      <LogoStage act="lift" size={size} ready={settled}>
+        <TortoiseMark
+          className={`${markClassName}${play ? ' logo-mark--intro' : ''}`}
+          size="100%"
+          animated={play}
+          running={running}
+          title={tr('Towinly tortoise logo')}
+          style={{ objectFit: 'contain', ...(play ? { '--intro-shift': `${shift}px` } : null) }}
+          onAnimationEnd={(e) => { if (e.animationName === 'intro-recenter') setSettled(true); }}
+        />
+      </LogoStage>
       {/* The wipe is done with overflow + a translated inner span (transform,
           GPU-composited) rather than clip-path (which repaints every frame). */}
       <span

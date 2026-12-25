@@ -1,6 +1,6 @@
 // The landing page sends each visitor here with their side already picked
 // (/register?role=HELPER). The form opens on that role; anything else falls
-// back to Elder. The demo lives on the log-in page only; here it is one link.
+// back to Elder. The demo box sits above the form, as on log-in.
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
@@ -29,10 +29,10 @@ describe('Register role preset', () => {
     for (const role of [/^elder/i, /^helper/i, /^family/i]) expect(pressed(role)).toBe('false')
   })
 
-  it('keeps the demo off the sign-up page (it lives on the front page and log-in)', () => {
+  it('offers the demo on the sign-up page, for people who only want to look', () => {
     open('/register')
-    expect(screen.queryByRole('button', { name: /try as an elder/i })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Try the demo' })).not.toBeInTheDocument()
+    expect(screen.getByText('Try the demo')).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /try as an elder/i })).toHaveLength(1)
   })
 
   it('only promises checks the site really does', () => {

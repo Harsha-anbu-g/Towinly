@@ -1102,6 +1102,11 @@ img {
 }
 [data-theme="dark"] .landing-topbar { background: #201f1d; }
 .landing-auth { display: inline-flex; align-items: center; gap: 16px; }
+.landing-jump {
+  color: var(--trust-gold); font-weight: 600;
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px;
+}
+.landing-section:focus { outline: none; }
 
 .landing-hero {
   display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
@@ -1169,6 +1174,9 @@ img {
 @media (max-width: 860px) {
   .landing-hero { grid-template-columns: 1fr; gap: 40px; padding: 40px 56px 40px 20px; }
   .landing-hero-brand { justify-content: flex-start; }
+}
+@media (max-width: 900px) {
+  .landing-demo { display: none !important; }
 }
 @media (max-width: 640px) {
   .landing-topbar { padding: 10px 16px; }

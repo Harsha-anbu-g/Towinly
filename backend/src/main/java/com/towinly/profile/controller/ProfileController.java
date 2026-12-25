@@ -73,6 +73,14 @@ public class ProfileController {
         return ResponseEntity.ok().build();
     }
 
+    @PutMapping("/town-visibility")
+    public ResponseEntity<Void> setTownVisibility(
+            Authentication auth,
+            @Valid @RequestBody TownVisibilityRequest request) {
+        profileService.setTownHidden(UUID.fromString(auth.getName()), request.getHidden());
+        return ResponseEntity.ok().build();
+    }
+
     @PutMapping("/photo")
     public ResponseEntity<Map<String, String>> uploadPhoto(
             Authentication auth,

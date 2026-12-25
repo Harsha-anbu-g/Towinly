@@ -149,6 +149,16 @@ public class ProfileService {
         userRepository.save(user);
     }
 
+    /** Show or hide this person's town on what other people see. Distances stay. */
+    @Transactional
+    @org.springframework.cache.annotation.CacheEvict(cacheNames = {"discovery-elders", "discovery-helpers"}, allEntries = true)
+    public void setTownHidden(UUID userId, boolean hidden) {
+        User user = userRepository.findByIdForUpdate(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        user.setTownHidden(hidden);
+        userRepository.save(user);
+    }
+
     @Transactional
     public void updatePhotoUrl(UUID userId, String photoUrl) {
         oneSaveAtATime(userId);
@@ -333,7 +343,8 @@ public class ProfileService {
                 .verificationStatus(user.getVerificationStatus().name())
                 .phoneVerified(user.isPhoneVerified())
                 .phone(isSelf ? user.getPhone() : null)
-                .city(user.getCity())
+                .city(isSelf ? user.getCity() : user.cityForOthers())
+                .townHidden(isSelf && user.isTownHidden())
                 .dateOfBirth(isSelf && user.getDateOfBirth() != null ? user.getDateOfBirth().toString() : null);
 
         if (elder != null) {

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Star as StarIcon } from 'lucide-react';
 import { useAuth } from '../context/useAuth';
 import NavBar from '../components/NavBar';
+import TownSwitch from '../components/TownSwitch';
 import Avatar from '../components/ui/Avatar';
 import TrustBadge from '../components/TrustBadge';
 import TrustShell from '../components/TrustShell';
@@ -546,6 +547,8 @@ export default function ProfileEdit() {
                             {locationMsg}
                           </p>
                         )}
+                        <TownSwitch hidden={Boolean(profileData?.townHidden)}
+                          onSaved={townHidden => setProfileData(p => ({ ...p, townHidden }))} />
                       </>
                     )}
                   </FieldRow>

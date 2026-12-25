@@ -81,6 +81,10 @@ public class User {
 
     private String city;
 
+    @Column(name = "town_hidden")
+    @Builder.Default
+    private boolean townHidden = false;
+
     @Column(name = "phone_verified")
     @Builder.Default
     private boolean phoneVerified = false;
@@ -163,5 +167,10 @@ public class User {
     @PreUpdate
     protected void onUpdate() {
         this.updatedAt = LocalDateTime.now();
+    }
+
+    /** The town other people may see, or null when this person keeps it to themselves. */
+    public String cityForOthers() {
+        return townHidden ? null : city;
     }
 }

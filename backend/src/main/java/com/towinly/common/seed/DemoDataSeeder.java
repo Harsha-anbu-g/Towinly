@@ -1501,6 +1501,7 @@ public class DemoDataSeeder implements ApplicationRunner {
                 u.setLocationLat(CoarseLocation.snap(home.lat().add(jitter(email))));
                 u.setLocationLng(CoarseLocation.snapLng(home.lng().add(jitter(email + "lng"))));
                 u.setCity(home.city());
+                u.setTownHidden(false);
                 u.setDateOfBirth(role == UserRole.ELDER ? LocalDate.of(1953, 5, 14) : LocalDate.of(2003, 3, 14));
                 u.setVerificationStatus(VerificationStatus.VERIFIED);
                 u.setPhoneVerified(true);

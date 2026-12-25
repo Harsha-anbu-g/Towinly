@@ -3008,4 +3008,10 @@ export default {
     "Notifications, {newCount} nouvelles",
   "Nothing new right now. Friend requests, offers and messages will show up here.":
     "Rien de nouveau pour l'instant. Les demandes d'ami, les offres et les messages s'afficheront ici.",
+  "Show my town to others":
+    "Montrer ma ville aux autres",
+  "Your town shows on your card and profile.":
+    "Votre ville apparaît sur votre carte et votre profil.",
+  "Hidden. Others still see how far away you are.":
+    "Masquée. Les autres voient encore à quelle distance vous êtes.",
 };

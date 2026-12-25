@@ -172,6 +172,26 @@ class DiscoveryServiceTest {
     }
 
     @Test
+    void discovery_leavesOutAHiddenTownButKeepsTheDistance() {
+        ElderProfile elder = elderAt("Meena", HOME_LAT + 0.01, HOME_LNG);
+        elder.getUser().setCity("Chennai");
+        elder.getUser().setTownHidden(true);
+        elders(elder);
+        HelperProfile helper = helperAt("Harsha", HOME_LAT + 0.01, HOME_LNG);
+        helper.getUser().setCity("Montreal");
+        helper.getUser().setTownHidden(true);
+        helpers(helper);
+
+        DiscoveredUserResponse e = discoveryService.discoverElders(requesterId, new DiscoveryFilter()).get(0);
+        DiscoveredUserResponse h = discoveryService.discoverHelpers(requesterId, new DiscoveryFilter()).get(0);
+
+        assertThat(e.getCity()).isNull();
+        assertThat(e.getDistanceKm()).isNotNull();
+        assertThat(h.getCity()).isNull();
+        assertThat(h.getDistanceKm()).isNotNull();
+    }
+
+    @Test
     void discoverElders_mapsProfileFieldsAndPresignsPhoto() {
         ElderProfile elder = elderAt("Meena", HOME_LAT + 0.01, HOME_LNG);
         elder.setPhotoUrl("raw-s3-url");

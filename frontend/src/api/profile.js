@@ -32,6 +32,11 @@ export async function saveProfileLocation({ lat, lng, city }) {
   return (await api.put('/profile/location', location))?.data;
 }
 
+/** Hide or show the signed-in person's town on what other people see. */
+export async function setTownHidden(hidden) {
+  await api.put('/profile/town-visibility', { hidden });
+}
+
 /** Return coordinates and city for a location search. */
 export async function findLocation(query) {
   return (await api.get(`/geocode/search?q=${encodeURIComponent(query)}`))?.data;

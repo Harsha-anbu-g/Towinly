@@ -3008,4 +3008,10 @@ export default {
     "அறிவிப்புகள், {newCount} புதியவை",
   "Nothing new right now. Friend requests, offers and messages will show up here.":
     "இப்போது புதிதாக எதுவும் இல்லை. நட்புக் கோரிக்கைகள், உதவிகள், செய்திகள் இங்கே தோன்றும்.",
+  "Show my town to others":
+    "என் ஊரை மற்றவர்களுக்குக் காட்டு",
+  "Your town shows on your card and profile.":
+    "உங்கள் ஊர் உங்கள் அட்டையிலும் சுயவிவரத்திலும் தெரியும்.",
+  "Hidden. Others still see how far away you are.":
+    "மறைக்கப்பட்டுள்ளது. நீங்கள் எவ்வளவு தூரத்தில் இருக்கிறீர்கள் என்பது மற்றவர்களுக்குத் தெரியும்.",
 };

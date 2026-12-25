@@ -144,4 +144,20 @@ class ProfileControllerValidationTest {
                 .andExpect(status().isConflict())
                 .andExpect(content().string(containsString(BlockService.NOT_AVAILABLE)));
     }
+
+    @Test
+    void townVisibility_savesForTheSignedInPerson() throws Exception {
+        mockMvc.perform(put("/api/profile/town-visibility").principal(auth)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"hidden\":true}"))
+                .andExpect(status().is2xxSuccessful());
+        verify(profileService).setTownHidden(userId, true);
+    }
+
+    @Test
+    void townVisibility_withoutAChoiceIsRefused() throws Exception {
+        mockMvc.perform(put("/api/profile/town-visibility").principal(auth)
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
+        verify(profileService, never()).setTownHidden(any(), org.mockito.ArgumentMatchers.anyBoolean());
+    }
 }

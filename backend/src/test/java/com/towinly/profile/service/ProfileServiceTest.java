@@ -733,4 +733,36 @@ class ProfileServiceTest {
         verify(embeddingIndex).refreshProfile(org.mockito.ArgumentMatchers.eq(userId),
                 org.mockito.ArgumentMatchers.contains("About: I like walks."));
     }
+
+    @Test
+    void getProfile_hidesTheTownFromOthersWhenTheOwnerHidIt() {
+        UUID userId = UUID.randomUUID();
+        User user = User.builder().id(userId).city("Montreal").townHidden(true)
+                .role(UserRole.HELPER).trustScore(0.0)
+                .verificationStatus(VerificationStatus.NONE).isActive(true).build();
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(elderProfileRepository.findByUserId(userId)).thenReturn(Optional.empty());
+        when(helperProfileRepository.findByUserId(userId)).thenReturn(Optional.empty());
+
+        var seenByOther = profileService.getProfile(userId, UUID.randomUUID());
+        assertThat(seenByOther.getCity()).isNull();
+        assertThat(seenByOther.isTownHidden()).isFalse();
+
+        var seenByOwner = profileService.getProfile(userId, userId);
+        assertThat(seenByOwner.getCity()).isEqualTo("Montreal");
+        assertThat(seenByOwner.isTownHidden()).isTrue();
+    }
+
+    @Test
+    void setTownHidden_savesTheChoice() {
+        UUID userId = UUID.randomUUID();
+        User user = User.builder().id(userId).city("Montreal").build();
+        when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+
+        profileService.setTownHidden(userId, true);
+        assertThat(user.isTownHidden()).isTrue();
+
+        profileService.setTownHidden(userId, false);
+        assertThat(user.isTownHidden()).isFalse();
+    }
 }

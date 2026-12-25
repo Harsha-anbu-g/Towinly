@@ -24,6 +24,7 @@ public class ProfileResponse {
     private String trustTier;
     private String verificationStatus;
     private String city;
+    private boolean townHidden;
     private String lookingFor;
     private String[] skillsOffered;
     private String[] availabilityDays;

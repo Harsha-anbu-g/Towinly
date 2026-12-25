@@ -64,6 +64,17 @@ describe('the SOS button in the navigation bar', () => {
     expect(screen.queryByText(HELP_SENT)).not.toBeInTheDocument()
   })
 
+  it('starts the countdown after a long press of the space bar', async () => {
+    api.post.mockImplementation(() => asAxios(sosTable.boxes.find((box) => box.answer.status === 200).answer))
+    render(<MemoryRouter><ToastProvider><SosProvider><NavBar /></SosProvider></ToastProvider></MemoryRouter>)
+    const button = screen.getByRole('button', { name: SOS_BUTTON })
+    fireEvent.keyDown(button, { key: ' ', repeat: true })
+    fireEvent.click(button)
+    await wait(COUNTDOWN_MS)
+
+    expect(api.post).toHaveBeenCalledWith('/emergency/sos', null, { timeout: 15000 })
+  })
+
   it('sends nothing when the button is tapped again during the countdown', async () => {
     tapSos(() => asAxios(sosTable.boxes[0].answer))
     await wait(2000)

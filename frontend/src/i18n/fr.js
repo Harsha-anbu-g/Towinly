@@ -661,8 +661,6 @@ export default {
     "Amitiés",
   "Friendships shared with you":
     "Amitiés partagées avec vous",
-  "Friendships {elderName} shares with you":
-    "Les amitiés que {elderName} partage avec vous",
   "From {name}":
     "De {name}",
   "Full Name":
@@ -2125,8 +2123,6 @@ export default {
     "Ce que vous pouvez faire en tant qu'Aidant",
   "What you can do as an Elder":
     "Ce que vous pouvez faire en tant qu'Aîné",
-  "What you can do for {elderName}":
-    "Ce que vous pouvez faire pour {elderName}",
   "What {firstName} has been like for {parent}":
     "Comment {firstName} a été pour {parent}",
   "What {name} chose to share with you.":
@@ -2511,8 +2507,6 @@ export default {
     "{elderName} n'a pas encore donné signe de vie aujourd'hui.",
   "{elderName} lets you do this.":
     "{elderName} vous permet de faire ceci.",
-  "{elderName}: friendships, how they are today, and what you can do":
-    "{elderName} : amitiés, comment ça va aujourd'hui et ce que vous pouvez faire",
   "{firstName} hasn't left a review yet.":
     "{firstName} n'a pas encore laissé d'avis.",
   "{first} and {last}":
@@ -2984,4 +2978,6 @@ export default {
     "{hours} h",
   "{mins}m":
     "{mins} min",
+  "Friendships, how they are today, and what you can do":
+    "Amitiés, comment ça va aujourd'hui et ce que vous pouvez faire",
 };

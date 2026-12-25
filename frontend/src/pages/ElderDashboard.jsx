@@ -26,6 +26,7 @@ import { MY_BOXES } from '../components/passOnLocks';
 import MyFamily from './MyFamily';
 import { toInitials } from '../lib/initials';
 import { tr } from '../i18n';
+import Spoken from '../components/Spoken';
 
 function TabBadge({ count }) {
   if (!count) return null;
@@ -1201,8 +1202,9 @@ export default function ElderDashboard() {
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                         {need.applications.map(app => (
                           <div key={app.helperId} className="card-actions" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', background: 'var(--surface-pearl)', border: '1px solid var(--border)', borderRadius: '12px', padding: '10px 14px' }}>
-                            <button type="button" onClick={() => navigate(`/user/${app.helperId}`)} aria-label={tr("View {helperName}'s profile", { helperName: app.helperName })}
+                            <button type="button" onClick={() => navigate(`/user/${app.helperId}`)}
                               style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1, minHeight: '44px', background: 'none', border: 'none', padding: 0, fontFamily: 'inherit', textAlign: 'left', cursor: 'pointer' }}>
+<Spoken words={tr("View {helperName}'s profile", { helperName: app.helperName })}>
                               <Avatar name={app.helperName} photoUrl={app.helperPhotoUrl} size={36} />
                               <div style={{ minWidth: 0 }}>
                                 <p style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--blue-deep)', margin: 0, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
@@ -1212,6 +1214,7 @@ export default function ElderDashboard() {
                                 {app.memberSinceYear !== undefined && <Proof person={app} />}
                                 {app.message && <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', margin: '4px 0 0' }}>{app.message}</p>}
                               </div>
+</Spoken>
                             </button>
                             <button onClick={() => acceptHelper(need.id, app.helperId)} disabled={accepting === `${need.id}-${app.helperId}`}
                               style={{ minHeight: '44px', padding: '0 20px', background: 'var(--blue-wash)', color: 'var(--blue-deep)', border: '1px solid var(--blue-soft)', borderRadius: '9999px', fontSize: 'var(--text-sm)', fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', flexShrink: 0 }}>
@@ -1243,10 +1246,12 @@ export default function ElderDashboard() {
                   {need.status === 'ASSIGNED' && (
                     <div style={{ borderTop: '1px solid var(--hairline)', marginTop: '14px', paddingTop: '14px', display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
                       {acceptedApp && (
-                        <button type="button" onClick={() => navigate(`/user/${acceptedApp.helperId}`)} aria-label={tr("View {helperName}'s profile", { helperName: acceptedApp.helperName })}
+                        <button type="button" onClick={() => navigate(`/user/${acceptedApp.helperId}`)}
                           style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: '180px', minHeight: '44px', background: 'none', border: 'none', padding: 0, fontFamily: 'inherit', textAlign: 'left', cursor: 'pointer' }}>
+<Spoken words={tr("View {helperName}'s profile", { helperName: acceptedApp.helperName })}>
                           <Avatar name={acceptedApp.helperName} photoUrl={acceptedApp.helperPhotoUrl} size={34} />
                           <span style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate-dark)' }}><strong style={{ color: 'var(--blue-deep)' }}>{acceptedApp.helperName}</strong>{' '}{tr('is helping you')}</span>
+</Spoken>
                         </button>
                       )}
                       <button onClick={() => completeNeed(need.id)} disabled={busyNeed === need.id}

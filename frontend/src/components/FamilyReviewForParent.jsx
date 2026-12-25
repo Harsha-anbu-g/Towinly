@@ -1,3 +1,4 @@
+import { NO_CAPTURE } from '../lib/analytics';
 // Guardian mode (LEAVE_REVIEWS): the family member writes a review of a helper
 // for the parent.
 //
@@ -131,7 +132,7 @@ export default function FamilyReviewForParent({ helper, elderId, elderName }) {
         </label>
         <textarea
           id={`review-comment-${helper.connectionId}`}
-          className="field"
+          className={`field ${NO_CAPTURE}`}
           value={comment}
           onChange={e => setComment(e.target.value)}
           rows={3}

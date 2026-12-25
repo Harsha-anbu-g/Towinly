@@ -661,8 +661,6 @@ export default {
     "நட்புகள்",
   "Friendships shared with you":
     "உங்களுடன் பகிரப்பட்ட நட்புகள்",
-  "Friendships {elderName} shares with you":
-    "{elderName} உங்களுடன் பகிரும் நட்புகள்",
   "From {name}":
     "{name}-இடமிருந்து",
   "Full Name":
@@ -2125,8 +2123,6 @@ export default {
     "உதவியாளராக நீங்கள் செய்யக்கூடியவை",
   "What you can do as an Elder":
     "மூத்தவராக நீங்கள் செய்யக்கூடியவை",
-  "What you can do for {elderName}":
-    "{elderName}-க்காக நீங்கள் செய்யக்கூடியவை",
   "What {firstName} has been like for {parent}":
     "{parent}-க்கு {firstName} எப்படி இருந்தார்",
   "What {name} chose to share with you.":
@@ -2511,8 +2507,6 @@ export default {
     "{elderName} இன்று இன்னும் வருகை பதிவு செய்யவில்லை.",
   "{elderName} lets you do this.":
     "{elderName} இதைச் செய்ய உங்களை அனுமதிக்கிறார்.",
-  "{elderName}: friendships, how they are today, and what you can do":
-    "{elderName}: நட்புகள், இன்று அவர்கள் எப்படி இருக்கிறார்கள், நீங்கள் என்ன செய்யலாம்",
   "{firstName} hasn't left a review yet.":
     "{firstName} இன்னும் மதிப்புரை எழுதவில்லை.",
   "{first} and {last}":
@@ -2984,4 +2978,6 @@ export default {
     "{hours} மணி",
   "{mins}m":
     "{mins} நிமி",
+  "Friendships, how they are today, and what you can do":
+    "நட்புகள், இன்று அவர்கள் எப்படி இருக்கிறார்கள், நீங்கள் என்ன செய்யலாம்",
 };

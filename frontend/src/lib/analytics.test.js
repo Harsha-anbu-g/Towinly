@@ -91,3 +91,19 @@ describe('autocapture', () => {
     expect(posthogOptions.autocapture.url_ignorelist).toBe(PASS_ON_ROUTES)
   })
 })
+
+describe('labels', () => {
+  const sources = import.meta.glob('../{components,pages}/**/*.jsx', { query: '?raw', import: 'default', eager: true })
+  const personal = /(?<!class)Name\b|\{ name|name:|\bwho\b|\btag\b|\b(item|n|need|story)\.title|institution/
+
+  it('never carry a person or their words, because a recording keeps labels as they are', () => {
+    const found = Object.entries(sources)
+      .filter(([file, text]) => !file.includes('.test.') && !text.includes('field ${NO_CAPTURE}'))
+      .flatMap(([file, text]) => [...text.matchAll(/(?:\b(?:aria-label|placeholder|alt)|<(?:SegmentedTabs|PersonPicker)\b(?:(?!\/>)[\s\S])*?\slabel)=\{([^\n]*)/g)]
+        .filter(([, value]) => personal.test(value.replace(/'[^']*'|"[^"]*"/g, '')))
+        .map(([, value]) => `${file}: ${value}`))
+
+    expect(Object.keys(sources).length).toBeGreaterThan(50)
+    expect(found).toEqual([])
+  })
+})

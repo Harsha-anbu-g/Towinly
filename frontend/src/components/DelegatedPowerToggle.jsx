@@ -16,6 +16,7 @@ const EASE = 'cubic-bezier(0.23, 1, 0.32, 1)';
    absent, so nothing is left half-on. */
 import { POWERS } from './familyPowers';
 import { tr } from '../i18n';
+import Spoken from './Spoken';
 
 export default function DelegatedPowerToggle({ linkId, familyName, powers = [], onSaved }) {
   const { toast } = useToast();
@@ -67,7 +68,6 @@ export default function DelegatedPowerToggle({ linkId, familyName, powers = [], 
             type="button"
             role="switch"
             aria-checked={isOn}
-            aria-label={`${p.title}: ${name}`}
             onClick={() => flip(p.key)}
             disabled={busy}
             style={{
@@ -77,6 +77,7 @@ export default function DelegatedPowerToggle({ linkId, familyName, powers = [], 
               cursor: busy ? 'wait' : 'pointer', fontFamily: SFT, textAlign: 'left',
             }}
           >
+            <Spoken words={`${p.title}: ${name}`}>
             <span style={{ minWidth: 0 }}>
               <span style={{ display: 'block', fontSize: '16px', fontWeight: 600, color: 'var(--ink)', lineHeight: 1.35 }}>
                 {p.title}
@@ -96,6 +97,7 @@ export default function DelegatedPowerToggle({ linkId, familyName, powers = [], 
                 transition: knobTransition,
               }} />
             </span>
+            </Spoken>
           </button>
         );
       })}

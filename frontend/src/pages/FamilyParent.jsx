@@ -23,6 +23,7 @@ import { POWERS } from '../components/familyPowers';
 import { SHARING_GIVES } from '../components/sharingGives';
 import Avatar from '../components/ui/Avatar';
 import { tr } from '../i18n';
+import Spoken from '../components/Spoken';
 
 const SF = `-apple-system, 'SF Pro Display', system-ui, sans-serif`;
 const SFText = `-apple-system, 'SF Pro Text', system-ui, sans-serif`;
@@ -281,7 +282,7 @@ export default function FamilyParent() {
             ]}
             value={tab}
             onChange={changeTab}
-            label={tr('{elderName}: friendships, how they are today, and what you can do', { elderName })}
+            label={tr('Friendships, how they are today, and what you can do')}
           />
         </div>
 
@@ -293,8 +294,8 @@ export default function FamilyParent() {
         {tab !== 'powers' && failed.journey && !j && <LoadFailed onRetry={load} style={{ marginTop: '18px' }} />}
         {tab === 'friendships' && j && (
           <BlurFade delay={3}>
-            <div role="tabpanel" aria-label={tr('Friendships {elderName} shares with you', { elderName })} style={{ marginTop: '18px' }}>
-              <h2 style={{ ...sectionH, fontSize: 'var(--text-lg)' }}>
+            <div role="tabpanel" aria-labelledby="panel-friendships" style={{ marginTop: '18px' }}>
+              <h2 id="panel-friendships" style={{ ...sectionH, fontSize: 'var(--text-lg)' }}>
                 {tr('Friendships shared with you')}
               </h2>
               <p style={tabLead}>
@@ -345,13 +346,13 @@ export default function FamilyParent() {
                       <button
                         type="button"
                         onClick={() => navigate(`/user/${h.helperUserId}`)}
-                        aria-label={tr("View {helperName}'s profile", { helperName: h.helperName })}
                         style={{
                           display: 'flex', alignItems: 'center', gap: '12px', width: '100%',
                           background: 'none', border: 'none', padding: 0, margin: 0,
                           cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit',
                         }}
                       >
+<Spoken words={tr("View {helperName}'s profile", { helperName: h.helperName })}>
                         <Avatar name={h.helperName} photoUrl={h.helperPhotoUrl} size={44} />
                         <span style={{
                           flex: 1, minWidth: 0, display: 'flex', alignItems: 'center',
@@ -369,6 +370,7 @@ export default function FamilyParent() {
                           style={{ flexShrink: 0, color: 'var(--ink-4)' }}>
                           <path d="M1.5 1L8.5 8L1.5 15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                         </svg>
+</Spoken>
                       </button>
 
                       <TrustJourney
@@ -438,8 +440,8 @@ export default function FamilyParent() {
         {/* ── How they are today: the check-in, and the help they've asked for ── */}
         {tab === 'today' && j && (
           <BlurFade delay={3}>
-            <div role="tabpanel" aria-label={tr('How {elderName} is today', { elderName })} style={{ marginTop: '18px' }}>
-              <h2 style={{ ...sectionH, fontSize: 'var(--text-lg)' }}>{tr('How {elderName} is today', { elderName })}</h2>
+            <div role="tabpanel" aria-labelledby="panel-today" style={{ marginTop: '18px' }}>
+              <h2 id="panel-today" style={{ ...sectionH, fontSize: 'var(--text-lg)' }}>{tr('How {elderName} is today', { elderName })}</h2>
               <p style={tabLead}>
                 {j.checkedInToday
                   ? tr('{elderName} has checked in today.', { elderName })
@@ -469,8 +471,8 @@ export default function FamilyParent() {
             use. This tab is also where sharing is explained, once. */}
         {tab === 'powers' && link && (
           <BlurFade delay={3}>
-            <div role="tabpanel" aria-label={tr('What you can do for {elderName}', { elderName })} style={{ marginTop: '18px' }}>
-              <h2 style={{ ...sectionH, fontSize: 'var(--text-lg)' }}>
+            <div role="tabpanel" aria-labelledby="panel-powers" style={{ marginTop: '18px' }}>
+              <h2 id="panel-powers" style={{ ...sectionH, fontSize: 'var(--text-lg)' }}>
                 {tr('What I can do for {elderName}', { elderName })}
               </h2>
               <p style={tabLead}>

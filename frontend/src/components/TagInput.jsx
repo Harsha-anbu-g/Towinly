@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { tr } from '../i18n';
+import Spoken from './Spoken';
 
 const SKY_TINT = 'var(--blue-tint)';
 const SKY_BORDER = 'var(--blue-soft)';
@@ -81,9 +82,8 @@ export default function TagInput({ id, value = [], onChange, placeholder = tr('T
               alignItems: 'center',
               justifyContent: 'center',
             }}
-            aria-label={tr('Remove {tag}', { tag })}
           >
-            ×
+            <Spoken words={tr('Remove {tag}', { tag })}>×</Spoken>
           </button>
         </span>
       ))}

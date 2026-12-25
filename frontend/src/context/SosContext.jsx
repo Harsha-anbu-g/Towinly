@@ -117,7 +117,8 @@ export function SosProvider({ children }) {
 
   useEffect(() => {
     const noteHeldKey = (event) => {
-      if (event.repeat && (event.key === 'Enter' || event.key === ' ')) heldKeyAt.current = Date.now();
+      // Holding Enter presses again and again. Space presses once, when it is let go.
+      if (event.repeat && event.key === 'Enter') heldKeyAt.current = Date.now();
     };
     window.addEventListener('keydown', noteHeldKey, true);
     return () => window.removeEventListener('keydown', noteHeldKey, true);

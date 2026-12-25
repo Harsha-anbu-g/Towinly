@@ -14,6 +14,7 @@ import {
 import { useToast } from '../../context/useToast';
 import { guestStateLabel } from '../../lib/reunionSteps';
 import { tr } from '../../i18n';
+import Spoken from '../Spoken';
 
 const NEXT_STATE = { REMEMBERED: 'FOUND', FOUND: 'REACHED', REACHED: 'COMING' };
 const chip = {
@@ -83,7 +84,7 @@ export default function GuestList({ reunion, mode, canEdit, addPrimary = false, 
           ) : (
             <button type="button" className="btn-text" disabled={busy} onClick={() => setState(g, 'CANNOT_COME')}>{tr('Cannot come')}</button>
           )}
-          <button type="button" className="btn-text" disabled={busy} onClick={() => setRemoving(g)} aria-label={tr('Take {name} off the list', { name: g.name })}>{tr('Take off')}</button>
+          <button type="button" className="btn-text" disabled={busy} onClick={() => setRemoving(g)}><Spoken words={tr('Take {name} off the list', { name: g.name })}>{tr('Take off')}</Spoken></button>
         </div>
       );
     }

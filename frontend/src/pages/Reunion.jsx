@@ -13,6 +13,7 @@ import { useAuth } from '../context/useAuth';
 import { useToast } from '../context/useToast';
 import { STEP_NAMES, guestLine, stepIndex } from '../lib/reunionSteps';
 import { tr } from '../i18n';
+import Spoken from '../components/Spoken';
 
 const SFText = `-apple-system, 'SF Pro Text', system-ui, sans-serif`;
 
@@ -23,18 +24,19 @@ function Row({ reunion, last }) {
   return (
     <Link
       to={`/reunion/${reunion.id}`}
-      aria-label={tr('{institution}. {stage}', { institution: reunion.institution, stage })}
       style={{
         display: 'flex', alignItems: 'center', gap: 12, minHeight: 64, padding: '12px 0', textDecoration: 'none',
         borderBottom: last ? 'none' : '1px solid var(--border)',
       }}
     >
+<Spoken words={tr('{institution}. {stage}', { institution: reunion.institution, stage })}>
       <span style={{ flex: 1 }}>
         <span style={{ display: 'block', fontFamily: 'var(--font-display)', fontSize: 20, color: 'var(--ink)', letterSpacing: '-0.01em' }}>{reunion.institution}</span>
         <span style={{ display: 'block', fontSize: 'var(--text-sm)', color: stopped ? 'var(--ink-4)' : 'var(--blue-deep)', marginTop: 2 }}>{stage}</span>
         <span style={{ display: 'block', fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', marginTop: 2 }}>{guestLine(reunion)}</span>
       </span>
       <ChevronRight size={18} color="var(--ink-4)" aria-hidden="true" />
+</Spoken>
     </Link>
   );
 }

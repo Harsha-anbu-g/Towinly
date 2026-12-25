@@ -202,7 +202,7 @@ export default function FamilyParent() {
         <NavBar />
         <div className="page">
           {backBtn}
-          <div style={{ ...cardStyle, padding: '40px 24px', textAlign: 'center', marginTop: '16px' }}>
+          <div className="empty" style={{ ...cardStyle, padding: '40px 24px', textAlign: 'center', marginTop: '16px' }}>
             <p style={{ fontSize: '16px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px', fontFamily: SF }}>
               {tr('This parent is no longer linked to you')}
             </p>
@@ -306,7 +306,7 @@ export default function FamilyParent() {
                   </ul>
                 </div>
               ) : (
-                sharedHelpers.map(h => {
+                <div className="rows">{sharedHelpers.map(h => {
                   // The doing is folded in beside the seeing. Each control only
                   // shows when the parent granted that power AND the ladder is at
                   // the point it applies — the same gate each component holds on
@@ -317,6 +317,7 @@ export default function FamilyParent() {
                   return (
                     <div
                       key={h.connectionId}
+                      className="wide-card"
                       style={{
                         ...cardStyle,
                         border: h.readyToMeet
@@ -327,6 +328,8 @@ export default function FamilyParent() {
                           : 'var(--canvas)',
                       }}
                     >
+                      <div className="wide-in">
+                      <div className="wide-a">
                       {/* Identity is one target: avatar, name, badge and chevron
                           all open the profile, instead of a name link plus a
                           second "see their full profile" line saying the same. */}
@@ -381,6 +384,8 @@ export default function FamilyParent() {
                         </p>
                       )}
 
+                      </div>
+                      <div className="wide-b">
                       <FamilyHelperConnect
                         helper={h}
                         standing={standings.find(s => s.standingConnectionId === h.connectionId)}
@@ -416,9 +421,11 @@ export default function FamilyParent() {
                           )}
                         </div>
                       )}
+                      </div>
+                      </div>
                     </div>
                   );
-                })
+                })}</div>
               )}
             </div>
           </BlurFade>
@@ -466,6 +473,7 @@ export default function FamilyParent() {
                 {tr('{elderName} decides each of these. Anything you do is done for {firstName}, with your name on it.', { elderName, firstName })}
               </p>
 
+              <div className="cols">
               <div style={cardStyle}>
                 {POWERS.map(p => {
                   const isGranted = powers.includes(p.key);
@@ -542,6 +550,7 @@ export default function FamilyParent() {
                     </li>
                   ))}
                 </ul>
+              </div>
               </div>
             </div>
           </BlurFade>

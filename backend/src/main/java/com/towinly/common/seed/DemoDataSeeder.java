@@ -145,6 +145,7 @@ public class DemoDataSeeder implements ApplicationRunner {
     private static final CityPin CHENNAI    = new CityPin(new BigDecimal("13.0827"), new BigDecimal("80.2707"),  "Chennai");
     private static final CityPin COIMBATORE = new CityPin(new BigDecimal("11.0168"), new BigDecimal("76.9558"),  "Coimbatore");
     private static final CityPin SALEM      = new CityPin(new BigDecimal("11.6643"), new BigDecimal("78.1460"),  "Salem");
+    private static final CityPin MONTREAL_UNNAMED = new CityPin(MONTREAL.lat(), MONTREAL.lng(), null);
 
     private final UserRepository userRepository;
     private final ElderProfileRepository elderProfileRepository;
@@ -223,7 +224,7 @@ public class DemoDataSeeder implements ApplicationRunner {
 
     private void seed() {
         User margaret = ensureUser(ELDER_DEMO_EMAIL, "+14165550101", UserRole.ELDER, ELDER_DEMO_PASSWORD);
-        User james    = ensureUser(HELPER_DEMO_EMAIL, "+14385355782", UserRole.HELPER, "123456789");
+        User james    = ensureUser(HELPER_DEMO_EMAIL, "+14385355782", UserRole.HELPER, "123456789", MONTREAL_UNNAMED);
         User priya    = ensureUser("demo.priya@towin.app", "+14165550103", UserRole.HELPER, "DemoPriya!2026");
         User tom      = ensureUser("demo.tom@towin.app",   "+14165550104", UserRole.HELPER, "DemoTom!2026",   TORONTO);
         User david    = ensureUser("demo.david@towin.app", "+14165550105", UserRole.ELDER,  "DemoDavid!2026");
@@ -1504,7 +1505,7 @@ public class DemoDataSeeder implements ApplicationRunner {
                 u.setLocationLat(CoarseLocation.snap(home.lat().add(jitter(email))));
                 u.setLocationLng(CoarseLocation.snapLng(home.lng().add(jitter(email + "lng"))));
                 u.setCity(home.city());
-                u.setTownHidden(false);
+                u.setTownHidden(home.city() == null);
                 u.setDateOfBirth(role == UserRole.ELDER ? LocalDate.of(1953, 5, 14) : LocalDate.of(2003, 3, 14));
                 u.setVerificationStatus(VerificationStatus.VERIFIED);
                 u.setPhoneVerified(true);
@@ -1536,6 +1537,7 @@ public class DemoDataSeeder implements ApplicationRunner {
                 .locationLat(CoarseLocation.snap(home.lat().add(jitter(email))))
                 .locationLng(CoarseLocation.snapLng(home.lng().add(jitter(email + "lng"))))
                 .city(home.city())
+                .townHidden(home.city() == null)
                 .isActive(true)
                 .dateOfBirth(role == UserRole.ELDER ? LocalDate.of(1953, 5, 14) : LocalDate.of(2003, 3, 14))
                 .build();

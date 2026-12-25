@@ -25,7 +25,7 @@ export function Proof({ person }) {
     </span>
   );
   return (
-    <p style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 12px', fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', margin: '6px 0 0' }}>
+    <p className="proof" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 12px', fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', margin: '6px 0 0' }}>
       {rating
         ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 600, color: 'var(--ink)' }}><span aria-hidden className="star-lit">★</span>{rating}</span>
         : <span>{tr('No reviews yet.')}</span>}
@@ -43,9 +43,10 @@ export default function DiscoverCard({ person, index = 0, fallbackName, tags = [
   );
   return (
     <div style={{ background: 'var(--canvas)', borderRadius: '18px', padding: '20px', border: '1px solid var(--border)', animation: `fadeSlideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) ${index * 0.05}s both` }}>
-      <div style={{ display: 'flex', gap: '14px', alignItems: 'flex-start' }}>
+      <div className="person" style={{ display: 'flex', gap: '14px', alignItems: 'flex-start' }}>
         <Avatar name={person.name} photoUrl={person.photoUrl} size={50} />
-        <div style={{ flex: 1, minWidth: 0 }}>
+        <div className="person-text" style={{ flex: 1, minWidth: 0 }}>
+          <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
             <p style={{ fontWeight: 600, fontSize: 'var(--text-base)', color: 'var(--ink)', margin: 0 }}>{person.name || fallbackName}</p>
             {person.age != null && (
@@ -57,7 +58,9 @@ export default function DiscoverCard({ person, index = 0, fallbackName, tags = [
               {person.city}{person.city && person.distanceKm > 0 ? ' · ' : ''}{person.distanceKm > 0 ? tr('{km} km away', { km: Math.round(person.distanceKm * 10) / 10 }) : ''}
             </p>
           )}
+          </div>
           <Proof person={person} />
+          <div className="person-about">
           <MutualFriends person={person} />
           {person.bio && <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate-dark)', margin: '8px 0 0', lineHeight: 1.5 }}>{person.bio}</p>}
           {tags.length > 0 && (
@@ -67,8 +70,9 @@ export default function DiscoverCard({ person, index = 0, fallbackName, tags = [
               ))}
             </div>
           )}
+          </div>
         </div>
-        <div className="card-actions" style={{ display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'stretch', flexShrink: 0 }}>
+        <div className="card-actions person-do" style={{ display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'stretch', flexShrink: 0 }}>
           {status === 'connected' ? pill(tr('Friends'), 'var(--green-deep)')
             : status === 'requested' ? pill(tr('Requested'), 'var(--ink-slate)')
             : status && status !== 'invited' ? pill(status, 'var(--ink-slate)')

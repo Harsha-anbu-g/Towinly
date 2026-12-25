@@ -3,7 +3,7 @@ import { tr } from '../i18n';
 /** Says a load failed, so it is never mistaken for "nothing here", and offers another try. */
 export default function LoadFailed({ onRetry, style }) {
   return (
-    <div style={{
+    <div className="empty" style={{
       background: 'var(--canvas)', border: '1px solid var(--border)', borderRadius: '18px',
       padding: '24px', marginBottom: '14px', textAlign: 'center', ...style,
     }}>

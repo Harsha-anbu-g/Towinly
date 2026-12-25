@@ -277,9 +277,10 @@ export default function FamilyHome() {
           <BlurFade delay={3}>
             <div style={{ margin: '8px 0 16px' }}>
               <h2 style={{ ...sectionH, fontSize: 'var(--text-lg)', marginBottom: '12px' }}>{tr('They added you as family')}</h2>
+              <div className="rows">
               {incoming.map(r => (
-                <div key={r.id} style={cardStyle}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                <div key={r.id} className="req" style={cardStyle}>
+                  <div className="req-who" style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
                     <Avatar name={r.otherUserName} size={48} />
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <p style={{ fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--ink)', fontFamily: SF, margin: 0 }}>{r.otherUserName}</p>
@@ -290,7 +291,7 @@ export default function FamilyHome() {
                       </p>
                     </div>
                   </div>
-                  <div style={{ display: 'flex', gap: '10px', marginTop: '14px' }}>
+                  <div className="btn-row" style={{ display: 'flex', gap: '10px', marginTop: '14px' }}>
                     <button
                       onClick={() => respond(r.id, true)}
                       disabled={busyId === r.id}
@@ -304,6 +305,7 @@ export default function FamilyHome() {
                   </div>
                 </div>
               ))}
+              </div>
             </div>
           </BlurFade>
         )}
@@ -313,9 +315,10 @@ export default function FamilyHome() {
           <BlurFade delay={3}>
             <div style={{ margin: '8px 0 16px' }}>
               <h2 style={{ ...sectionH, fontSize: 'var(--text-lg)', marginBottom: '12px' }}>{tr('Requests you sent')}</h2>
+              <div className="rows">
               {outgoing.map(r => (
-                <div key={r.id} style={cardStyle}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                <div key={r.id} className="req" style={cardStyle}>
+                  <div className="req-who" style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
                     <Avatar name={r.otherUserName} size={48} />
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <p style={{ fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--ink)', fontFamily: SF, margin: 0 }}>{r.otherUserName}</p>
@@ -324,13 +327,14 @@ export default function FamilyHome() {
                       </p>
                     </div>
                   </div>
-                  <div style={{ marginTop: '14px' }}>
+                  <div className="btn-row" style={{ marginTop: '14px' }}>
                     <button onClick={() => cancelRequest(r.id)} disabled={busyId === r.id} style={{ ...ghostBtn, width: '100%' }}>
                       {tr('Cancel request')}
                     </button>
                   </div>
                 </div>
               ))}
+              </div>
             </div>
           </BlurFade>
         )}
@@ -340,7 +344,7 @@ export default function FamilyHome() {
           <div>
             {loaded && failed.links && linked.length === 0 && <LoadFailed onRetry={() => load()} />}
             {loaded && !failed.links && linked.length === 0 && (
-              <div style={{ ...cardStyle, padding: '40px 24px', textAlign: 'center' }}>
+              <div className="empty" style={{ ...cardStyle, padding: '40px 24px', textAlign: 'center' }}>
                 <p style={{ fontSize: '16px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px', fontFamily: SF }}>
                   {tr('No parent linked yet')}
                 </p>
@@ -350,12 +354,15 @@ export default function FamilyHome() {
               </div>
             )}
 
+            <div className="rows">
             {elders.map(l => {
               const j = journey.find(e => e.elderId === l.elderId);
               const sharedCount = (j?.sharedHelpers || []).length;
               const band = reassuranceFor(l.otherUserName, j, alerts, l.elderId, failed.alerts || failed.journey);
               return (
-                <div key={l.id} style={cardStyle}>
+                <div key={l.id} className="wide-card" style={cardStyle}>
+                  <div className="wide-in">
+                  <div className="wide-a">
                   {/* "Is Mum okay" — the band the whole page leads with. */}
                   <div style={{
                     margin: '0 0 14px', padding: '10px 14px', borderRadius: '12px',
@@ -389,6 +396,8 @@ export default function FamilyHome() {
                       {tr('Linked')}
                     </span>
                   </div>
+                  </div>
+                  <div className="wide-b">
 
                   {/* US-002: parent status line — check-in chip + open help requests */}
                   {j && (
@@ -433,6 +442,7 @@ export default function FamilyHome() {
                       list stays skimmable no matter how much is going on. */}
                   <button
                     type="button"
+                    className="open-page"
                     onClick={() => navigate(`/family-home/parent/${l.elderId}`)}
                     style={{
                       display: 'flex', width: '100%', alignItems: 'center', justifyContent: 'space-between',
@@ -450,10 +460,13 @@ export default function FamilyHome() {
                       <path d="M1.5 1L8.5 8L1.5 15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
                   </button>
+                  </div>
+                  </div>
 
                 </div>
               );
             })}
+            </div>
           </div>
         </BlurFade>
 
@@ -468,6 +481,7 @@ export default function FamilyHome() {
               {tr('Type their exact Towinly username, email or phone. They must say yes before you see anything.')}
             </p>
             <form onSubmit={sendRequest} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div className="fields">
               <div>
                 <label htmlFor="parent-identifier" style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>
                   {tr('Username, email or phone')}
@@ -480,10 +494,11 @@ export default function FamilyHome() {
                 </label>
                 <SmoothInput id="parent-relationship" {...f('relationship')} className="field" placeholder={tr('Daughter, Son, Niece…')} />
               </div>
+              </div>
               {formMsg && (
                 <p className="danger-text" style={{ fontSize: 'var(--text-sm)', fontWeight: 500, margin: 0 }}>{formMsg}</p>
               )}
-              <div style={{ display: 'flex', gap: '10px' }}>
+              <div className="btn-row" style={{ display: 'flex', gap: '10px' }}>
                 <button type="submit" disabled={sending} style={{ ...fillBtn, flex: 1, fontSize: '16px' }}>
                   {sending ? tr('Sending…') : tr('Send request')}
                 </button>
@@ -506,7 +521,7 @@ export default function FamilyHome() {
 
             {loaded && failed.alerts && <LoadFailed onRetry={() => load()} />}
             {loaded && !failed.alerts && alerts.length === 0 && (
-              <div style={{ ...cardStyle, padding: '32px 24px', textAlign: 'center' }}>
+              <div className="empty" style={{ ...cardStyle, padding: '32px 24px', textAlign: 'center' }}>
                 <p style={{ fontSize: '16px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px', fontFamily: SF }}>
                   {tr('No alerts right now')}
                 </p>
@@ -516,6 +531,7 @@ export default function FamilyHome() {
               </div>
             )}
 
+            <div className="rows">
             {alerts.map(a => {
               const kind = ALERT_KINDS[a.type] || { label: tr('Update'), color: 'var(--ink-3)' };
               // Name the parent, as the app does: SOS, quiet and first-meeting
@@ -527,7 +543,7 @@ export default function FamilyHome() {
                 NAME_FIRST_KINDS.has(a.type) && Boolean(a.body?.startsWith(`${a.elderName} `));
               const named = Boolean(a.elderName) && !opensWithName;
               return (
-                <div key={a.id} style={cardStyle}>
+                <div key={a.id} className="news" style={cardStyle}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                     <span style={{
                       fontSize: 'var(--text-sm)', fontWeight: 600, color: kind.color,
@@ -541,6 +557,7 @@ export default function FamilyHome() {
                       <span style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-4)' }}>{friendlyDate(a.createdAt)}</span>
                     )}
                   </div>
+                  <div className="news-what">
                   {named && (
                     <p style={{ fontSize: '16px', fontWeight: 600, color: 'var(--ink)', margin: '12px 0 0', lineHeight: 1.5 }}>
                       {a.elderName}
@@ -549,9 +566,11 @@ export default function FamilyHome() {
                   <p style={{ fontSize: '16px', fontWeight: named ? 400 : 600, color: 'var(--ink)', margin: named ? '2px 0 0' : '12px 0 0', lineHeight: 1.5 }}>
                     {a.body}
                   </p>
+                  </div>
                 </div>
               );
             })}
+            </div>
           </div>
         </BlurFade>
         )}

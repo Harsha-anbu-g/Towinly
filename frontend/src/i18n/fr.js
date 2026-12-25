@@ -1655,6 +1655,8 @@ export default {
     "Aller directement au tableau de bord",
   "Skip to main content":
     "Aller au contenu principal",
+  "Slow is smooth and smooth is fast.":
+    "Lentement, c'est en douceur, et en douceur, c'est rapide.",
   "So: any {agree} of {names}. That means {agree} of them can open it even if the other one says no.":
     "Donc : n'importe quels {agree} parmi {names}. Cela veut dire que {agree} d'entre eux peuvent l'ouvrir même si l'autre dit non.",
   "So: any {agree} of {names}. That means {agree} of them can open it even if the others say no.":
@@ -2321,8 +2323,8 @@ export default {
     "Votre signe de vie quotidien",
   "Your data stays private":
     "Vos données restent privées",
-  "Your family can only act on a friendship you share with them. Turn one on under Sharing above.":
-    "Votre famille ne peut agir que sur une amitié que vous partagez avec elle. Activez-en une dans Partage, plus haut.",
+  "Your family can only act on a friendship you share with them. Turn one on under Sharing.":
+    "Votre famille ne peut agir que sur une amitié que vous partagez avec elle. Activez-en une dans Partage.",
   "Your family can see how this friendship is going. They cannot change anything here.":
     "Votre famille peut voir comment évolue cette amitié. Elle ne peut rien changer ici.",
   "Your family can see you're safe.":

@@ -78,7 +78,7 @@ function MiniCard({ title, children }) {
 
 function CardGrid({ children }) {
   return (
-    <div style={{ display: 'grid', gap: '12px', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
+    <div className="guide-cols" style={{ display: 'grid', gap: '12px', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
       {children}
     </div>
   );

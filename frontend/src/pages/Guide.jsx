@@ -37,7 +37,7 @@ export default function Guide() {
           />
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <div className="guide-list" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           {STEPS.map(s => (
             <section key={s.id} id={s.id} style={{
               background: 'var(--canvas)', borderRadius: '18px', border: '1px solid var(--border)',

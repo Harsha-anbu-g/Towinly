@@ -90,6 +90,8 @@ export default function PassOnSheet() {
       <NavBar />
 
       <main className="page">
+        <div className="split split-even">
+        <div className="split-side">
         <BlurFade delay={2}>
           <Link to="/what-i-pass-on?tab=sealed" className="page-back">{SHEET.back}</Link>
           <h1 className="page-title">{SHEET.pageTitle}</h1>
@@ -111,8 +113,14 @@ export default function PassOnSheet() {
                 {SHEET.save}
               </button>
             </div>
+          </BlurFade>
+        )}
+        </div>
 
-            <h2 style={previewHeading}>{SHEET.previewHeading}</h2>
+        <div className="split-main">
+        {sheet && (
+          <BlurFade delay={3}>
+            <h2 className="sheet-head" style={previewHeading}>{SHEET.previewHeading}</h2>
 
             {/* The copy itself, drawn from the same structure the file is written from. A line
                 that appears here appears there; neither can gain a line the other lacks.
@@ -151,6 +159,8 @@ export default function PassOnSheet() {
             </article>
           </BlurFade>
         )}
+        </div>
+        </div>
       </main>
     </div>
   );

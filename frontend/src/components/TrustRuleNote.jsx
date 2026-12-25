@@ -44,7 +44,7 @@ export default function TrustRuleNote({ customers, onSeeScore }) {
     fontSize: 'var(--text-sm)', fontWeight: 600, fontFamily: SF, cursor: 'pointer',
   };
   return (
-    <div style={{
+    <div className="note-bar" style={{
       background: 'var(--canvas)', border: '1px solid var(--border)', borderRadius: '18px',
       padding: '18px 20px', marginBottom: '16px',
     }}>

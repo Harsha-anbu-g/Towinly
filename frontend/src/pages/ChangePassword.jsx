@@ -86,6 +86,7 @@ export default function ChangePassword() {
               </div>
             ) : (
               <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div className="fields">
                 {!settingFirst && (
                   <div>
                     <label htmlFor="cp-current" style={labelStyle}>{tr('Current password')}</label>
@@ -106,12 +107,13 @@ export default function ChangePassword() {
                     onChange={e => setPw(p => ({ ...p, confirm: e.target.value }))}
                     placeholder={tr('Type it again')} className="field" required style={inputStyle} />
                 </div>
+                </div>
                 {msg && (
                   <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', fontWeight: 500, margin: 0 }}>
                     {msg}
                   </p>
                 )}
-                <button type="submit" disabled={saving} className="primary-btn" style={{ fontSize: '16px', marginTop: '4px' }}>
+                <button type="submit" disabled={saving} className="primary-btn btn-cap" style={{ fontSize: '16px', marginTop: '4px' }}>
                   {saving ? tr('Saving…') : settingFirst ? tr('Set password') : tr('Change password')}
                 </button>
               </form>

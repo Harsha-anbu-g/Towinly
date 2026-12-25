@@ -88,7 +88,8 @@ function TwoWayArrow() {
   );
 }
 
-const HEADLINE = { largest: 60, smallest: 34, stacked: 44 };
+const HEADLINE = { smallest: 34, stacked: 44 };
+const largestHeadline = () => Math.round(Math.max(60, Math.min(96, window.innerWidth * 0.057, window.innerHeight * 0.095)));
 
 function useFitHeadline(ref) {
   useLayoutEffect(() => {
@@ -104,20 +105,23 @@ function useFitHeadline(ref) {
     };
     const fit = () => {
       el.classList.remove('landing-hero-title--stack');
-      if (sizeToFit(HEADLINE.largest) >= HEADLINE.smallest) return;
+      if (sizeToFit(largestHeadline()) >= HEADLINE.smallest) return;
       el.classList.add('landing-hero-title--stack');
       sizeToFit(HEADLINE.stacked);
     };
     fit();
     document.fonts?.ready.then(() => { if (el.scrollWidth > el.parentElement.clientWidth) fit(); });
-    let room = el.parentElement.clientWidth;
-    const ro = new ResizeObserver(() => {
-      if (el.parentElement.clientWidth === room) return;
-      room = el.parentElement.clientWidth;
+    const measure = () => `${el.parentElement.clientWidth} ${largestHeadline()}`;
+    let room = measure();
+    const refit = () => {
+      if (measure() === room) return;
+      room = measure();
       fit();
-    });
+    };
+    const ro = new ResizeObserver(refit);
     ro.observe(el.parentElement);
-    return () => ro.disconnect();
+    window.addEventListener('resize', refit);
+    return () => { ro.disconnect(); window.removeEventListener('resize', refit); };
   }, [ref]);
 }
 
@@ -137,7 +141,7 @@ function Hero({ partRef, onJump }) {
       </div>
       <div className="landing-hero-head">
         <p style={{
-          fontFamily: SERIF, fontSize: '22px', fontWeight: 400, color: 'var(--ink-slate)',
+          fontFamily: SERIF, fontSize: 'var(--motto)', fontWeight: 400, color: 'var(--ink-slate)',
           letterSpacing: '-0.01em', lineHeight: 1.3, margin: '0 0 6px',
         }}>
           {emphasize(tr('It takes *two* To Win.'), (part) => <span style={{ fontStyle: 'italic' }}>{part}</span>)}

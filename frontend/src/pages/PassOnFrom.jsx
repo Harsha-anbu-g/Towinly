@@ -115,7 +115,7 @@ export default function PassOnFrom() {
                       {FROM_PAGE.empty(name)}
                     </p>
                   </div>
-                ) : items.map(item => (
+                ) : <div className="rows">{items.map(item => (
                   <PassOnReadCard
                     key={item.id}
                     item={item}
@@ -127,7 +127,7 @@ export default function PassOnFrom() {
                     onCancelReport={closeReport}
                     onSendReport={sendReport}
                   />
-                ))}
+                ))}</div>}
               </div>
             </BlurFade>
           </>

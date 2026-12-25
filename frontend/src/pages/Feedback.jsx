@@ -103,6 +103,11 @@ export default function Feedback() {
         .fb-portfolio:hover { border-color: var(--trust-gold); }
         .fb-3col { display: grid; gap: 14px; }
         .fb-ratings { display: grid; gap: 10px; }
+        @media (min-width: 1025px) {
+          .fb-shell { grid-template-columns: minmax(0, 1fr) 400px; gap: 24px; }
+          .fb-ratings { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 40px; }
+        }
+        @media (min-width: 1200px) { .fb-3col { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
         @media (max-width: 860px) {
           .fb-shell { grid-template-columns: minmax(0, 1fr); }
           .fb-left { position: static; }
@@ -122,7 +127,7 @@ export default function Feedback() {
         {/* ── LEFT: Feedback form ── */}
         <div>
           {submitted ? (
-            <div className="fb-card" style={{ textAlign: 'center', padding: '64px 36px' }}>
+            <div className="fb-card empty" style={{ textAlign: 'center', padding: '64px 36px' }}>
               <h2 style={{ fontFamily: SF, fontSize: 'var(--text-xl)', fontWeight: 600, color: 'var(--ink)', margin: '0 0 10px' }}>
                 {tr('Thank you')}
               </h2>
@@ -185,7 +190,7 @@ export default function Feedback() {
                     ))}
                   </div>
                 </div>
-                <button type="submit" disabled={loading} style={{
+                <button type="submit" disabled={loading} className="btn-cap" style={{
                   width: '100%', height: '48px',
                   background: loading ? 'var(--blue-mid)' : 'var(--blue)',
                   color: '#fff', border: 'none', borderRadius: '9999px',

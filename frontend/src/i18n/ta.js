@@ -1655,6 +1655,8 @@ export default {
     "நேராக டாஷ்போர்டுக்குச் செல்",
   "Skip to main content":
     "முதன்மை உள்ளடக்கத்துக்குச் செல்",
+  "Slow is smooth and smooth is fast.":
+    "மெதுவானது சீரானது; சீரானது வேகமானது.",
   "So: any {agree} of {names}. That means {agree} of them can open it even if the other one says no.":
     "அதாவது: {names}-இல் யாராவது {agree} பேர். மற்றவர் மறுத்தாலும் அவர்களில் {agree} பேர் அதைத் திறக்கலாம்.",
   "So: any {agree} of {names}. That means {agree} of them can open it even if the others say no.":
@@ -2321,8 +2323,8 @@ export default {
     "உங்கள் தினசரி வருகைப் பதிவு",
   "Your data stays private":
     "உங்கள் தரவு தனிப்பட்டதாகவே இருக்கும்",
-  "Your family can only act on a friendship you share with them. Turn one on under Sharing above.":
-    "நீங்கள் பகிரும் நட்பில் மட்டுமே உங்கள் குடும்பம் செயல்பட முடியும். மேலே உள்ள 'பகிர்வு' பகுதியில் ஒன்றை இயக்குங்கள்.",
+  "Your family can only act on a friendship you share with them. Turn one on under Sharing.":
+    "நீங்கள் பகிரும் நட்பில் மட்டுமே உங்கள் குடும்பம் செயல்பட முடியும். 'பகிர்வு' பகுதியில் ஒன்றை இயக்குங்கள்.",
   "Your family can see how this friendship is going. They cannot change anything here.":
     "இந்த நட்பு எப்படிப் போகிறது என்று உங்கள் குடும்பம் பார்க்கலாம். இங்கே அவர்களால் எதையும் மாற்ற முடியாது.",
   "Your family can see you're safe.":

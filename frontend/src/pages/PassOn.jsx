@@ -308,6 +308,7 @@ export default function PassOn() {
                 <Empty>{STORY_BOX.empty}</Empty>
               )}
 
+              <div className="rows">
               {stories.map(item => (
                 <PassOnItemCard
                   key={item.id}
@@ -316,6 +317,7 @@ export default function PassOn() {
                   onRemove={setPendingRemove}
                 />
               ))}
+              </div>
             </div>
           </BlurFade>
         )}
@@ -328,12 +330,12 @@ export default function PassOn() {
                   including the part that matters most, which is that nothing here
                   happens on its own. There is no timer and no button anywhere that
                   passes a letter on. */}
-              <p style={{
+              <p className="full" style={{
                 fontSize: '16px', color: 'var(--ink-slate)', lineHeight: 1.6,
                 background: 'var(--canvas)', border: '1px solid var(--border)',
                 borderRadius: '14px', padding: '16px 20px', margin: '0 0 16px',
               }}>
-                {LETTERS.howItWorks}
+                <span className="measure">{LETTERS.howItWorks}</span>
               </p>
 
               {writingHere('LETTER') ? (
@@ -364,6 +366,7 @@ export default function PassOn() {
                 <Empty>{LETTERS.empty}</Empty>
               )}
 
+              <div className="rows">
               {letters.map(item => (
                 <PassOnItemCard
                   key={item.id}
@@ -372,6 +375,7 @@ export default function PassOn() {
                   onRemove={setPendingRemove}
                 />
               ))}
+              </div>
             </div>
           </BlurFade>
         )}
@@ -400,6 +404,7 @@ export default function PassOn() {
               {/* What is inside comes before who can open it one day. She reads down the
                   screen from her own things to the arrangement around them, and only the
                   first of those is something she came here to change. */}
+              <div className="cols">
               {!settingUp && setup?.armed && (
                 <SealedItems
                   items={sealedItems}
@@ -420,6 +425,7 @@ export default function PassOn() {
                   onChange={() => setSettingUp(true)}
                 />
               )}
+              </div>
 
               {!settingUp && failed.sealed && <LoadFailed onRetry={load} />}
               {!settingUp && !(failed.sealed && !setup) && !setup?.armed && (
@@ -551,7 +557,7 @@ function NotAWillPrimer({ open, onToggle }) {
             <path d="M15 3v4h4" /><path d="M9 13h6" /><path d="M9 17h4" />
           </svg>
         </span>
-        <p style={{ flex: 1, minWidth: '200px', fontSize: '16px', color: 'var(--ink)', margin: 0, lineHeight: 1.45 }}>
+        <p className="full" style={{ flex: 1, minWidth: '200px', fontSize: '16px', color: 'var(--ink)', margin: 0, lineHeight: 1.45 }}>
           {NOT_A_WILL.short}
         </p>
         <button
@@ -579,10 +585,12 @@ function NotAWillPrimer({ open, onToggle }) {
 /** The Sealed box as it reads before there is anything in it: one teaching card. */
 function SealedBoxTeaching() {
   return (
-    <div style={{
+    <div className="wide-card" style={{
       background: 'var(--canvas)', borderRadius: '18px', border: '1px solid var(--border)',
       padding: '28px 24px',
     }}>
+      <div className="wide-in">
+      <div className="wide-a">
       <span aria-hidden="true" style={{
         width: '52px', height: '52px', borderRadius: '50%', background: 'var(--gold-wash)',
         display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '16px',
@@ -603,6 +611,8 @@ function SealedBoxTeaching() {
       <p style={{ fontSize: '17px', color: 'var(--ink-slate)', lineHeight: 1.6, margin: '10px 0 0' }}>
         {SEALED_BOX.body}
       </p>
+      </div>
+      <div className="wide-b">
 
       <h3 style={{ ...subHead, marginTop: '24px' }}>{SEALED_BOX.safetyHeading}</h3>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '10px' }}>
@@ -621,6 +631,8 @@ function SealedBoxTeaching() {
         <p style={{ fontSize: '16px', color: 'var(--ink-slate)', lineHeight: 1.6, margin: '10px 0 0' }}>
           {SEALED_BOX.after}
         </p>
+      </div>
+      </div>
       </div>
     </div>
   );

@@ -95,7 +95,7 @@ function Meter({ label, earned, max, shape }) {
     }
   }
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '7px 0' }}>
+    <div className="meter" style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '7px 0' }}>
       <span style={{ fontFamily: SF, fontSize: 'var(--text-sm)', color: GREY, width: '92px', flexShrink: 0 }}>
         {label}
       </span>
@@ -255,7 +255,7 @@ function FamilyCard({ family }) {
 function ProfileGroup({ group }) {
   const { label, completed, doneCount, itemCount, items } = group;
   return (
-    <div style={{
+    <div className="trust-group" style={{
       borderRadius: '14px', padding: '14px 16px',
       background: completed ? BG : 'var(--card-idle)',
       border: `1px solid ${completed ? 'var(--sky-line-4)' : 'var(--hairline)'}`,
@@ -317,7 +317,7 @@ function ProfileCard({ profile, onGoToProfile }) {
         </div>
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '16px' }}>
+      <div className="trust-groups" style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '16px' }}>
         {profile.groups.map(g => <ProfileGroup key={g.key} group={g} />)}
       </div>
 
@@ -347,7 +347,7 @@ function CustomerCard({ c }) {
   // One plain line stands in for a bar and meters that would all read zero.
   if (isWaiting(c)) {
     return (
-      <div style={{ ...card, padding: '18px 20px', marginBottom: '12px' }}>
+      <div className="earner" style={{ ...card, padding: '18px 20px', marginBottom: '12px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <Avatar name={c.customerName} photoUrl={c.customerPhotoUrl} size={40} />
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -366,7 +366,7 @@ function CustomerCard({ c }) {
     );
   }
   return (
-    <div style={{ ...card, padding: '18px 20px', marginBottom: '12px' }}>
+    <div className="earner" style={{ ...card, padding: '18px 20px', marginBottom: '12px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
         <Avatar name={c.customerName} photoUrl={c.customerPhotoUrl} size={40} />
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -388,7 +388,7 @@ function CustomerCard({ c }) {
       {/* Two-tone bar (matches the dashboard ladder): the light-blue track is the
           "still to earn" strip, the deep-blue fill is the "earned" strip — so the
           remaining portion stays visible instead of vanishing into the card. */}
-      <div style={{ height: '6px', borderRadius: '9999px', background: 'var(--border)', marginBottom: '8px', overflow: 'hidden' }}>
+      <div className="earner-bar" style={{ height: '6px', borderRadius: '9999px', background: 'var(--border)', marginBottom: '8px', overflow: 'hidden' }}>
         {/* GPU-only fill: scaleX instead of width so the reveal never thrashes layout */}
         <div style={{
           height: '100%', width: '100%', background: 'var(--trust-gold)', borderRadius: '9999px',
@@ -397,8 +397,9 @@ function CustomerCard({ c }) {
         }} />
       </div>
 
-      <div style={{ borderTop: '1px solid var(--hairline-3)', paddingTop: '6px' }}>
+      <div className="earner-parts" style={{ borderTop: '1px solid var(--hairline-3)', paddingTop: '6px' }}>
         <Meter label={tr('Trust stages')} earned={c.rooting} max={c.rootingMax} shape="dot" />
+        <div>
         <Meter label={tr('Their review')} earned={c.review}  max={c.reviewMax}  shape="star" />
         {/* An empty star row has two different causes, and five grey stars on
             their own read as a poor rating. Say which one it is: still climbing
@@ -412,6 +413,7 @@ function CustomerCard({ c }) {
               : tr("{firstName} hasn't left a review yet.", { firstName: firstName(c.customerName) })}
           </p>
         )}
+        </div>
         <Meter label={tr('Your profile')} earned={c.profile} max={c.profileMax} shape="dot" />
         {c.familyMax > 0 && (
           <Meter label={tr('Family')} earned={c.family} max={c.familyMax} shape="dot" />
@@ -478,9 +480,13 @@ export default function Trust() {
           <>
             {/* The server speaks the new rule once any card carries `counted`. */}
             <TrustRuleNote customers={customers} />
+            <div className="trust-page">
+            <div className="trust-score">
             <ScoreSummary data={data} />
             <FamilyCard family={data.family} />
+            </div>
 
+            <div className="trust-people">
             <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', margin: '24px 0 12px' }}>
               <h3 style={{ fontFamily: SFD, fontSize: '17px', fontWeight: 600, color: INK, margin: 0 }}>
                 {isHelper ? tr('People you help') : tr('Your helpers')}
@@ -493,7 +499,7 @@ export default function Trust() {
             </div>
 
             {customers.length === 0 ? (
-              <div style={{ ...card, padding: '40px 28px', textAlign: 'center' }}>
+              <div className="empty" style={{ ...card, padding: '40px 28px', textAlign: 'center' }}>
                 <p style={{ fontFamily: SFD, fontSize: '16px', fontWeight: 600, color: INK, margin: '0 0 6px' }}>
                   {tr('No one here yet')}
                 </p>
@@ -511,11 +517,15 @@ export default function Trust() {
                 </button>
               </div>
             ) : (
-              customers.map(c => <CustomerCard key={c.connectionId} c={c} />)
+              <div className="rows">{customers.map(c => <CustomerCard key={c.connectionId} c={c} />)}</div>
             )}
+            </div>
 
+            <div className="trust-profile">
             <div style={{ marginTop: '24px' }}>
               <ProfileCard profile={data.profile} onGoToProfile={() => navigate('/profile')} />
+            </div>
+            </div>
             </div>
           </>
         )}

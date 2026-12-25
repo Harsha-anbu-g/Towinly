@@ -82,6 +82,8 @@ export default function EmergencyContacts() {
       <NavBar />
 
       <div className="page">
+      <div className="split">
+      <div className="split-side">
       <BlurFade delay={1}>
         <h1 className="page-title">{tr('Emergency Contacts')}</h1>
         <p className="page-lead">{tr("We'll alert these people if you don't check in for several days.")}</p>
@@ -127,7 +129,10 @@ export default function EmergencyContacts() {
         </div>
       </BlurFade>
 
+      </div>
+
       {/* Contacts section */}
+      <div className="split-main">
 
         {/* Section header */}
         <BlurFade delay={3}>
@@ -181,7 +186,7 @@ export default function EmergencyContacts() {
         {/* Empty state */}
         {loadState === 'ready' && contacts.length === 0 && (
           <BlurFade delay={4}>
-            <div style={{
+            <div className="empty" style={{
               background: 'var(--canvas)',
               borderRadius: '18px',
               padding: '48px 24px',
@@ -212,17 +217,18 @@ export default function EmergencyContacts() {
         )}
 
         {/* Contact cards */}
+        <div className="rows">
         {contacts.map((c, i) => (
             <BlurFade key={c.id} delay={4 + i * 0.5}>
-              <div style={{
+              <div className="row" style={{
                 background: 'var(--canvas)',
                 borderRadius: '18px',
                 overflow: 'hidden',
                 marginBottom: '14px',
                 border: '1px solid var(--border)',
               }}>
-                <div style={{ padding: '20px 24px' }}>
-                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: '16px' }}>
+                <div className="req" style={{ padding: '20px 24px' }}>
+                  <div className="req-who" style={{ display: 'flex', alignItems: 'flex-start', gap: '16px' }}>
                     <Avatar name={c.name} size={52} />
                     <div style={{ flex: 1 }}>
                       <p style={{ fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--ink)', fontFamily: SF, marginBottom: '4px' }}>
@@ -241,7 +247,7 @@ export default function EmergencyContacts() {
                       </p>
                     </div>
                   </div>
-                  <div style={{ display: 'flex', gap: '10px', marginTop: '16px' }}>
+                  <div className="req-do" style={{ display: 'flex', gap: '10px', marginTop: '16px' }}>
                     <a href={`tel:${c.phone}`} style={{
                       flex: 1,
                       background: 'var(--canvas)',
@@ -282,6 +288,7 @@ export default function EmergencyContacts() {
               </div>
             </BlurFade>
         ))}
+        </div>
 
         {/* Add contact form */}
         {contacts.length < 3 && showAddForm && (
@@ -336,7 +343,7 @@ export default function EmergencyContacts() {
                     {msg}
                   </p>
                 )}
-                <div style={{ display: 'flex', gap: '10px' }}>
+                <div className="btn-row" style={{ display: 'flex', gap: '10px' }}>
                   <button
                     type="submit"
                     disabled={adding}
@@ -378,6 +385,8 @@ export default function EmergencyContacts() {
             </div>
           </BlurFade>
         )}
+      </div>
+      </div>
 
       </div>
 

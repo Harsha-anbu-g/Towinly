@@ -84,7 +84,7 @@ export default function SegmentedTabs({ segments, value, onChange, label = tr('F
 // Friendly per-segment empty state — shown when the active segment has no cards.
 export function SegmentEmpty({ icon, children }) {
   return (
-    <div style={{ background: 'var(--canvas)', border: '1px solid var(--hairline-2)', borderRadius: '18px', padding: '40px 24px', textAlign: 'center' }}>
+    <div className="empty" style={{ background: 'var(--canvas)', border: '1px solid var(--hairline-2)', borderRadius: '18px', padding: '40px 24px', textAlign: 'center' }}>
       <div aria-hidden="true" style={{ width: '52px', height: '52px', borderRadius: '50%', background: 'var(--blue-wash)', margin: '0 auto 14px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         {icon}
       </div>

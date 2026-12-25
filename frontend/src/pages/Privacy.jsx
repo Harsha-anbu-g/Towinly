@@ -16,7 +16,7 @@ export default function Privacy() {
 
         <LegalDraftNotice />
 
-        <LegalSections sections={privacySections(legalContactEmail())} />
+        <div className="cols"><LegalSections sections={privacySections(legalContactEmail())} /></div>
       </main>
     </div>
   );

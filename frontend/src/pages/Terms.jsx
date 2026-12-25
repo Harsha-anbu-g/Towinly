@@ -16,7 +16,7 @@ export default function Terms() {
 
         <LegalDraftNotice />
 
-        <LegalSections sections={termsSections(legalContactEmail())} />
+        <div className="cols"><LegalSections sections={termsSections(legalContactEmail())} /></div>
       </main>
     </div>
   );

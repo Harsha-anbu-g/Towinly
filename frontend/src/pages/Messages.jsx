@@ -7,12 +7,15 @@ import { pollVisible } from '../lib/pollVisible';
 import { parseServerDate } from '../lib/utils';
 import BlockButton from '../components/BlockButton';
 import LoadFailed from '../components/LoadFailed';
+import NavBar from '../components/NavBar';
 import { ResumeButton } from '../components/PausedCard';
 import Avatar from '../components/ui/Avatar';
 import TrustShell from '../components/TrustShell';
 import { useToast } from '../context/useToast';
 import { useAuth } from '../context/useAuth';
+import { useWide } from '../lib/useWide';
 import { dateLocale, tr } from '../i18n';
+import MessagesInbox from './MessagesInbox';
 
 const TRUST_LABELS = {
   get DISCOVERED() { return tr('Just Connected'); },
@@ -44,18 +47,38 @@ export default function Messages() {
   const isFamilyThread = searchParams.get('channel') === 'family';
   const { user } = useAuth();
   const myUserId = user?.userId;
-  return <Thread key={`${myUserId}/${connectionId}/${isFamilyThread}`}
-    connectionId={connectionId} isFamilyThread={isFamilyThread} myUserId={myUserId} />;
+  const wide = useWide();
+  const [changes, setChanges] = useState(0);
+  const onChange = useCallback(() => setChanges(n => n + 1), []);
+  return (
+    <div className="chat-page">
+      {wide && <NavBar refreshKey={changes} />}
+      <div className="chat-panes">
+        {wide && <MessagesInbox pane openId={connectionId} openFamily={isFamilyThread} refreshKey={changes} />}
+        <OpenChat connectionId={connectionId} isFamilyThread={isFamilyThread} myUserId={myUserId} onChange={onChange} />
+      </div>
+    </div>
+  );
 }
 
-function Thread({ connectionId, isFamilyThread, myUserId }) {
+function OpenChat(props) {
+  const chatKey = `${props.myUserId}/${props.connectionId}/${props.isFamilyThread}`;
+  const [texts, setTexts] = useState({});
+  const [sendingIn, setSendingIn] = useState({});
+  const setText = useCallback((change) => setTexts(all => ({ ...all, [chatKey]: change(all[chatKey] ?? '') })), [chatKey]);
+  const setSending = useCallback((on) => setSendingIn(all => ({ ...all, [chatKey]: on })), [chatKey]);
+  return (
+    <Thread key={chatKey} {...props} text={texts[chatKey] ?? ''} setText={setText}
+      sending={Boolean(sendingIn[chatKey])} setSending={setSending} />
+  );
+}
+
+function Thread({ connectionId, isFamilyThread, myUserId, onChange, text, setText, sending, setSending }) {
   const navigate = useNavigate();
   const { toast } = useToast();
   const sendVersion = useRef(0);
 
   const [messages, setMessages] = useState([]);
-  const [text, setText] = useState('');
-  const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [loadState, setLoadState] = useState('loading');
   const [friendship, setFriendship] = useState(undefined);
@@ -133,6 +156,7 @@ function Thread({ connectionId, isFamilyThread, myUserId }) {
         if (!incoming || incoming.id === acknowledged) return;
         await markMessagesSeen(connectionId);
         acknowledged = incoming.id;
+        onChange();
       } catch (err) {
         if (signal.aborted) return;
         const status = err?.response?.status;
@@ -142,7 +166,7 @@ function Thread({ connectionId, isFamilyThread, myUserId }) {
       }
     }, 5000);
     return stop;
-  }, [connectionId, isFamilyThread, myUserId, attempt]);
+  }, [connectionId, isFamilyThread, myUserId, attempt, onChange]);
 
   useEffect(() => {
     // Only auto-scroll when a genuinely new message arrives — never yank the
@@ -164,6 +188,7 @@ function Thread({ connectionId, isFamilyThread, myUserId }) {
       sendVersion.current += 1;
       setMessages(prev => prev.some(m => m.id === saved.id) ? prev : [...prev, saved]);
       setText(now => (now === words ? '' : now));
+      onChange();
       setSent(true);
       setTimeout(() => setSent(false), 1200);
     } catch (err) {
@@ -197,8 +222,7 @@ function Thread({ connectionId, isFamilyThread, myUserId }) {
   const banner = trustLevel ? TRUST_BANNERS[trustLevel] : null;
 
   return (
-    <div style={{
-      height: '100svh',
+    <div className="chat-thread" style={{
       background: 'var(--surface-pearl)',
       display: 'flex',
       justifyContent: 'center',
@@ -215,7 +239,7 @@ function Thread({ connectionId, isFamilyThread, myUserId }) {
       borderRight: '1px solid var(--border)',
      }}>
       {/* Chat header — iMessage style */}
-      <header className="chat-header" style={{
+      <header className="chat-header chat-row" style={{
         background: 'var(--canvas)',
         borderBottom: '1px solid var(--border)',
         padding: '12px 20px',
@@ -226,7 +250,7 @@ function Thread({ connectionId, isFamilyThread, myUserId }) {
         top: 0,
         zIndex: 10,
       }}>
-        <button onClick={() => navigate(-1)} aria-label={tr('Back')} style={{
+        <button onClick={() => navigate(-1)} aria-label={tr('Back')} className="chat-back" style={{
           background: 'none',
           border: 'none',
           cursor: 'pointer',
@@ -287,7 +311,7 @@ function Thread({ connectionId, isFamilyThread, myUserId }) {
 
       {/* Family thread: everyone reads the same notes — say so plainly. */}
       {isFamilyThread && (
-        <div style={{ background: 'var(--sky-ghost)', borderBottom: '1px solid var(--sky-hairline)', padding: '12px 20px', display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div className="chat-row" style={{ background: 'var(--sky-ghost)', borderBottom: '1px solid var(--sky-hairline)', padding: '12px 20px', display: 'flex', alignItems: 'center', gap: '10px' }}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }} aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', fontWeight: 500, fontFamily: SFText, margin: 0 }}>
             {tr('Family updates: the elder, the helper and the family all read the same notes.')}
@@ -297,7 +321,7 @@ function Thread({ connectionId, isFamilyThread, myUserId }) {
 
       {/* One consolidated trust hint (replaces the two stacked strips) */}
       {!isFamilyThread && trustLevel && (
-        <div style={{ background: 'var(--sky-ghost)', borderBottom: '1px solid var(--sky-hairline)', padding: '12px 20px', display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div className="chat-row" style={{ background: 'var(--sky-ghost)', borderBottom: '1px solid var(--sky-hairline)', padding: '12px 20px', display: 'flex', alignItems: 'center', gap: '10px' }}>
           <TrustShell size={18} color="var(--trust-gold)" style={{ flexShrink: 0 }} aria-hidden="true" />
           <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', fontWeight: 500, fontFamily: SFText, margin: 0 }}>
             {banner ? banner.text : tr("You're at the {stage} stage with {otherName}.", { stage: TRUST_LABELS[trustLevel] || trustLevel.replace(/_/g, ' '), otherName })}
@@ -307,7 +331,7 @@ function Thread({ connectionId, isFamilyThread, myUserId }) {
 
       {/* Report panel */}
       {showReport && (
-        <div style={{
+        <div className="chat-row" style={{
           background: 'var(--red-wash-2)',
           borderBottom: '1px solid var(--red-line)',
           padding: '16px 20px',
@@ -363,7 +387,7 @@ function Thread({ connectionId, isFamilyThread, myUserId }) {
       )}
 
       {/* Messages list */}
-      <div style={{
+      <div className="chat-row" style={{
         flex: 1,
         overflowY: 'auto',
         padding: '20px 20px',
@@ -455,7 +479,7 @@ function Thread({ connectionId, isFamilyThread, myUserId }) {
               }}>
                 {!isMe && <Avatar name={bubbleName} photoUrl={bubblePhotoUrl} size={28} />}
                 <div style={{
-                  maxWidth: '68%',
+                  maxWidth: 'min(68%, 560px)',
                   padding: '10px 14px',
                   borderRadius: isMe ? '18px 18px 4px 18px' : '18px 18px 18px 4px',
                   // Own bubble = pale blue tint with dark ink, the same as the app.
@@ -464,7 +488,7 @@ function Thread({ connectionId, isFamilyThread, myUserId }) {
                   background: isMe ? 'var(--blue-tint)' : 'var(--bubble-in)',
                   color: 'var(--ink)',
                 }}>
-                  <p style={{ fontSize: '16px', lineHeight: 1.45, fontFamily: SFText }}>{m.content}</p>
+                  <p style={{ fontSize: '16px', lineHeight: 1.45, fontFamily: SFText, overflowWrap: 'anywhere' }}>{m.content}</p>
                   <p style={{
                     fontSize: '13px',
                     marginTop: '4px',
@@ -481,7 +505,7 @@ function Thread({ connectionId, isFamilyThread, myUserId }) {
       </div>
 
       {lock && (
-        <div style={{
+        <div className="chat-row" style={{
           background: 'var(--amber-wash)', borderTop: '1px solid var(--gold-line)',
           padding: '16px 20px', textAlign: 'center',
         }}>
@@ -502,7 +526,7 @@ function Thread({ connectionId, isFamilyThread, myUserId }) {
         </div>
       )}
 
-      {!lock && <form onSubmit={send} style={{
+      {!lock && <form onSubmit={send} className="chat-row" style={{
         background: 'var(--canvas)',
         borderTop: '1px solid var(--border)',
         padding: '12px 16px',
@@ -514,7 +538,7 @@ function Thread({ connectionId, isFamilyThread, myUserId }) {
           <textarea
             aria-label={tr('Message')}
             value={text}
-            onChange={e => setText(e.target.value)}
+            onChange={e => { const typed = e.target.value; setText(() => typed); }}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault();

@@ -36,7 +36,7 @@ const GOLD_TEXT = 'var(--gold-deep)';     // small (sub-19px-bold) gold text —
 
 // The front page uses two text sizes only (owner call 2026-12-20, "uniform the
 // size"): every heading at HEADING, everything else at TEXT.
-const HEADING = '46px';
+const HEADING = 'var(--heading)';
 export const TEXT = 'var(--text-base)';
 
 // ── Presentational helpers ───────────────────────────────────────────────
@@ -179,7 +179,7 @@ export const SECTIONS = [
       <div>
         <Title>
           <span style={{ color: GOLD, display: 'inline-flex', alignItems: 'center', gap: '12px' }}>
-            <TrustShell size={40} strokeWidth={1.6} aria-hidden="true" style={{ flexShrink: 0 }} />
+            <TrustShell size={40} strokeWidth={1.6} aria-hidden="true" style={{ flexShrink: 0, width: 'max(40px, .87em)', height: 'max(40px, .87em)' }} />
             {tr('Trust Score')}
           </span>
         </Title>
@@ -214,6 +214,12 @@ export const SECTIONS = [
     id: 'rooting',
     render: () => (
       <div>
+        <p style={{
+          fontFamily: SERIF, fontSize: 'var(--motto)', color: SLATE,
+          letterSpacing: '-0.01em', lineHeight: 1.3, margin: '0 0 6px', textWrap: 'balance',
+        }}>
+          {tr('Slow is smooth and smooth is fast.')}
+        </p>
         <Title>
           {emphasize(tr('Rooting (*Trust* Ladder): how trust grows'), (part) => <span style={{ color: GOLD }}>{part}</span>)}
         </Title>

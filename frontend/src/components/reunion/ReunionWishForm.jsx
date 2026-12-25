@@ -40,6 +40,7 @@ export default function ReunionWishForm({ onSubmit, saving }) {
           <p id="reunion-institution-help" style={help}>{tr('For example: B.Sc. batch, Presidency College')}</p>
         )}
       </div>
+      <div className="fields">
       <div>
         <label htmlFor="reunion-years" style={label}>{tr('Which years?')}</label>
         <input id="reunion-years" className="field" value={years} onChange={(e) => setYears(e.target.value)} placeholder={tr('1968 to 1971')} />
@@ -47,6 +48,7 @@ export default function ReunionWishForm({ onSubmit, saving }) {
       <div>
         <label htmlFor="reunion-city" style={label}>{tr('Which city?')}</label>
         <input id="reunion-city" className="field" value={city} onChange={(e) => setCity(e.target.value)} />
+      </div>
       </div>
       <div>
         <label htmlFor="reunion-note" style={label}>{tr('Names you remember')}</label>

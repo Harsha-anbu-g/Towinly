@@ -124,6 +124,7 @@ export default function FamilyNeedsForParent({
         </p>
       )}
 
+      <div className="lines">
       {needs.map(n => (
         <div key={n.id} style={{ border: '1px solid var(--border)', borderRadius: '14px', padding: '12px 14px', marginBottom: '10px' }}>
           <p style={{ fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--ink)', fontFamily: SF, margin: 0 }}>
@@ -193,10 +194,12 @@ export default function FamilyNeedsForParent({
           )}
         </div>
       ))}
+      </div>
 
       {canManage && !formOpen && (
         <button
           type="button"
+          className="btn-cap"
           onClick={() => { setFormOpen(true); setFormMsg(''); }}
           style={{
             display: 'flex', width: '100%', alignItems: 'center', justifyContent: 'center',
@@ -229,6 +232,8 @@ export default function FamilyNeedsForParent({
             {tr('Ask for help for {parent}', { parent })}
           </p>
 
+          <div className="cols">
+          <div className="col">
           <div>
             <label htmlFor={`need-title-${elderId}`} style={{ display: 'block', fontSize: '16px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>
               {tr('What does {parent} need help with?', { parent })}
@@ -255,7 +260,9 @@ export default function FamilyNeedsForParent({
               style={{ resize: 'vertical', fontFamily: SFText, fontSize: '16px' }}
             />
           </div>
+          </div>
 
+          <div className="col">
           <div>
             <p id={`need-cat-${elderId}`} style={{ fontSize: '16px', fontWeight: 600, color: 'var(--ink)', margin: '0 0 8px' }}>
               {tr('What kind of help?')}
@@ -295,6 +302,8 @@ export default function FamilyNeedsForParent({
               ))}
             </div>
           </div>
+          </div>
+          </div>
 
           {formMsg && (
             <p role="alert" className="danger-text" style={{ fontSize: '16px', fontWeight: 500, margin: 0, lineHeight: 1.4 }}>{formMsg}</p>
@@ -304,7 +313,7 @@ export default function FamilyNeedsForParent({
             {tr("This goes out as {parent}'s request, with your name on it as the person who asked.", { parent })}
           </p>
 
-          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+          <div className="btn-row" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
             <button
               type="submit"
               disabled={posting}

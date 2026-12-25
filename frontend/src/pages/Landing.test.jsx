@@ -106,6 +106,12 @@ describe('Landing', () => {
     })
   })
 
+  it('opens the Trust Ladder part with the slow and smooth line', () => {
+    open()
+    const title = screen.getByRole('heading', { level: 2, name: /Trust Ladder/ })
+    expect(title.previousElementSibling).toHaveTextContent('Slow is smooth and smooth is fast.')
+  })
+
   it('stands the tortoise at the end of the ladder upright', () => {
     open()
     expect(document.querySelector('.landing-climb [style*="rotate"]')).toBeNull()

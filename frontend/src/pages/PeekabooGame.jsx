@@ -106,6 +106,8 @@ export default function PeekabooGame() {
       <NavBar />
 
       <div className="page" style={{ paddingBottom: '80px' }}>
+        <div className="split split-even">
+        <div className="split-side">
 
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '18px', gap: '16px' }}>
@@ -146,13 +148,16 @@ export default function PeekabooGame() {
         </div>
 
         {/* Why we play — the point isn't winning, it's coming back each day */}
-        <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-3)', textAlign: 'center', lineHeight: 1.6, margin: '0 auto 32px', maxWidth: '400px', fontFamily: SFT }}>
+        <p className="game-why" style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-3)', textAlign: 'center', lineHeight: 1.6, margin: '0 auto 32px', maxWidth: '400px', fontFamily: SFT }}>
           {tr("A one-minute game for your memory. Win or lose doesn't matter, what counts is playing a little each day. The playing itself is the good part.")}
         </p>
 
+        </div>
+
         {/* Tortoise — single SVG */}
+        <div className="split-main">
         <div style={{ display: 'flex', justifyContent: 'center' }}>
-          <svg width="100%" viewBox="0 -28 380 460" style={{ height: 'auto', overflow: 'visible', maxWidth: '380px' }}>
+          <svg className="game-board" width="100%" viewBox="0 -28 380 460" style={{ height: 'auto', overflow: 'visible', maxWidth: '380px' }}>
 
             {/* Ground shadow */}
             <ellipse cx="190" cy="416" rx="118" ry="10" fill={BODY} opacity="0.07" />
@@ -212,11 +217,16 @@ export default function PeekabooGame() {
           </svg>
         </div>
 
+        </div>
+
         {/* Skip */}
+        <div className="split-side game-skip">
         <div style={{ textAlign: 'center', marginTop: '24px' }}>
           <button onClick={() => navigate('/dashboard')} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 'var(--text-sm)', color: 'var(--ink-4)', fontFamily: SFT, textDecoration: 'underline', padding: '8px' }}>
             {tr('Skip to Dashboard')}
           </button>
+        </div>
+        </div>
         </div>
       </div>
 

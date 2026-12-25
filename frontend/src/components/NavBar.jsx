@@ -87,7 +87,7 @@ function AccountLink({ to, label, icon: Icon, onNavigate }) {
   );
 }
 
-export default function NavBar({ tabs = null }) {
+export default function NavBar({ tabs = null, refreshKey = 0 }) {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const nightOn = theme === 'dark';
@@ -178,7 +178,7 @@ export default function NavBar({ tabs = null }) {
         if (!signal.aborted) setUnread(count);
       } catch { /* Keep the last known count until the next successful read. */ }
     }, 30000);
-  }, [user]);
+  }, [user, refreshKey]);
 
   useEffect(() => {
     if (!user) return;

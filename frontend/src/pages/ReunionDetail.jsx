@@ -93,6 +93,8 @@ export default function ReunionDetail() {
       <NavBar />
       <main className="page">
         <Link to="/reunion" className="page-back">{tr('All reunions')}</Link>
+        <div className="split">
+        <div className="split-side">
         <h1 className="page-title" style={{ margin: 0 }}>
           {reunion.institution}
         </h1>
@@ -109,6 +111,9 @@ export default function ReunionDetail() {
           </p>
         </section>
 
+        </div>
+
+        <div className="split-main">
         <div style={{ display: 'grid', gap: 16, marginTop: 24 }}>
           {step === 'ORGANISER' && isElder && <OrganiserPicker reunionId={reunionId} onChosen={setReunion} />}
 
@@ -142,6 +147,11 @@ export default function ReunionDetail() {
             </section>
           )}
 
+        </div>
+        </div>
+
+        <div className="split-side">
+        <div style={{ display: 'grid', gap: 16, marginTop: 16 }}>
           {action.show && (
             <div>
               <button type="button" className="btn-primary" disabled={!action.enabled || busy} onClick={onNext}>{action.label}</button>
@@ -159,6 +169,8 @@ export default function ReunionDetail() {
               <button type="button" className="btn-text" onClick={() => setAsk('stepDown')} disabled={busy}>{tr('Step down from planning')}</button>
             )}
           </div>
+        </div>
+        </div>
         </div>
 
         <ConfirmDialog

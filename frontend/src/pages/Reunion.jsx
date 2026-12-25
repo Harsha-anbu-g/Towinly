@@ -75,6 +75,8 @@ export default function Reunion() {
     <div style={{ minHeight: '100svh', background: 'var(--surface-pearl)', fontFamily: SFText }}>
       <NavBar />
       <main className="page">
+        <div className={isElder ? 'split' : undefined}>
+        <div className={isElder ? 'split-side' : undefined}>
         <BlurFade delay={2}>
           <h1 className="page-title">
             {tr('Reunion')}
@@ -100,21 +102,25 @@ export default function Reunion() {
                 {list.map((r, i) => <Row key={r.id} reunion={r} last={i === list.length - 1} />)}
               </div>
             ) : !isElder ? (
-              <p className="card" style={{ padding: 24, color: 'var(--ink-slate)', lineHeight: 1.6, margin: 0 }}>
+              <p className="card full" style={{ padding: 24, color: 'var(--ink-slate)', lineHeight: 1.6, margin: 0 }}>
                 {tr('When someone asks you to plan their reunion, it shows here.')}
               </p>
             ) : null}
           </div>
         </BlurFade>
 
+        </div>
         {isElder && (
+          <div className="split-main">
           <BlurFade delay={4}>
-            <div style={{ marginTop: list && list.length > 0 ? 48 : 0 }}>
+            <div className="beside" style={{ marginTop: list && list.length > 0 ? 48 : 0 }}>
               <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 400, fontSize: 'var(--text-lg)', color: 'var(--ink)', margin: '0 0 12px' }}>{tr('A new wish')}</h2>
               <ReunionWishForm onSubmit={wish} saving={saving} />
             </div>
           </BlurFade>
+          </div>
         )}
+        </div>
       </main>
     </div>
   );

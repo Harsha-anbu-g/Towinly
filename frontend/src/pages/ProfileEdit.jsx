@@ -686,7 +686,7 @@ export default function ProfileEdit() {
                   ) : emLoadState === 'failed' ? (
                     <LoadFailed onRetry={loadEmContacts} style={{ border: 'none', padding: 0, margin: 0 }} />
                   ) : emContacts.length === 0 ? (
-                    <div style={{ border: '1.5px solid var(--border)', borderRadius: '14px', padding: '20px', textAlign: 'center' }}>
+                    <div className="empty" style={{ border: '1.5px solid var(--border)', borderRadius: '14px', padding: '20px', textAlign: 'center' }}>
                       <p style={{ fontSize: 'var(--text-sm)', color: MUTED, margin: 0 }}>
                         {tr('No emergency contacts yet. Add up to 3 people who care about you.')}
                       </p>
@@ -794,7 +794,7 @@ export default function ProfileEdit() {
                   )}
                 </h2>
                 {reviews.length === 0 && (
-                  <div style={{ textAlign: 'center', padding: '24px 0' }}>
+                  <div className="empty" style={{ textAlign: 'center', padding: '24px 0' }}>
                     <div style={{ width: '48px', height: '48px', borderRadius: '14px', background: 'var(--surface)', border: '1px solid var(--blue-soft)', margin: '0 auto 12px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       <StarIcon size={20} color={STAR_GOLD} strokeWidth={2} fill={STAR_GOLD} />
                     </div>

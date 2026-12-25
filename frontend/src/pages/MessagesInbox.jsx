@@ -8,6 +8,8 @@ import LoadFailed from '../components/LoadFailed';
 import SmoothInput from '../components/SmoothInput';
 import SegmentedTabs, { SegmentEmpty } from '../components/SegmentedTabs';
 import { useAuth } from '../context/useAuth';
+import { pollVisible } from '../lib/pollVisible';
+import { useWide } from '../lib/useWide';
 import { parseServerDate } from '../lib/utils';
 import { toInitials } from '../lib/initials';
 import { tr } from '../i18n';
@@ -59,16 +61,12 @@ const Avatar = ({ name, size = 52 }) => (
   </div>
 );
 
-const listCardStyle = {
-  background: 'var(--canvas)', border: '1px solid var(--border)',
-  borderRadius: '18px', overflow: 'hidden', marginBottom: '16px',
-};
-const rowStyle = (isLast) => ({
-  width: '100%', background: 'transparent', border: 'none',
-  borderBottom: isLast ? 'none' : '1px solid var(--border)',
+const listStyle = { display: 'flex', flexDirection: 'column', gap: '14px', marginBottom: '16px' };
+const rowStyle = {
+  width: '100%', border: '1px solid var(--border)', borderRadius: '18px',
   padding: '14px 18px', display: 'flex', alignItems: 'center', gap: '14px',
   cursor: 'pointer', textAlign: 'left', fontFamily: SFText, minHeight: '44px',
-});
+};
 
 // The inbox is grouped by who each chat is with. A helper's chat with a family
 // member, and a family member's chat with their parent, both belong under
@@ -98,9 +96,10 @@ function sectionOf(c) {
   return 'Elders';
 }
 
-export default function MessagesInbox() {
+export default function MessagesInbox({ pane = false, openId = null, openFamily = false, refreshKey = 0 }) {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const wide = useWide();
   const [connections, setConnections] = useState([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -108,11 +107,12 @@ export default function MessagesInbox() {
   const [journeyThreads, setJourneyThreads] = useState([]);
   const [tab, setTab] = useState(null);
 
-  const load = useCallback(() => {
-    listMyConnections()
-      .then(r => { setConnections(r); setFailed(false); })
-      .catch(() => setFailed(true))
-      .finally(() => setLoading(false));
+  const loadChats = useCallback(() => listMyConnections()
+    .then(r => { setConnections(r); setFailed(false); })
+    .catch(() => setFailed(true))
+    .finally(() => setLoading(false)), []);
+
+  const loadThreads = useCallback(() => {
     // Family updates threads a linked family member can read (their parents'
     // shared friendships at Ready to Meet or beyond).
     getFamilyJourney().then(r => {
@@ -128,7 +128,16 @@ export default function MessagesInbox() {
     }).catch(() => {});
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { loadThreads(); }, [loadThreads]);
+
+  useEffect(() => {
+    if (pane) return pollVisible(loadChats, 15000);
+    loadChats();
+    return undefined;
+  }, [pane, loadChats, refreshKey]);
+
+  const retry = () => { loadChats(); loadThreads(); };
+  const openChat = (path) => navigate(path, { replace: pane });
 
   // As a participant, my own shared friendships carry the same group thread.
   const participantThreads = connections
@@ -160,11 +169,13 @@ export default function MessagesInbox() {
   for (const c of filtered) buckets[sectionOf(c)].push(c);
   const hasAnyConversation = active.length > 0 || groupThreads.length > 0;
 
-  const groupRow = (t, i, arr) => (
+  const groupRow = (t) => (
     <button
       key={t.id}
-      onClick={() => navigate(`/messages/${t.id}?channel=family`)}
-      style={rowStyle(i === arr.length - 1)}
+      onClick={() => openChat(`/messages/${t.id}?channel=family`)}
+      className="inbox-row"
+      aria-current={openFamily && t.id === openId ? 'true' : undefined}
+      style={rowStyle}
     >
       <span style={{
         width: '46px', height: '46px', borderRadius: '50%', flexShrink: 0,
@@ -186,18 +197,20 @@ export default function MessagesInbox() {
     </button>
   );
 
-  const convRow = (c, i, arr) => {
+  const convRow = (c) => {
     // Family chats have no trust ladder — a parent↔child link never shows a
     // trust stage like "Just Connected" (user call 2026-07-26).
     // Friends who just chat (PEER) have no ladder either.
     const trustLabel = ['Family', 'Friends'].includes(sectionOf(c)) ? null : TRUST_LABELS[c.currentTrustLevel];
+    const isOpen = !openFamily && c.id === openId;
+    const unread = isOpen ? 0 : c.unreadCount;
     return (
       <button
         key={c.id}
-        onClick={() => navigate(`/messages/${c.id}`)}
-        style={{ ...rowStyle(i === arr.length - 1), transition: 'background 0.15s' }}
-        onMouseEnter={e => e.currentTarget.style.background = 'var(--hover-wash)'}
-        onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+        onClick={() => openChat(`/messages/${c.id}`)}
+        className="inbox-row"
+        aria-current={isOpen ? 'true' : undefined}
+        style={rowStyle}
       >
         <Avatar name={c.otherUserName} />
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -206,7 +219,7 @@ export default function MessagesInbox() {
                 instead of squeezing it. */}
             <span style={{ display: 'flex', alignItems: 'center', gap: '4px 8px', minWidth: 0, flexWrap: 'wrap' }}>
               <span style={{
-                fontSize: '16px', fontWeight: c.unreadCount > 0 ? 700 : 600,
+                fontSize: '16px', fontWeight: unread > 0 ? 700 : 600,
                 color: 'var(--ink)', fontFamily: SF,
                 whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
               }}>
@@ -233,27 +246,27 @@ export default function MessagesInbox() {
             </span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-            <p style={{
+            <p className="full" style={{
               fontSize: 'var(--text-sm)', margin: 0,
-              color: c.unreadCount > 0 ? 'var(--ink)' : 'var(--ink-3)',
-              fontWeight: c.unreadCount > 0 ? 500 : 400,
+              color: unread > 0 ? 'var(--ink)' : 'var(--ink-3)',
+              fontWeight: unread > 0 ? 500 : 400,
               whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
             }}>
               {c.lastMessagePreview || tr('No messages yet')}
             </p>
-            {c.unreadCount > 0 && (
+            {unread > 0 && (
               <span style={{
                 background: 'var(--red)', color: 'var(--canvas)',
                 fontSize: '13px', fontWeight: 600, fontFamily: SFText,
                 borderRadius: '9999px', padding: '2px 7px',
                 flexShrink: 0, minWidth: '20px', textAlign: 'center',
               }}>
-                {c.unreadCount}
+                {unread}
               </span>
             )}
           </div>
         </div>
-        <svg width="10" height="16" viewBox="0 0 10 16" fill="none" style={{ flexShrink: 0, marginLeft: '4px' }}>
+        <svg className="inbox-chevron" width="10" height="16" viewBox="0 0 10 16" fill="none" style={{ flexShrink: 0, marginLeft: '4px' }}>
           <path d="M1.5 1L8.5 8L1.5 15" stroke="#c0c0c5" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
         </svg>
       </button>
@@ -268,11 +281,123 @@ export default function MessagesInbox() {
   const sections = tabNames.map(name => name === 'Groups'
     ? { id: 'groups', label: tr('Groups'), rows: q ? [] : groupThreads, renderRow: groupRow }
     : { id: name.toLowerCase(), label: tr(name), rows: buckets[name], renderRow: convRow });
-  // Land on the first tab that has a conversation, not on an empty one.
-  const activeTab = sections.some(s => s.id === tab)
-    ? tab
-    : (sections.find(s => s.rows.length > 0) || sections[0]).id;
+  const openChatRow = active.find(c => c.id === openId);
+  const openTab = openFamily ? 'groups' : openChatRow && sectionOf(openChatRow).toLowerCase();
+  // Land on the open chat's tab, or on the first one that has a conversation.
+  const activeTab = [tab, !q && openTab].find(id => sections.some(s => s.id === id))
+    || sections.find(s => s.id === openTab && s.rows.length > 0)?.id
+    || (sections.find(s => s.rows.length > 0) || sections[0]).id;
   const currentSection = sections.find(s => s.id === activeTab);
+
+  const skeletons = [0, 1, 2].map(i => (
+    <div key={i} style={{
+      background: 'var(--canvas)', borderRadius: '14px', height: '76px',
+      animation: 'skeleton-pulse 1.5s ease-in-out infinite',
+      border: '1px solid var(--border)',
+    }} />
+  ));
+
+  const noConversations = (
+    <div className="empty" style={{
+      background: 'var(--canvas)',
+      border: '1px solid var(--border)',
+      borderRadius: '18px',
+      padding: '56px 24px',
+      textAlign: 'center',
+    }}>
+      <div style={{
+        width: '64px', height: '64px', borderRadius: '50%',
+        background: 'var(--blue-wash)', margin: '0 auto 16px',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+      }}>
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+        </svg>
+      </div>
+      <p style={{ fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px', fontFamily: SF }}>
+        {tr('No conversations yet')}
+      </p>
+      <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-3)', marginBottom: '20px' }}>
+        {tr('Connect with someone on your dashboard to start chatting.')}
+      </p>
+      <button
+        onClick={() => navigate('/dashboard')}
+        style={{
+          background: 'var(--action-fill)', color: 'var(--action-ink)', border: 'none',
+          borderRadius: '9999px', padding: '10px 22px',
+          fontSize: 'var(--text-sm)', fontWeight: 600, fontFamily: SFText, cursor: 'pointer',
+        }}
+      >
+        {tr('Go to Dashboard')}
+      </button>
+    </div>
+  );
+
+  const searchBox = (
+    <BlurFade delay={1} className="list-search">
+      <div style={{ position: 'relative', marginBottom: '18px' }}>
+        <span style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', display: 'flex' }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--ink-4)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+        </span>
+        <SmoothInput
+          value={query}
+          onChange={e => setQuery(e.target.value)}
+          placeholder={tr('Search conversations')}
+          aria-label={tr('Search conversations')}
+          style={{
+            width: '100%', boxSizing: 'border-box', height: '48px',
+            border: '1.5px solid var(--border)', borderRadius: '9999px',
+            padding: '0 18px 0 44px', fontSize: '16px', fontFamily: SFText,
+            color: 'var(--ink)', background: 'var(--canvas)',
+            transition: 'border-color 0.15s',
+          }}
+          onFocus={e => e.currentTarget.style.borderColor = 'var(--blue)'}
+          onBlur={e => e.currentTarget.style.borderColor = 'var(--border)'}
+        />
+      </div>
+    </BlurFade>
+  );
+
+  const tabStrip = (
+    <div className="inbox-tabs" style={{ marginBottom: '18px' }}>
+      <SegmentedTabs
+        segments={sections.map(s => ({ id: s.id, label: s.label }))}
+        value={activeTab}
+        onChange={setTab}
+        label={tr("Filter conversations by who they're with")}
+      />
+    </div>
+  );
+
+  const rows = currentSection.rows.map((r, i) => currentSection.renderRow(r, i, currentSection.rows));
+  const noRows = (
+    <SegmentEmpty icon={
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+      </svg>
+    }>
+      {q ? tr('No conversations here match “{trim}”.', { trim: query.trim() }) : EMPTY_TAB_COPY[currentSection.id]}
+    </SegmentEmpty>
+  );
+
+  if (pane) {
+    return (
+      <aside className="chat-list" aria-label={tr('Messages')}>
+        <div className="chat-list-top">
+          <h1 className="page-title">{tr('Messages')}</h1>
+          {hasAnyConversation && searchBox}
+          {hasAnyConversation && tabStrip}
+        </div>
+        <div className="chat-list-rows">
+          {loading && skeletons}
+          {!loading && hasAnyConversation && (rows.length > 0 ? rows : noRows)}
+          {!loading && !hasAnyConversation && (failed ? <LoadFailed onRetry={retry} /> : noConversations)}
+        </div>
+      </aside>
+    );
+  }
 
   return (
     <div style={{ minHeight: '100svh', background: 'var(--surface-pearl)', fontFamily: SFText }}>
@@ -286,108 +411,18 @@ export default function MessagesInbox() {
       </BlurFade>
 
       <div className="page" style={{ paddingTop: 0 }}>
-        {loading && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            {[0, 1, 2].map(i => (
-              <div key={i} style={{
-                background: 'var(--canvas)', borderRadius: '14px', height: '76px',
-                animation: 'skeleton-pulse 1.5s ease-in-out infinite',
-                border: '1px solid var(--border)',
-              }} />
-            ))}
-          </div>
-        )}
+        {loading && <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>{skeletons}</div>}
 
-        {!loading && failed && <LoadFailed onRetry={load} />}
+        {!loading && failed && <LoadFailed onRetry={retry} />}
 
-        {!loading && !failed && !hasAnyConversation && (
-          <BlurFade delay={2}>
-            <div style={{
-              background: 'var(--canvas)',
-              border: '1px solid var(--border)',
-              borderRadius: '18px',
-              padding: '56px 24px',
-              textAlign: 'center',
-            }}>
-              <div style={{
-                width: '64px', height: '64px', borderRadius: '50%',
-                background: 'var(--blue-wash)', margin: '0 auto 16px',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-              }}>
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-                </svg>
-              </div>
-              <p style={{ fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px', fontFamily: SF }}>
-                {tr('No conversations yet')}
-              </p>
-              <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-3)', marginBottom: '20px' }}>
-                {tr('Connect with someone on your dashboard to start chatting.')}
-              </p>
-              <button
-                onClick={() => navigate('/dashboard')}
-                style={{
-                  background: 'var(--action-fill)', color: 'var(--action-ink)', border: 'none',
-                  borderRadius: '9999px', padding: '10px 22px',
-                  fontSize: 'var(--text-sm)', fontWeight: 600, fontFamily: SFText, cursor: 'pointer',
-                }}
-              >
-                {tr('Go to Dashboard')}
-              </button>
-            </div>
-          </BlurFade>
-        )}
+        {!loading && !failed && !hasAnyConversation && <BlurFade delay={2}>{noConversations}</BlurFade>}
 
         {!loading && hasAnyConversation && (
           <>
-            {/* Search */}
-            <BlurFade delay={1}>
-              <div style={{ position: 'relative', marginBottom: '18px' }}>
-                <span style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', display: 'flex' }}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--ink-4)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-                  </svg>
-                </span>
-                <SmoothInput
-                  value={query}
-                  onChange={e => setQuery(e.target.value)}
-                  placeholder={tr('Search conversations')}
-                  aria-label={tr('Search conversations')}
-                  style={{
-                    width: '100%', boxSizing: 'border-box', height: '48px',
-                    border: '1.5px solid var(--border)', borderRadius: '9999px',
-                    padding: '0 18px 0 44px', fontSize: '16px', fontFamily: SFText,
-                    color: 'var(--ink)', background: 'var(--canvas)',
-                    transition: 'border-color 0.15s',
-                  }}
-                  onFocus={e => e.currentTarget.style.borderColor = 'var(--blue)'}
-                  onBlur={e => e.currentTarget.style.borderColor = 'var(--border)'}
-                />
-              </div>
-            </BlurFade>
-
-            {/* One-to-one chats first, then Groups, then Family. */}
-            <div style={{ marginBottom: '18px' }}>
-              <SegmentedTabs
-                segments={sections.map(s => ({ id: s.id, label: s.label }))}
-                value={activeTab}
-                onChange={setTab}
-                label={tr("Filter conversations by who they're with")}
-              />
-            </div>
-            {currentSection.rows.length > 0 ? (
-              <div style={listCardStyle}>
-                {currentSection.rows.map((r, i) => currentSection.renderRow(r, i, currentSection.rows))}
-              </div>
-            ) : (
-              <SegmentEmpty icon={
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-                </svg>
-              }>
-                {q ? tr('No conversations here match “{trim}”.', { trim: query.trim() }) : EMPTY_TAB_COPY[currentSection.id]}
-              </SegmentEmpty>
-            )}
+            {wide
+              ? <div className="list-bar">{tabStrip}{searchBox}</div>
+              : <>{searchBox}{tabStrip}</>}
+            {rows.length > 0 ? <div style={listStyle}>{rows}</div> : noRows}
           </>
         )}
       </div>

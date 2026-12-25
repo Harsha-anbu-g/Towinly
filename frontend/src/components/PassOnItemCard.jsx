@@ -21,7 +21,7 @@ export default function PassOnItemCard({ item, onChange, onRemove }) {
   const held = isLetter && item.releaseWhen && item.releaseWhen !== 'NOW';
 
   return (
-    <article style={cardStyle}>
+    <article className="story" style={cardStyle}>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
         {/* Her words, hidden from session replay. The chips and buttons around them are not
             marked, so a recording still shows how she moved through the page. */}
@@ -59,7 +59,7 @@ export default function PassOnItemCard({ item, onChange, onRemove }) {
         </div>
       )}
 
-      <div style={{ display: 'flex', gap: '10px', marginTop: '16px', flexWrap: 'wrap' }}>
+      <div className="story-do" style={{ display: 'flex', gap: '10px', marginTop: '16px', flexWrap: 'wrap' }}>
         <button type="button" onClick={() => onChange(item)} style={ghostBtn}>{tr('Change')}</button>
         <button type="button" onClick={() => onRemove(item)} style={{ ...ghostBtn, color: 'var(--danger-ink)' }}>{tr('Remove')}</button>
       </div>

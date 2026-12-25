@@ -98,7 +98,7 @@ function AskCard({ ask, answered, error, sending, onAnswer }) {
       ) : (
         <>
           {error && <p style={errorStyle}>{error}</p>}
-          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '16px' }}>
+          <div className="btn-row" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '16px' }}>
             {/* Same size, same weight, side by side. Neither answer is the easy one. */}
             <button type="button" disabled={sending} onClick={() => onAnswer(ask, true)} style={answerBtn}>
               {KEYHOLDER_ASK.yes}

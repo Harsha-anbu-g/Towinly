@@ -349,7 +349,8 @@ export default function UserProfile() {
 
         {profile && !blocked && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-
+            <div className="split">
+            <div className="split-side stack">
             {/* Identity */}
             <section style={{ ...CARD, padding: '28px', animation: ENTER(0) }}>
               <div style={{ display: 'flex', gap: '20px', alignItems: 'center' }}>
@@ -401,6 +402,9 @@ export default function UserProfile() {
               <PassOnLink id={id} name={profile.name || tr('this person')} />
             )}
 
+            </div>
+
+            <div className="split-main stack">
             {/* Bio */}
             {profile.bio && (
               <Section title={tr('About')} delay={0.05}>
@@ -481,9 +485,14 @@ export default function UserProfile() {
               )}
             </Section>
 
+            </div>
+
             {user && user.userId !== id && (
+              <div className="split-side">
               <BlockButton personId={id} name={profile.name} onBlocked={() => setBlocked({ name: profile.name })} />
+              </div>
             )}
+            </div>
 
           </div>
         )}

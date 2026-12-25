@@ -77,7 +77,9 @@ export default function PassOnItemForm({
   const bodyId = `passon-body-${kind.toLowerCase()}`;
 
   return (
-    <form onSubmit={submit} style={cardStyle}>
+    <form onSubmit={submit} className="wide-card" style={cardStyle}>
+      <div className="wide-in flip">
+      <div className="wide-a">
       <div style={{ marginBottom: '18px' }}>
         <label htmlFor="passon-title" style={labelStyle}>{STORY_BOX.namePrompt}</label>
         <SmoothInput
@@ -113,6 +115,8 @@ export default function PassOnItemForm({
           {tr(NOT_HERE)}
         </p>
       )}
+      </div>
+      <div className="wide-b">
 
       {!isLetter && (
         <div style={{ marginBottom: wantsPerson ? '18px' : '22px' }}>
@@ -153,13 +157,16 @@ export default function PassOnItemForm({
         </div>
       )}
 
+      </div>
+      </div>
+
       {problem && (
         <p className="danger-text" role="alert" style={{ fontSize: '16px', fontWeight: 500, margin: '0 0 14px' }}>
           {problem}
         </p>
       )}
 
-      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+      <div className="btn-row" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
         <button type="submit" disabled={saving} style={{ ...fillBtn, flex: 1, minWidth: '160px' }}>
           {saving ? tr('Saving…') : isLetter ? LETTERS.save : STORY_BOX.save}
         </button>

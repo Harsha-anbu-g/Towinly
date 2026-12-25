@@ -618,12 +618,12 @@ export default function ElderDashboard() {
 
     if (isIncoming) {
       return (
-        <div key={conn.id} style={{
+        <div key={conn.id} className="req" style={{
           background: 'var(--canvas)', borderRadius: '18px', padding: '20px',
           border: '1px solid var(--blue-soft)',
           animation: `fadeSlideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) ${i * 0.05}s both`,
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+          <div className="req-who" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
               <div style={{
                 width: '46px', height: '46px', borderRadius: '50%', flexShrink: 0,
@@ -647,7 +647,7 @@ export default function ElderDashboard() {
               padding: '3px 10px', borderRadius: '9999px', flexShrink: 0,
             }}>{tr('New')}</span>
           </div>
-          <div className="card-actions" style={{ display: 'flex', gap: '8px', marginTop: '14px' }}>
+          <div className="card-actions btn-row" style={{ display: 'flex', gap: '8px', marginTop: '14px' }}>
             <button onClick={() => respondToConnection(conn.id, true)} disabled={respondingConn === conn.id}
               style={{ flex: 1, height: '44px', background: 'var(--blue-wash)', color: 'var(--blue-deep)', border: '1px solid var(--blue-soft)', borderRadius: '9999px', fontSize: 'var(--text-sm)', fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>
               {respondingConn === conn.id ? tr('Accepting…') : tr('Accept')}
@@ -772,7 +772,7 @@ export default function ElderDashboard() {
                 {tr('My Helpers')}
               </h1>
               {loading && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div className="cards" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                   {[1,2].map(i => (
                     <div key={i} style={{ background: 'var(--surface)', borderRadius: '18px', height: '80px', animation: 'skeleton-pulse 1.5s ease-in-out infinite' }} />
                   ))}
@@ -780,7 +780,7 @@ export default function ElderDashboard() {
               )}
               {!loading && friendsFailed && friendships.length === 0 && <LoadFailed onRetry={() => loadConnections()} />}
               {!loading && !friendsFailed && friendships.length === 0 && (
-                <div style={{ background: 'var(--canvas)', borderRadius: '18px', textAlign: 'center', padding: '48px 24px', border: '1px solid var(--border)' }}>
+                <div className="empty" style={{ background: 'var(--canvas)', borderRadius: '18px', textAlign: 'center', padding: '48px 24px', border: '1px solid var(--border)' }}>
                   <div style={{ width: '48px', height: '48px', borderRadius: '14px', background: 'var(--surface)', border: '1px solid var(--blue-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                   </div>
@@ -792,10 +792,10 @@ export default function ElderDashboard() {
                 </div>
               )}
               {!loading && friendships.length > 0 && (
-                <SegmentedTabs segments={helperSegments} value={activeHelpersSeg} onChange={setHelpersSeg} label={tr('My Helpers sections')} />
-              )}
-              {!loading && friendships.length > 0 && (
-                <ListSearch value={helperQuery} onChange={setHelperQuery} />
+                <div className="list-bar">
+                  <SegmentedTabs segments={helperSegments} value={activeHelpersSeg} onChange={setHelpersSeg} label={tr('My Helpers sections')} />
+                  <ListSearch value={helperQuery} onChange={setHelperQuery} />
+                </div>
               )}
               {!loading && friendships.length > 0 && inSegment.length === 0 && helperQuery.trim() && <SearchMiss query={helperQuery} />}
               {!loading && friendships.length > 0 && inSegment.length === 0 && !helperQuery.trim() && (
@@ -803,15 +803,17 @@ export default function ElderDashboard() {
                   {helpersEmptyText}
                 </SegmentEmpty>
               )}
+              <div className="rows">
               {!loading && visibleConnections.map((conn, i) => {
                 const avatar = <Avatar name={conn.otherUserName} photoUrl={conn.otherUserPhotoUrl} size={48} />;
                 return (
-                <div key={conn.id} style={{
+                <div key={conn.id} className="wide-card" style={{
                   background: 'var(--canvas)', borderRadius: '18px', padding: '22px',
                   border: '1px solid var(--border)',
                   animation: `fadeSlideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) ${i * 0.05}s both`,
                 }}>
-                  <>
+                <div className="wide-in">
+                  <div className="wide-a">
                     {/* Identity row */}
                     <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
                       <button type="button" onClick={() => navigate(`/user/${conn.otherUserId}`)} aria-label={tr('View Profile')}
@@ -863,7 +865,6 @@ export default function ElderDashboard() {
                       <button autoFocus onClick={() => setEndingConn(null)} style={{ height: '44px', padding: '0 16px', background: 'var(--canvas)', color: 'var(--ink-slate)', border: '1px solid var(--border)', borderRadius: '9999px', fontSize: 'var(--text-sm)', cursor: 'pointer', fontFamily: 'inherit' }}>{tr('Keep')}</button>
                     </div>
                     )}
-                    </>
 
                   {/* Review form for helper — right under the action bar, so it
                       opens next to the Review button that toggles it (same order
@@ -888,7 +889,7 @@ export default function ElderDashboard() {
                       <textarea value={reviewForm.comment} onChange={e => setReviewForm(f => ({...f, comment: e.target.value}))}
                         aria-label={tr('Share your experience (optional)')} placeholder={tr('Share your experience (optional)')} rows={2}
                         style={{ width: '100%', padding: '10px', borderRadius: '10px', border: '1px solid var(--border)', fontSize: 'var(--text-sm)', resize: 'none', boxSizing: 'border-box', marginBottom: '10px' }} />
-                      <div style={{ display: 'flex', gap: '8px' }}>
+                      <div className="btn-row" style={{ display: 'flex', gap: '8px' }}>
                         <button onClick={() => submitHelperReview(conn)} disabled={submittingReview} className="btn-confirm" style={{ flex: 1, padding: '10px' }}>
                           {submittingReview ? tr('Submitting…') : tr('Submit Review')}
                         </button>
@@ -896,7 +897,9 @@ export default function ElderDashboard() {
                       </div>
                     </div>
                   )}
+                  </div>
 
+                  <div className="wide-b">
                   {/* Trust Journey */}
                   {(
                     <TrustJourney
@@ -929,7 +932,8 @@ export default function ElderDashboard() {
                     );
                     return <ElderFamilyUpdates conn={conn} familyLines={familyLines} />;
                   })()}
-
+                  </div>
+                </div>
                 </div>
                 );
               })}
@@ -937,6 +941,7 @@ export default function ElderDashboard() {
               {!loading && pausedConnections.map(conn => (
                 <PausedCard key={conn.id} conn={conn} onResumed={() => loadConnections(true)} />
               ))}
+              </div>
 
               {/* My boxes — the way in to "What I pass on".
                   A card, and deliberately not a sixth tab: below 640px the strip
@@ -946,9 +951,9 @@ export default function ElderDashboard() {
                   outline — the filled blue on this screen belongs to asking for
                   help, not to reading her own page. */}
               {canPassOn && boxes && (
-                <div style={{
+                <div className="boxes" style={{
                   background: 'var(--canvas)', borderRadius: '18px', padding: '22px',
-                  border: '1px solid var(--border)', marginTop: '4px',
+                  border: '1px solid var(--border)',
                 }}>
                   <h2 style={{
                     fontFamily: 'var(--font-display)', fontWeight: 400, fontSize: 'var(--text-lg)',
@@ -1003,7 +1008,7 @@ export default function ElderDashboard() {
                       {tr("No new invites right now. When someone sends you a friend request, it'll show up here.")}
                     </SegmentEmpty>
                   )}
-                  {incomingRequests.map((conn, i) => renderPendingCard(conn, i))}
+                  <div className="rows">{incomingRequests.map((conn, i) => renderPendingCard(conn, i))}</div>
                 </>
               )}
 
@@ -1016,7 +1021,7 @@ export default function ElderDashboard() {
                       {tr('No pending requests. Go to Find Friends to send friend requests.')}
                     </SegmentEmpty>
                   )}
-                  {sentRequests.map((conn, i) => renderPendingCard(conn, i))}
+                  <div className="rows">{sentRequests.map((conn, i) => renderPendingCard(conn, i))}</div>
                 </>
               )}
 
@@ -1024,7 +1029,7 @@ export default function ElderDashboard() {
               {activeFriendsSeg === 'find' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                   {/* Radius bar */}
-                  <div style={{ background: 'var(--canvas)', borderRadius: '14px', padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', border: '1px solid var(--border)', flexWrap: 'wrap' }}>
+                  {locationStatus !== 'primer' && <div className="near-bar" style={{ background: 'var(--canvas)', borderRadius: '14px', padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', border: '1px solid var(--border)', flexWrap: 'wrap' }}>
                     <span style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: 'var(--text-sm)', color: 'var(--ink-slate-dark)' }}>
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
                       {locationStatus === 'asking' && tr('Getting your location…')}
@@ -1040,7 +1045,7 @@ export default function ElderDashboard() {
                         {[5, 10, 25, 50, 100].map(v => <option key={v} value={v}>{tr('{v} km', { v })}</option>)}
                       </select>
                     )}
-                  </div>
+                  </div>}
 
                   {locationStatus === 'primer' && (
                     <LocationPrimer
@@ -1061,22 +1066,22 @@ export default function ElderDashboard() {
                   )}
 
                   {discovering && helpers.length === 0 && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                    <div className="cards" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                       {[1,2].map(i => (
                         <div key={i} style={{ background: 'var(--surface)', borderRadius: '18px', height: '110px', animation: 'skeleton-pulse 1.5s ease-in-out infinite' }} />
                       ))}
-                      <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', textAlign: 'center', margin: 0 }}>{tr('Looking for helpers near you…')}</p>
+                      <p className="looking full" style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', textAlign: 'center', margin: 0 }}>{tr('Looking for helpers near you…')}</p>
                     </div>
                   )}
                   {!discovering && discoverError && (
-                    <div style={{ background: 'var(--canvas)', borderRadius: '18px', border: '1px solid var(--red-line)', padding: '40px 24px', textAlign: 'center' }}>
+                    <div className="empty" style={{ background: 'var(--canvas)', borderRadius: '18px', border: '1px solid var(--red-line)', padding: '40px 24px', textAlign: 'center' }}>
                       <p style={{ fontSize: '16px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>{tr("Couldn't load helpers")}</p>
                       <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', marginBottom: '18px' }}>{tr('Something went wrong on our side. Please try again.')}</p>
                       <button onClick={() => loadHelpers()} className="btn-primary" style={{ padding: '10px 24px', fontSize: 'var(--text-sm)' }}>{tr('Try Again')}</button>
                     </div>
                   )}
                   {!discovering && !discoverError && helpers.length === 0 && locationStatus !== 'primer' && (
-                    <div style={{ background: 'var(--canvas)', borderRadius: '18px', border: '1px solid var(--border)', padding: '48px 24px', textAlign: 'center' }}>
+                    <div className="empty" style={{ background: 'var(--canvas)', borderRadius: '18px', border: '1px solid var(--border)', padding: '48px 24px', textAlign: 'center' }}>
                       <p style={{ fontSize: '16px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>
                         {locationStatus === 'granted' ? tr('No helpers found nearby') : tr('No helpers available right now')}
                       </p>
@@ -1086,6 +1091,7 @@ export default function ElderDashboard() {
                     </div>
                   )}
 
+                  <div className="rows">
                   {[...helpers].sort((a, b) => {
                     const rank = u => connectedHelperIds.has(u.userId) ? 2 : (requestedHelperIds.has(u.userId) || connectMsg[u.userId] === 'Requested') ? 1 : 0;
                     return rank(a) - rank(b);
@@ -1097,6 +1103,7 @@ export default function ElderDashboard() {
                       onAdd={() => addOrAccept(helper.userId)}
                       onView={() => navigate(`/user/${helper.userId}`)} />
                   ))}
+                  </div>
 
                   {/* Second section: other elders, friends who just chat. No trust
                       steps, no help requests, no phone numbers (PEER). */}
@@ -1123,6 +1130,7 @@ export default function ElderDashboard() {
                           {tr('No other elders nearby yet. Please check back soon.')}
                         </p>
                       )}
+                      <div className="rows">
                       {[...elders].sort((a, b) => {
                         const rank = u => connectedHelperIds.has(u.userId) ? 2 : (requestedHelperIds.has(u.userId) || connectMsg[u.userId] === 'Requested') ? 1 : 0;
                         return rank(a) - rank(b);
@@ -1134,6 +1142,7 @@ export default function ElderDashboard() {
                           onAdd={() => addOrAccept(elder.userId)}
                           onView={() => navigate(`/user/${elder.userId}`)} />
                       ))}
+                      </div>
                     </section>
                   )}
                 </div>
@@ -1146,7 +1155,7 @@ export default function ElderDashboard() {
             <div role="tabpanel" aria-labelledby="dash-tab-needs" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <h1 className="sr-only">{tr('Posted Help')}</h1>
               {loading && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div className="cards" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                   {[1,2].map(i => (
                     <div key={i} style={{ background: 'var(--surface)', borderRadius: '18px', height: '80px', animation: 'skeleton-pulse 1.5s ease-in-out infinite' }} />
                   ))}
@@ -1154,7 +1163,7 @@ export default function ElderDashboard() {
               )}
               {!loading && needsFailed && myNeeds.length === 0 && <LoadFailed onRetry={() => loadNeeds()} />}
               {!loading && !needsFailed && myNeeds.length === 0 && (
-                <div style={{ background: 'var(--canvas)', borderRadius: '18px', textAlign: 'center', padding: '48px 24px', border: '1px solid var(--border)' }}>
+                <div className="empty" style={{ background: 'var(--canvas)', borderRadius: '18px', textAlign: 'center', padding: '48px 24px', border: '1px solid var(--border)' }}>
                   <div style={{ width: '48px', height: '48px', borderRadius: '14px', background: 'var(--surface)', border: '1px solid var(--blue-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>
                   </div>
@@ -1166,10 +1175,10 @@ export default function ElderDashboard() {
                 </div>
               )}
               {!loading && myNeeds.length > 0 && (
-                <SegmentedTabs segments={needsSegments} value={activeNeedsSeg} onChange={setNeedsSeg} label={tr('Posted Help sections')} />
-              )}
-              {!loading && myNeeds.length > 0 && (
-                <ListSearch value={needQuery} onChange={setNeedQuery} />
+                <div className="list-bar">
+                  <SegmentedTabs segments={needsSegments} value={activeNeedsSeg} onChange={setNeedsSeg} label={tr('Posted Help sections')} />
+                  <ListSearch value={needQuery} onChange={setNeedQuery} />
+                </div>
               )}
               {!loading && myNeeds.length > 0 && visibleNeeds.length === 0 && needQuery.trim() && <SearchMiss query={needQuery} />}
               {!loading && myNeeds.length > 0 && visibleNeeds.length === 0 && !needQuery.trim() && (
@@ -1177,11 +1186,12 @@ export default function ElderDashboard() {
                   {needsEmptyText}
                 </SegmentEmpty>
               )}
+              <div className="rows">
               {!loading && visibleNeeds.map((need, i) => {
                 const ns = NEED_STATUS[need.status] || NEED_STATUS.OPEN;
                 const acceptedApp = need.applications?.find(a => a.status === 'ACCEPTED');
                 return (
-                <div key={need.id} style={{
+                <div key={need.id} className="need" style={{
                   background: 'var(--canvas)', borderRadius: '18px', padding: '20px',
                   border: '1px solid var(--border)',
                   animation: `fadeSlideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) ${i * 0.06}s both`,
@@ -1207,7 +1217,7 @@ export default function ElderDashboard() {
                         </p>
                       )}
                     </div>
-                    <span style={{ fontSize: '13px', fontWeight: 600, color: ns.color, background: ns.bg, padding: '5px 11px', borderRadius: '9999px', whiteSpace: 'nowrap', flexShrink: 0 }}>{ns.label}</span>
+                    <span className="need-tag" style={{ fontSize: '13px', fontWeight: 600, color: ns.color, background: ns.bg, padding: '5px 11px', borderRadius: '9999px', whiteSpace: 'nowrap', flexShrink: 0 }}>{ns.label}</span>
                   </div>
 
                   {need.status === 'OPEN' && need.applications?.length > 0 && (
@@ -1217,7 +1227,7 @@ export default function ElderDashboard() {
                       </p>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                         {need.applications.map(app => (
-                          <div key={app.helperId} className="card-actions" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', background: 'var(--surface-pearl)', border: '1px solid var(--border)', borderRadius: '12px', padding: '10px 14px' }}>
+                          <div key={app.helperId} className="card-actions need-app" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', background: 'var(--surface-pearl)', border: '1px solid var(--border)', borderRadius: '12px', padding: '10px 14px' }}>
                             <button type="button" onClick={() => navigate(`/user/${app.helperId}`)}
                               style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1, minHeight: '44px', background: 'none', border: 'none', padding: 0, fontFamily: 'inherit', textAlign: 'left', cursor: 'pointer' }}>
 <Spoken words={tr("View {helperName}'s profile", { helperName: app.helperName })}>
@@ -1232,7 +1242,7 @@ export default function ElderDashboard() {
                               </div>
 </Spoken>
                             </button>
-                            <button onClick={() => acceptHelper(need.id, app.helperId)} disabled={accepting === `${need.id}-${app.helperId}`}
+                            <button className="do" onClick={() => acceptHelper(need.id, app.helperId)} disabled={accepting === `${need.id}-${app.helperId}`}
                               style={{ minHeight: '44px', padding: '0 20px', background: 'var(--blue-wash)', color: 'var(--blue-deep)', border: '1px solid var(--blue-soft)', borderRadius: '9999px', fontSize: 'var(--text-sm)', fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', flexShrink: 0 }}>
                               {accepting === `${need.id}-${app.helperId}` ? tr('Accepting…') : tr('Accept')}
                             </button>
@@ -1252,7 +1262,7 @@ export default function ElderDashboard() {
                       ) : (
                         <div className="card-actions" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                           <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-4)', margin: 0 }}>{tr('No applicants yet')}</p>
-                          <button onClick={() => setCancelConfirm(need.id)} disabled={busyNeed === need.id} style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-slate)', background: 'none', border: '1px solid var(--red-line)', borderRadius: '9999px', padding: '0 18px', minHeight: '44px', cursor: 'pointer' }}>
+                          <button className="do" onClick={() => setCancelConfirm(need.id)} disabled={busyNeed === need.id} style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-slate)', background: 'none', border: '1px solid var(--red-line)', borderRadius: '9999px', padding: '0 18px', minHeight: '44px', cursor: 'pointer' }}>
                             {tr('Cancel')}
                           </button>
                         </div>
@@ -1270,7 +1280,7 @@ export default function ElderDashboard() {
 </Spoken>
                         </button>
                       )}
-                      <button onClick={() => completeNeed(need.id)} disabled={busyNeed === need.id}
+                      <button className="do" onClick={() => completeNeed(need.id)} disabled={busyNeed === need.id}
                         style={{ height: '42px', padding: '0 22px', background: 'var(--blue-wash)', color: 'var(--blue-deep)', border: '1px solid var(--blue-soft)', borderRadius: '9999px', fontSize: '16px', fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', marginLeft: acceptedApp ? 0 : 'auto' }}>
                         {tr('Mark as Complete')}
                       </button>
@@ -1285,7 +1295,7 @@ export default function ElderDashboard() {
                       <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', margin: 0, maxWidth: '44ch' }}>
                         {tr('Helped by {name}. You can leave a review once you two are fully trusted friends.').split('{name}').map((part, i) => (i === 0 ? part : <span key={i}><strong style={{ color: 'var(--ink)' }}>{acceptedApp.helperName}</strong>{part}</span>))}
                       </p>
-                      <button onClick={() => setTab('connections')}
+                      <button className="do" onClick={() => setTab('connections')}
                         style={{ height: '42px', padding: '0 20px', background: 'var(--canvas)', color: 'var(--ink-slate)', border: '1px solid var(--border)', borderRadius: '10px', fontSize: 'var(--text-sm)', fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>
                         {tr('Build trust together')}
                       </button>
@@ -1316,7 +1326,7 @@ export default function ElderDashboard() {
                             <input type="checkbox" checked={reviewForm.safetyConcern} onChange={e => setReviewForm(f => ({...f, safetyConcern: e.target.checked}))} />
                             {tr('Flag a safety concern')}
                           </label>
-                          <div style={{ display: 'flex', gap: '8px' }}>
+                          <div className="btn-row" style={{ display: 'flex', gap: '8px' }}>
                             <button onClick={() => submitReview(need)} disabled={submittingReview} className="btn-confirm" style={{ flex: 1, padding: '10px' }}>
                               {submittingReview ? tr('Submitting...') : tr('Submit Review')}
                             </button>
@@ -1339,6 +1349,7 @@ export default function ElderDashboard() {
                 </div>
                 );
               })}
+              </div>
             </div>
           )}
 
@@ -1351,6 +1362,8 @@ export default function ElderDashboard() {
                 {tr('Tell us what you need. Helpers near you will offer to assist. It only takes a minute.')}
               </p>
               <form onSubmit={postNeed} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '20px', background: 'var(--canvas)', borderRadius: '18px', padding: '28px', border: '1px solid var(--border)' }}>
+                <div className="cols">
+                <div className="col">
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   <label htmlFor="need-title" style={{ fontSize: '16px', fontWeight: 600, color: 'var(--ink)' }}>{tr('What do you need help with?')}</label>
                   <SmoothInput id="need-title" value={needForm.title} onChange={e => setNeedForm(f => ({...f, title: e.target.value}))}
@@ -1365,7 +1378,9 @@ export default function ElderDashboard() {
                     style={{ width: '100%', boxSizing: 'border-box', border: '1.5px solid var(--border)', borderRadius: '12px', padding: '12px 16px', fontSize: '16px', fontFamily: 'inherit', color: 'var(--ink)', resize: 'vertical', lineHeight: 1.5 }}
                     onFocus={focusIn} onBlur={focusOut} />
                 </div>
+                </div>
 
+                <div className="col">
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   <span id="need-category-label" style={{ fontSize: '16px', fontWeight: 600, color: 'var(--ink)' }}>{tr('What kind of help?')}</span>
                   {/* Real buttons with radio semantics — plain divs are invisible
@@ -1407,7 +1422,7 @@ export default function ElderDashboard() {
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', padding: '2px 0' }}>
+                {!['primer', 'blocked'].includes(locationStatus) && <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', padding: '2px 0' }}>
                   <span style={{ width: '8px', height: '8px', borderRadius: '50%', flexShrink: 0, background: locationStatus === 'granted' ? 'var(--blue-deep)' : locationStatus === 'denied' ? 'var(--idle-grey)' : 'var(--border)' }} />
                   {locationStatus === 'asking' && tr('Getting your location…')}
                   {locationStatus === 'granted' && tr('Location on. Nearby helpers will be matched first.')}
@@ -1417,9 +1432,11 @@ export default function ElderDashboard() {
                       {tr('Share location to reach nearby helpers first')}
                     </button>
                   )}
+                </div>}
+                </div>
                 </div>
                 {postMsg && <p role="alert" style={{ fontSize: 'var(--text-sm)', color: postMsg === tr('Help posted') ? 'var(--blue-deep)' : 'var(--ink-slate)', fontWeight: 500 }}>{postMsg}</p>}
-                <button type="submit" disabled={posting} style={{ height: '50px', background: 'var(--action-fill)', color: 'var(--action-ink)', border: 'none', borderRadius: '12px', fontSize: '16px', fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>
+                <button type="submit" disabled={posting} className="btn-cap" style={{ height: '50px', background: 'var(--action-fill)', color: 'var(--action-ink)', border: 'none', borderRadius: '12px', fontSize: '16px', fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>
                   {posting ? tr('Posting...') : tr('Post Help')}
                 </button>
               </form>

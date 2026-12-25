@@ -54,6 +54,7 @@ import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 /**
  * US-014: the demo shows the family feature working — a demo FAMILY account
@@ -346,5 +347,30 @@ class DemoDataSeederFamilyTest {
         verify(familyAlertRepository, atLeastOnce()).save(captor.capture());
         assertThat(captor.getAllValues()).anySatisfy(a ->
                 assertThat(a.getType()).isEqualTo("FIRST_MEET"));
+    }
+
+    @Test
+    void harshaShowsNoTownWhileTheOthersKeepTheirs() {
+        seeder.run(null);
+
+        User harsha = savedUser(DemoDataSeeder.HELPER_DEMO_EMAIL);
+        assertThat(harsha.getCity()).isNull();
+        assertThat(harsha.cityForOthers()).isNull();
+        assertThat(harsha.getLocationLat()).as("the distance still works").isNotNull();
+        assertThat(savedUser("demo.nina@towin.app").cityForOthers()).isEqualTo("Montreal");
+    }
+
+    @Test
+    void theResetTakesTheTownBackOffHarsha() {
+        ReflectionTestUtils.setField(seeder, "resetEnabled", true);
+        User harsha = User.builder().id(UUID.randomUUID()).email(DemoDataSeeder.HELPER_DEMO_EMAIL)
+                .role(UserRole.HELPER).city("Montreal").townHidden(false).build();
+        when(userRepository.findByEmail(DemoDataSeeder.HELPER_DEMO_EMAIL)).thenReturn(Optional.of(harsha));
+
+        seeder.run(null);
+
+        assertThat(harsha.getCity()).isNull();
+        assertThat(harsha.isTownHidden()).as("a visitor's own town must not show on the card either").isTrue();
+        assertThat(harsha.getLocationLat()).isNotNull();
     }
 }

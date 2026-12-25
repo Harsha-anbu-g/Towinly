@@ -23,6 +23,7 @@ import { SHARING_GIVES } from '../components/sharingGives';
 import FamilyShareToggle from '../components/FamilyShareToggle';
 import Avatar from '../components/ui/Avatar';
 import { tr } from '../i18n';
+import { useWide } from '../lib/useWide';
 
 const SF = `-apple-system, 'SF Pro Display', system-ui, sans-serif`;
 const SFText = `-apple-system, 'SF Pro Text', system-ui, sans-serif`;
@@ -86,6 +87,7 @@ const controlsH = {
 // dashboard supplies the page shell (NavBar, width, padding), so this renders
 // content only. Standalone /family keeps its own shell for direct links.
 export default function MyFamily({ embedded = false }) {
+  const wide = useWide();
   const { toast } = useToast();
   const [family, setFamily] = useState({ activeLinks: [], incomingRequests: [], outgoingRequests: [] });
   const [loaded, setLoaded] = useState(false);
@@ -230,6 +232,12 @@ export default function MyFamily({ embedded = false }) {
 
   const f = (key) => ({ value: form[key], onChange: e => setForm(p => ({ ...p, [key]: e.target.value })) });
 
+  const mainButton = (l) => !l.isPrimary && (
+    <button onClick={() => makePrimary(l.id)} disabled={busyId === l.id} style={{ ...ghostBtn, flex: 1, color: 'var(--gold-deep)', borderColor: 'var(--gold-line)' }}>
+      {tr('Make main contact')}
+    </button>
+  );
+
   return (
     <div style={embedded ? { fontFamily: SFText } : { minHeight: '100svh', background: 'var(--surface-pearl)', fontFamily: SFText }}>
       {!embedded && <NavBar />}
@@ -265,7 +273,9 @@ export default function MyFamily({ embedded = false }) {
         {/* How it works — the plain-words promises. */}
         {tab === 'how' && (
         <BlurFade delay={3}>
-          <div style={{ ...cardStyle, padding: '24px', marginTop: '18px' }}>
+          <div className="wide-card" style={{ ...cardStyle, padding: '24px', marginTop: '18px' }}>
+            <div className="wide-in">
+            <div className="wide-a">
             <h2 style={{ ...sectionH, fontSize: 'var(--text-lg)', marginBottom: '12px' }}>{tr('How family works here')}</h2>
             <ul style={{ margin: 0, padding: '0 0 0 20px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
               <li style={{ fontSize: '16px', color: 'var(--ink-slate)', lineHeight: 1.5 }}>{tr("Your family can see you're safe.")}</li>
@@ -273,9 +283,13 @@ export default function MyFamily({ embedded = false }) {
               <li style={{ fontSize: '16px', color: 'var(--ink-slate)', lineHeight: 1.5 }}>{tr('They can only do something for you if you ask them to, and their name is always on it.')}</li>
               <li style={{ fontSize: '16px', color: 'var(--ink-slate)', lineHeight: 1.5 }}>{tr('You can remove anyone at any time.')}</li>
             </ul>
+            </div>
+            <div className="wide-b">
             <p style={{ fontSize: '16px', color: 'var(--gold-deep)', fontWeight: 600, margin: '14px 0 0' }}>
               {tr('Family connected gives you +1 trust point: one point total, however many family members you add (up to 5 people).')}
             </p>
+            </div>
+            </div>
           </div>
         </BlurFade>
         )}
@@ -310,6 +324,7 @@ export default function MyFamily({ embedded = false }) {
               {tr('Type their exact Towinly username, email or phone. They must say yes before anything is shared.')}
             </p>
             <form onSubmit={sendRequest} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div className="fields">
               <div>
                 <label htmlFor="family-identifier" style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>
                   {tr('Username, email or phone')}
@@ -322,10 +337,11 @@ export default function MyFamily({ embedded = false }) {
                 </label>
                 <SmoothInput id="family-relationship" {...f('relationship')} className="field" placeholder={tr('Daughter, Son, Niece…')} />
               </div>
+              </div>
               {formMsg && (
                 <p role="alert" className="danger-text" style={{ fontSize: 'var(--text-sm)', fontWeight: 500, margin: 0 }}>{formMsg}</p>
               )}
-              <div style={{ display: 'flex', gap: '10px' }}>
+              <div className="btn-row" style={{ display: 'flex', gap: '10px' }}>
                 <button type="submit" disabled={sending} style={{ ...fillBtn, flex: 1, fontSize: '16px' }}>
                   {sending ? tr('Sending…') : tr('Send request')}
                 </button>
@@ -344,12 +360,13 @@ export default function MyFamily({ embedded = false }) {
           <BlurFade delay={4}>
             <div style={{ margin: '8px 0 16px' }}>
               <h2 style={{ ...sectionH, fontSize: 'var(--text-lg)', marginBottom: '12px' }}>{tr("They're asking you")}</h2>
+              <div className="rows">
               {powerAsks.map(a => {
                 const p = POWERS.find(x => x.key === a.power);
                 const name = a.link.otherUserName;
                 return (
-                  <div key={a.id} style={cardStyle}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                  <div key={a.id} className="req" style={cardStyle}>
+                    <div className="req-who" style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
                       <Avatar name={name} size={48} />
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <p style={{ fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--ink)', fontFamily: SF, margin: 0 }}>
@@ -361,7 +378,7 @@ export default function MyFamily({ embedded = false }) {
                         </p>
                       </div>
                     </div>
-                    <div style={{ display: 'flex', gap: '10px', marginTop: '14px' }}>
+                    <div className="btn-row" style={{ display: 'flex', gap: '10px', marginTop: '14px' }}>
                       <button
                         onClick={() => respondToAsk(a.id, true)}
                         disabled={busyId === a.id}
@@ -379,6 +396,7 @@ export default function MyFamily({ embedded = false }) {
                   </div>
                 );
               })}
+              </div>
             </div>
           </BlurFade>
         )}
@@ -388,9 +406,10 @@ export default function MyFamily({ embedded = false }) {
           <BlurFade delay={4}>
             <div style={{ margin: '8px 0 16px' }}>
               <h2 style={{ ...sectionH, fontSize: 'var(--text-lg)', marginBottom: '12px' }}>{tr('They want to join your family')}</h2>
+              <div className="rows">
               {incoming.map(r => (
-                <div key={r.id} style={cardStyle}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                <div key={r.id} className="req" style={cardStyle}>
+                  <div className="req-who" style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
                     <Avatar name={r.otherUserName} size={48} />
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <p style={{ fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--ink)', fontFamily: SF, margin: 0 }}>{r.otherUserName}</p>
@@ -399,7 +418,7 @@ export default function MyFamily({ embedded = false }) {
                       </p>
                     </div>
                   </div>
-                  <div style={{ display: 'flex', gap: '10px', marginTop: '14px' }}>
+                  <div className="btn-row" style={{ display: 'flex', gap: '10px', marginTop: '14px' }}>
                     <button
                       onClick={() => respond(r.id, true)}
                       disabled={busyId === r.id}
@@ -416,6 +435,7 @@ export default function MyFamily({ embedded = false }) {
                   </div>
                 </div>
               ))}
+              </div>
             </div>
           </BlurFade>
         )}
@@ -425,9 +445,10 @@ export default function MyFamily({ embedded = false }) {
           <BlurFade delay={4}>
             <div style={{ margin: '8px 0 16px' }}>
               <h2 style={{ ...sectionH, fontSize: 'var(--text-lg)', marginBottom: '12px' }}>{tr('Requests you sent')}</h2>
+              <div className="rows">
               {outgoing.map(r => (
-                <div key={r.id} style={cardStyle}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                <div key={r.id} className="req" style={cardStyle}>
+                  <div className="req-who" style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
                     <Avatar name={r.otherUserName} size={48} />
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <p style={{ fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--ink)', fontFamily: SF, margin: 0 }}>{r.otherUserName}</p>
@@ -439,13 +460,14 @@ export default function MyFamily({ embedded = false }) {
                       </p>
                     </div>
                   </div>
-                  <div style={{ marginTop: '14px' }}>
+                  <div className="btn-row" style={{ marginTop: '14px' }}>
                     <button onClick={() => cancelRequest(r.id)} disabled={busyId === r.id} style={{ ...ghostBtn, width: '100%' }}>
                       {tr('Cancel request')}
                     </button>
                   </div>
                 </div>
               ))}
+              </div>
             </div>
           </BlurFade>
         )}
@@ -455,7 +477,7 @@ export default function MyFamily({ embedded = false }) {
           <div>
             {loaded && failed.links && active.length === 0 && <LoadFailed onRetry={load} />}
             {loaded && !failed.links && active.length === 0 && (
-              <div style={{ ...cardStyle, padding: '40px 24px', textAlign: 'center' }}>
+              <div className="empty" style={{ ...cardStyle, padding: '40px 24px', textAlign: 'center' }}>
                 <p style={{ fontSize: '16px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px', fontFamily: SF }}>
                   {tr('No family linked yet')}
                 </p>
@@ -465,9 +487,10 @@ export default function MyFamily({ embedded = false }) {
               </div>
             )}
 
+            <div className="rows">
             {active.map(l => (
-              <div key={l.id} style={cardStyle}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+              <div key={l.id} className="req" style={cardStyle}>
+                <div className="req-who" style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
                   <Avatar name={l.otherUserName} size={52} />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <p style={{ fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--ink)', fontFamily: SF, margin: 0 }}>
@@ -487,7 +510,8 @@ export default function MyFamily({ embedded = false }) {
                     </span>
                   )}
                 </div>
-                <div style={{ display: 'flex', gap: '10px', marginTop: '14px' }}>
+                <div className="btn-fit" style={{ display: 'flex', gap: '10px', marginTop: '14px' }}>
+                  {wide && mainButton(l)}
                   <button
                     onClick={() => messageMember(l)}
                     disabled={chatBusyId === l.id}
@@ -504,17 +528,14 @@ export default function MyFamily({ embedded = false }) {
                     </svg>
                     {chatBusyId === l.id ? tr('Opening…') : tr('Message')}
                   </button>
-                  {!l.isPrimary && (
-                    <button onClick={() => makePrimary(l.id)} disabled={busyId === l.id} style={{ ...ghostBtn, flex: 1, color: 'var(--gold-deep)', borderColor: 'var(--gold-line)' }}>
-                      {tr('Make main contact')}
-                    </button>
-                  )}
+                  {!wide && mainButton(l)}
                   <button onClick={() => setPendingRemove(l)} style={{ ...ghostBtn, flex: 1, color: 'var(--danger-ink)' }}>
                     {tr('Remove')}
                   </button>
                 </div>
               </div>
             ))}
+            </div>
           </div>
         </BlurFade>
         </>
@@ -529,7 +550,7 @@ export default function MyFamily({ embedded = false }) {
             ) : failed.links && active.length === 0 ? (
               <LoadFailed onRetry={load} style={{ marginTop: '18px' }} />
             ) : active.length === 0 ? (
-              <div style={{ ...cardStyle, padding: '32px 24px', textAlign: 'center', marginTop: '18px' }}>
+              <div className="empty" style={{ ...cardStyle, padding: '32px 24px', textAlign: 'center', marginTop: '18px' }}>
                 <p style={{ fontSize: '16px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px', fontFamily: SF }}>
                   {tr('Add a family member first')}
                 </p>
@@ -546,12 +567,13 @@ export default function MyFamily({ embedded = false }) {
               {/* Two short sections, one after the other. They were a fourth
                   row of tabs under the dashboard's and this page's own
                   (UI/UX audit 2026-11-17: four stacked tab rows). */}
+              <div className="cols">
               <section aria-labelledby="family-sharing">
                 <h2 id="family-sharing" style={controlsH}>{tr('Sharing')}</h2>
                   {failed.connections && connections.length === 0 ? (
                     <LoadFailed onRetry={load} />
                   ) : connections.length === 0 ? (
-                    <div style={{ ...cardStyle, padding: '32px 24px', textAlign: 'center' }}>
+                    <div className="empty" style={{ ...cardStyle, padding: '32px 24px', textAlign: 'center' }}>
                       <p style={{ fontSize: '16px', color: 'var(--ink-3)', margin: 0, lineHeight: 1.5 }}>
                         {tr('You have no friendships yet. Once you do, you choose here which ones your family can see.')}
                       </p>
@@ -596,19 +618,19 @@ export default function MyFamily({ embedded = false }) {
                   )}
               </section>
 
-              <section aria-labelledby="family-acting" style={{ marginTop: '24px' }}>
+              <section aria-labelledby="family-acting" className="beside" style={{ marginTop: '24px' }}>
                 <h2 id="family-acting" style={controlsH}>{tr('Act for me')}</h2>
                   {/* Acting inherits watching: a family member can only act on a
                       friendship you let them watch. With nothing shared there is
                       nothing to act on, so the switches wait rather than promise
                       a power that would reach nothing. */}
                   {!connections.some(c => c.sharedWithFamily) ? (
-                    <div style={{ ...cardStyle, padding: '32px 24px', textAlign: 'center' }}>
+                    <div className="empty" style={{ ...cardStyle, padding: '32px 24px', textAlign: 'center' }}>
                       <p style={{ fontSize: '16px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px', fontFamily: SF }}>
                         {tr('Share a friendship first')}
                       </p>
                       <p style={{ fontSize: '16px', color: 'var(--ink-3)', margin: 0, lineHeight: 1.5 }}>
-                        {tr('Your family can only act on a friendship you share with them. Turn one on under Sharing above.')}
+                        {tr('Your family can only act on a friendship you share with them. Turn one on under Sharing.')}
                       </p>
                     </div>
                   ) : active.map(l => (
@@ -631,6 +653,7 @@ export default function MyFamily({ embedded = false }) {
                     </div>
                   ))}
               </section>
+              </div>
             </div>
             )}
           </BlurFade>

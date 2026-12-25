@@ -84,7 +84,7 @@ export default function SealedSetup({ family, setup, already = [], saving, onFin
             <p style={deadEnd}>{SETUP.who.tooFew}</p>
           ) : (
             <>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <div className="cards" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 {family.map(person => (
                   <PersonTick
                     key={person.id}

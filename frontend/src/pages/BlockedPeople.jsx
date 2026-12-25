@@ -49,8 +49,8 @@ export default function BlockedPeople() {
         {failed && <LoadFailed onRetry={load} />}
         {!failed && !people && <p style={{ color: 'var(--ink-slate)' }}>{tr('Loading…')}</p>}
         {!failed && people?.length === 0 && (
-          <p style={{ ...CARD, padding: '20px', margin: 0, fontSize: '16px', lineHeight: 1.6, color: 'var(--ink-slate)' }}>
-            {tr('You haven\'t blocked anyone. If someone ever makes you uncomfortable, open their profile and choose "Block this person". Their requests and messages will disappear for you.')}
+          <p className="full" style={{ ...CARD, padding: '20px', margin: 0, fontSize: '16px', lineHeight: 1.6, color: 'var(--ink-slate)' }}>
+            <span className="measure">{tr('You haven\'t blocked anyone. If someone ever makes you uncomfortable, open their profile and choose "Block this person". Their requests and messages will disappear for you.')}</span>
           </p>
         )}
         {!failed && people?.length > 0 && (

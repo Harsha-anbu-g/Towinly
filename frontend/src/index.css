@@ -745,17 +745,17 @@ button, a, [role="button"], input, textarea, select, label, summary {
 @media (max-width: 640px) { .score-card-row { gap: 20px !important; } }
 
 /* ─── Dashboard tab bar — horizontally scrollable on mobile ─── */
-:root { --page: 760px; --gutter: 20px; --side: 0px; }
+:root { --page: 760px; --gutter: 20px; --edge: var(--gutter); --side: 0px; }
 @media (max-width: 400px) { :root { --gutter: 16px; } }
 @media (min-width: 1025px) {
   :root { --page: 1120px; --gutter: 40px; }
-  :root[data-side] { --gutter: 24px; --side: 256px; }
+  :root[data-side] { --gutter: 24px; --edge: clamp(24px, 9vw, 136px); --side: 256px; }
   :root[data-side] .page-bar { padding-inline: var(--gutter); }
 }
 .page-bar, .page, .dash-content, .dash-tab-wrap {
   padding-inline: max(var(--gutter), (100% - var(--page)) / 2);
 }
-.page, .dash-content { padding-inline: calc(var(--side) + max(var(--gutter), (100% - var(--side) - var(--page)) / 2)) max(var(--gutter), (100% - var(--side) - var(--page)) / 2); }
+.page, .dash-content { padding-inline: calc(var(--side) + max(var(--gutter), (100% - var(--side) - var(--page)) / 2)) max(var(--edge), (100% - var(--side) - var(--page)) / 2); }
 .page-bar img { margin-left: -7px; }
 [data-theme="dark"] .page-bar img { margin-left: 0; }
 .app-scroll-clear { background: var(--surface-pearl); }
@@ -1524,7 +1524,7 @@ img {
   .chat-page { --page: 1400px; display: flex; flex-direction: column; height: 100%; background: var(--surface-pearl); }
   .chat-panes {
     flex: 1; min-height: 0; display: grid; grid-template-columns: clamp(340px, 34%, 380px) minmax(0, 1fr); background: var(--canvas);
-    margin-inline: calc(var(--side) + max(var(--gutter), (100% - var(--side) - var(--page)) / 2)) max(var(--gutter), (100% - var(--side) - var(--page)) / 2);
+    margin-inline: calc(var(--side) + max(var(--gutter), (100% - var(--side) - var(--page)) / 2)) max(var(--edge), (100% - var(--side) - var(--page)) / 2);
     border-inline: 1px solid var(--border);
   }
   .chat-list { display: flex; flex-direction: column; min-height: 0; }
@@ -1546,7 +1546,7 @@ img {
 }
 @media (min-width: 1201px) { .account-more { display: none; } }
 @media (min-width: 1025px) and (max-width: 1200px) {
-  .chat-page { --side: 0px; }
+  .chat-page { --side: 0px; --edge: var(--gutter); }
   .chat-page > .side { display: none; }
 }
 
@@ -1635,7 +1635,7 @@ body:has(.sos-btn) .sos-float { display: none; }
     font-size: var(--text-xl); line-height: 1.2; text-wrap: balance;
   }
   .tab-band { position: static !important; background: none !important; border: 0 !important; }
-  .tab-band .dash-tab-wrap { padding-inline: calc(var(--side) + max(var(--gutter), (100% - var(--side) - var(--page)) / 2)) max(var(--gutter), (100% - var(--side) - var(--page)) / 2); }
+  .tab-band .dash-tab-wrap { padding-inline: calc(var(--side) + max(var(--gutter), (100% - var(--side) - var(--page)) / 2)) max(var(--edge), (100% - var(--side) - var(--page)) / 2); }
 }
 
 /* Notifications page, and the room its bell takes in a narrow top bar. */

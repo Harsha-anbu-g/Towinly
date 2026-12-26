@@ -50,6 +50,23 @@ describe('Elder dashboard places', () => {
     expect(screen.getByRole('button', { name: 'Ask Help' })).toHaveClass('btn-primary')
   })
 
+  it('puts Building Trust before Trusted Helpers and opens on it', async () => {
+    api.get.mockImplementation((url) => Promise.resolve({
+      data: url === '/connections'
+        ? [
+            { id: 'c1', status: 'ACTIVE', type: 'HELP', otherUserName: 'Tom', currentTrustLevel: 'TRUSTED' },
+            { id: 'c2', status: 'ACTIVE', type: 'HELP', otherUserName: 'Ethan', currentTrustLevel: 'MEETING' },
+          ]
+        : [],
+    }))
+    renderAt('/dashboard')
+    const building = await screen.findByRole('tab', { name: /^Building Trust/ })
+    const trusted = screen.getByRole('tab', { name: /^Trusted Helpers/ })
+    expect(building.compareDocumentPosition(trusted)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(building).toHaveAttribute('aria-selected', 'true')
+    expect(screen.queryByText('Tom')).not.toBeInTheDocument()
+  })
+
   it('opens the request form from Ask Help and hides the button while it is open', async () => {
     renderAt('/dashboard')
     await userEvent.click(await screen.findByRole('button', { name: 'Ask Help' }))

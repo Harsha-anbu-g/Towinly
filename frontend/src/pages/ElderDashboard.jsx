@@ -585,11 +585,11 @@ export default function ElderDashboard() {
     active:   friendships.filter(c => c.currentTrustLevel === 'TRUSTED').length,
     building: friendships.filter(c => c.currentTrustLevel !== 'TRUSTED').length,
   };
-  const helpersDefault = 'active';
+  const helpersDefault = 'building';
   const activeHelpersSeg = helpersSeg ?? helpersDefault;
   const helperSegments = [
-    { id: 'active',   label: tr('Trusted Helpers'), count: helperCounts.active },
     { id: 'building', label: tr('Building Trust'),  count: helperCounts.building },
+    { id: 'active',   label: tr('Trusted Helpers'), count: helperCounts.active },
   ];
   const inSegment = filterByQuery(
     friendships

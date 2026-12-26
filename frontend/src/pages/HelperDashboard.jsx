@@ -585,13 +585,11 @@ export default function HelperDashboard() {
     active:   friendships.filter(c => c.currentTrustLevel === 'TRUSTED').length,
     building: friendships.filter(c => c.currentTrustLevel !== 'TRUSTED').length,
   };
-  // Always open on Active — a helper's home base is their established elders.
-  // Pending connection requests now live in their own top-level Requests tab.
-  const eldersDefault = 'active';
+  const eldersDefault = 'building';
   const activeEldersSeg = eldersSeg ?? eldersDefault;
   const elderSegments = [
-    { id: 'active',   label: tr('Trusted Elders'), count: elderCounts.active },
     { id: 'building', label: tr('Building Trust'), count: elderCounts.building },
+    { id: 'active',   label: tr('Trusted Elders'), count: elderCounts.active },
   ];
   const inSegment = filterByQuery(
     friendships

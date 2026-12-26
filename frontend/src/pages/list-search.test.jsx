@@ -16,10 +16,11 @@ import HelperDashboard from './HelperDashboard'
 
 const friend = (id, name, role) => ({ id, otherUserId: `u-${id}`, otherUserName: name, otherUserRole: role, status: 'ACTIVE', currentTrustLevel: 'TRUSTED' })
 
-async function searchFinds(Page, keep, gone) {
+async function searchFinds(Page, keep, gone, tab) {
   render(<MemoryRouter><Page /></MemoryRouter>)
-  expect((await screen.findAllByText(gone)).length).toBeGreaterThan(0)
   const user = userEvent.setup()
+  if (tab) await user.click(await screen.findByRole('tab', { name: tab }))
+  expect((await screen.findAllByText(gone)).length).toBeGreaterThan(0)
   const box = screen.getByRole('searchbox', { name: 'Search' })
   await user.type(box, keep.toLowerCase())
   expect(screen.getAllByText(keep).length).toBeGreaterThan(0)
@@ -41,7 +42,7 @@ describe('Search above a list', () => {
     api.get.mockImplementation(url => Promise.resolve({
       data: url === '/connections' ? [friend('1', 'Tom', role), friend('2', 'Nina', role)] : url === '/needs/mine' ? { content: [] } : [],
     }))
-    await searchFinds(Page, 'Tom', 'Nina')
+    await searchFinds(Page, 'Tom', 'Nina', /^Trusted/)
   })
 
   it('finds a parent', async () => {

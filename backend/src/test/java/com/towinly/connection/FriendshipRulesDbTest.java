@@ -77,6 +77,8 @@ class FriendshipRulesDbTest {
     @Autowired com.towinly.emergency.service.SosService sosService;
     @Autowired com.towinly.family.repository.FamilyAlertRepository familyAlerts;
     @Autowired com.towinly.common.service.TrustScoreService scores;
+    @Autowired com.towinly.block.service.BlockService blocks;
+    @Autowired com.towinly.auth.service.AuthService authService;
     @Autowired org.springframework.cache.CacheManager caches;
 
     @Test
@@ -388,6 +390,97 @@ class FriendshipRulesDbTest {
     }
 
     @Test
+    void openingTheFamilyChatNeverEndsAPausedFriendship() {
+        User elder = member(UserRole.ELDER);
+        User daughter = member(UserRole.FAMILY);
+        Connection friends = friendship(elder, daughter, ConnectionType.SOCIAL, ConnectionStatus.PAUSED, TrustLevel.PHONE_CALL);
+        friends.setBankedTrustLevel(TrustLevel.PHONE_CALL);
+        connections.save(friends);
+        link(elder, daughter);
+
+        assertThat(standings.openFamilyMemberChat(daughter.getId(), elder.getId())).isEqualTo(friends.getId());
+
+        assertThat(reload(friends)).satisfies(after -> {
+            assertThat(after.getType()).isEqualTo(ConnectionType.SOCIAL);
+            assertThat(after.getStatus()).isEqualTo(ConnectionStatus.PAUSED);
+            assertThat(after.getCurrentTrustLevel()).isEqualTo(TrustLevel.PHONE_CALL);
+            assertThat(after.getBankedTrustLevel()).isEqualTo(TrustLevel.PHONE_CALL);
+        });
+    }
+
+    @Test
+    void aNewFriendshipIsOpenToFamilyOnlyWhileTheyAreLinked() {
+        User elder = member(UserRole.ELDER);
+        User daughter = member(UserRole.FAMILY);
+        Connection friends = friendship(elder, daughter, ConnectionType.SOCIAL, ConnectionStatus.ACTIVE, TrustLevel.DISCOVERED);
+        FamilyLink link = link(elder, daughter);
+        com.towinly.messaging.dto.MessageRequest hello = new com.towinly.messaging.dto.MessageRequest();
+        hello.setContent("Hello Mum");
+
+        assertThat(standings.openFamilyMemberChat(daughter.getId(), elder.getId())).isEqualTo(friends.getId());
+        assertThat(reload(friends).getType()).isEqualTo(ConnectionType.SOCIAL);
+        assertThat(openToFamily(daughter, friends)).isTrue();
+        messageService.send(friends.getId(), daughter.getId(), com.towinly.common.enums.MessageChannel.MAIN, hello);
+
+        familyService.revoke(elder.getId(), link.getId());
+
+        assertThat(openToFamily(daughter, friends)).isFalse();
+        assertThatThrownBy(() -> messageService.send(friends.getId(), daughter.getId(),
+                com.towinly.common.enums.MessageChannel.MAIN, hello)).hasMessage("Trust level too low to message");
+    }
+
+    private boolean openToFamily(User viewer, Connection friends) {
+        return connectionService.getMyConnections(viewer.getId(), ConnectionStatus.ACTIVE).stream()
+                .filter(c -> c.getId().equals(friends.getId())).findFirst().orElseThrow().isOpenToFamily();
+    }
+
+    @Test
+    void twoPeopleOpeningTheirFirstChatTogetherShareOne() throws Exception {
+        for (int i = 0; i < 15; i++) {
+            User elder = member(UserRole.ELDER);
+            User daughter = member(UserRole.FAMILY);
+            link(elder, daughter);
+
+            Thread one = quietly(() -> standings.openFamilyMemberChat(daughter.getId(), elder.getId()));
+            Thread two = quietly(() -> standings.openFamilyMemberChat(elder.getId(), daughter.getId()));
+            one.join();
+            two.join();
+
+            assertThat(connections.findAllBetweenUsers(elder.getId(), daughter.getId())).hasSize(1);
+        }
+    }
+
+    @Test
+    void aReviewSentWhileThePersonLeavesNeverStopsThemLeaving() throws Exception {
+        for (int i = 0; i < 15; i++) {
+            User elder = member(UserRole.ELDER);
+            User helper = member(UserRole.HELPER);
+            UUID job = finishedJob(elder, helper);
+
+            Thread reviewing = quietly(() -> review(elder, helper, job, 5));
+            Thread leaving = quietly(() -> accountService.deleteOwnAccount(helper.getId()));
+            reviewing.join();
+            leaving.join();
+
+            assertThat(users.existsById(helper.getId())).isFalse();
+            assertThat(users.existsById(elder.getId())).isTrue();
+        }
+    }
+
+    @Test
+    void aNumberFromAnotherCountryNeverBlocksACanadianOne() {
+        User abroad = member(UserRole.ELDER);
+        User montreal = member(UserRole.ELDER);
+        String digits = "514555" + (1000 + new java.util.Random().nextInt(9000));
+        sql.update("UPDATE users SET phone = NULL WHERE phone LIKE '%' || ?", digits);
+        sql.update("UPDATE users SET phone = ? WHERE id = ?", "+" + digits, abroad.getId());
+
+        profileService.updatePhone(montreal.getId(), "+1" + digits);
+
+        assertThat(users.findById(montreal.getId()).orElseThrow().getPhone()).isEqualTo("+1" + digits);
+    }
+
+    @Test
     void twoFriendsLeavingAtTheSameMomentBothLeave() throws Exception {
         for (int i = 0; i < 15; i++) {
             User elder = member(UserRole.ELDER);
@@ -415,6 +508,7 @@ class FriendshipRulesDbTest {
             profileService.createOrUpdateElderProfile(elder.getId(), profile);
             String fresh = "https://photos.example/" + UUID.randomUUID();
 
+            profile.setBio("Draft " + i);
             Thread saving = quietly(() -> profileService.createOrUpdateElderProfile(elder.getId(), profile));
             Thread photo = quietly(() -> profileService.updatePhotoUrl(elder.getId(), fresh));
             saving.join();
@@ -590,6 +684,100 @@ class FriendshipRulesDbTest {
     }
 
     @Test
+    void guessingTheCurrentPasswordIsStoppedAfterAFewTries() throws Exception {
+        User elder = member(UserRole.ELDER);
+        elder.setPasswordHash(new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder(4).encode("old garden gate"));
+        users.save(elder);
+        String signedIn = "Bearer " + jwtUtil.generateToken(elder.getId().toString(), elder.getEmail(),
+                elder.getRole().name(), elder.getTokenVersion(), true);
+
+        for (int i = 0; i < 5; i++) {
+            changePassword(signedIn, "wrong guess " + i).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.message", startsWith("Current password is incorrect")));
+        }
+        changePassword(signedIn, "old garden gate").andExpect(status().is4xxClientError())
+                .andExpect(jsonPath("$.message", startsWith("Too many")));
+        assertThat(users.findById(elder.getId()).orElseThrow().getTokenVersion()).isEqualTo(elder.getTokenVersion());
+    }
+
+    @Test
+    void guessesSentTogetherStillStopAtTheLimit() throws Exception {
+        User elder = withPassword("old garden gate");
+        java.util.concurrent.atomic.AtomicInteger judged = new java.util.concurrent.atomic.AtomicInteger();
+        List<Thread> guesses = new java.util.ArrayList<>();
+        for (int i = 0; i < 25; i++) {
+            String guess = "wrong guess " + i;
+            guesses.add(quietly(() -> {
+                try {
+                    authService.changePassword(elder.getId(), passwords(guess, "slow tortoise walks 41"));
+                } catch (IllegalArgumentException refused) {
+                    if (refused.getMessage().startsWith("Current password is incorrect")) judged.incrementAndGet();
+                } catch (com.towinly.common.exception.RateLimitException stopped) {
+                    return;
+                }
+            }));
+        }
+        for (Thread guess : guesses) guess.join();
+
+        assertThat(judged.get()).isEqualTo(5);
+    }
+
+    @Test
+    void onlyOneOfSeveralPasswordChangesSentTogetherWins() throws Exception {
+        User elder = withPassword("old garden gate");
+        java.util.concurrent.atomic.AtomicInteger changed = new java.util.concurrent.atomic.AtomicInteger();
+        List<Thread> changes = new java.util.ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            String next = "slow tortoise walks 4" + i;
+            changes.add(quietly(() -> {
+                authService.changePassword(elder.getId(), passwords("old garden gate", next));
+                changed.incrementAndGet();
+            }));
+        }
+        for (Thread change : changes) change.join();
+
+        assertThat(changed.get()).isEqualTo(1);
+    }
+
+    @Test
+    void aResetByEmailOpensALockedPasswordChangeAgain() throws Exception {
+        User elder = withPassword("old garden gate");
+        for (int i = 0; i < 5; i++) {
+            String guess = "wrong guess " + i;
+            assertThatThrownBy(() -> authService.changePassword(elder.getId(), passwords(guess, "slow tortoise walks 41")))
+                    .hasMessageStartingWith("Current password is incorrect");
+        }
+        User locked = users.findById(elder.getId()).orElseThrow();
+        String link = UUID.randomUUID().toString();
+        locked.setPasswordResetToken(link);
+        locked.setPasswordResetExpiresAt(java.time.LocalDateTime.now().plusMinutes(30));
+        users.save(locked);
+
+        authService.resetPassword(link, "new garden gate 7");
+
+        assertThat(authService.changePassword(elder.getId(), passwords("new garden gate 7", "slow tortoise walks 41"))).isNotNull();
+    }
+
+    private User withPassword(String password) {
+        User elder = member(UserRole.ELDER);
+        elder.setPasswordHash(new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder(4).encode(password));
+        return users.save(elder);
+    }
+
+    private static com.towinly.auth.dto.ChangePasswordRequest passwords(String current, String next) {
+        com.towinly.auth.dto.ChangePasswordRequest request = new com.towinly.auth.dto.ChangePasswordRequest();
+        request.setCurrentPassword(current);
+        request.setNewPassword(next);
+        return request;
+    }
+
+    private org.springframework.test.web.servlet.ResultActions changePassword(String signedIn, String current) throws Exception {
+        return mvc.perform(post("/api/auth/change-password").header("Authorization", signedIn)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"currentPassword\":\"" + current + "\",\"newPassword\":\"slow tortoise walks 41\"}"));
+    }
+
+    @Test
     void aHelpersNewDateOfBirthIsTheOneTheySeeAgain() {
         User helper = member(UserRole.HELPER);
         profileService.createOrUpdateHelperProfile(helper.getId(), helperForm(java.time.LocalDate.of(1998, 3, 4)));
@@ -678,5 +866,88 @@ class FriendshipRulesDbTest {
 
     private double score(User user) {
         return users.findById(user.getId()).orElseThrow().getTrustScore();
+    }
+
+    @Test
+    void openingTheFamilyChatLeavesAWaitingFriendRequestWaiting() {
+        for (boolean elderOpens : new boolean[]{true, false}) {
+            User elder = member(UserRole.ELDER);
+            User daughter = member(UserRole.FAMILY);
+            Connection asked = friendship(elder, daughter, ConnectionType.SOCIAL, ConnectionStatus.PENDING, TrustLevel.DISCOVERED);
+            FamilyLink link = link(elder, daughter);
+
+            UUID chat = elderOpens ? standings.openFamilyMemberChat(elder.getId(), daughter.getId())
+                    : standings.openFamilyMemberChat(daughter.getId(), elder.getId());
+            familyService.revoke(elder.getId(), link.getId());
+
+            assertThat(chat).isNotEqualTo(asked.getId());
+            assertThat(connections.findById(chat).orElseThrow().getType()).isEqualTo(ConnectionType.FAMILY);
+            assertThat(reload(asked).getStatus()).isEqualTo(ConnectionStatus.PENDING);
+            assertThat(reload(asked).getType()).isEqualTo(ConnectionType.SOCIAL);
+        }
+    }
+
+    @Test
+    void askingSomeoneWhoIsLeavingIsAnsweredPlainly() throws Exception {
+        for (int i = 0; i < 25; i++) {
+            User asker = member(UserRole.ELDER);
+            User leaver = member(UserRole.HELPER);
+            java.util.concurrent.atomic.AtomicReference<Exception> refused = new java.util.concurrent.atomic.AtomicReference<>();
+
+            Thread asking = new Thread(() -> {
+                try {
+                    ask(asker, leaver);
+                } catch (Exception e) {
+                    refused.set(e);
+                }
+            });
+            asking.start();
+            Thread leaving = quietly(() -> accountService.deleteOwnAccount(leaver.getId()));
+            asking.join();
+            leaving.join();
+
+            assertThat(users.existsById(leaver.getId())).isFalse();
+            if (refused.get() != null) assertThat(refused.get()).hasMessageStartingWith("User not found");
+        }
+    }
+
+    @Test
+    void aPhotoRemovedByAnAdminStaysRemovedWhateverTheMemberSaves() throws Exception {
+        for (int i = 0; i < 15; i++) {
+            User elder = member(UserRole.ELDER);
+            com.towinly.profile.dto.ElderProfileRequest profile = new com.towinly.profile.dto.ElderProfileRequest();
+            profile.setName("Rose");
+            profile.setAge(74);
+            profile.setLanguages(new String[]{"English"});
+            profileService.createOrUpdateElderProfile(elder.getId(), profile);
+            profileService.updatePhotoUrl(elder.getId(), "https://photos.example/" + UUID.randomUUID());
+
+            profile.setBio("Draft " + i);
+            Thread saving = quietly(() -> profileService.createOrUpdateElderProfile(elder.getId(), profile));
+            Thread removing = quietly(() -> adminService.deleteUserPhoto(elder.getId()));
+            saving.join();
+            removing.join();
+
+            assertThat(sql.queryForObject("SELECT photo_url FROM elder_profiles WHERE user_id = ?", String.class, elder.getId())).isNull();
+        }
+    }
+
+    @Test
+    void everyFriendIsOnExactlyOnePage_evenWithSomebodyBlocked() {
+        User elder = member(UserRole.ELDER);
+        java.util.Set<UUID> expected = new java.util.HashSet<>();
+        for (int i = 0; i < 5; i++) {
+            User helper = member(UserRole.HELPER);
+            Connection friends = friendship(elder, helper, ConnectionType.SOCIAL, ConnectionStatus.ACTIVE, TrustLevel.MESSAGING);
+            if (i == 2) blocks.block(elder.getId(), helper.getId());
+            else expected.add(friends.getId());
+        }
+
+        List<UUID> seen = new java.util.ArrayList<>();
+        for (int page = 0; page < 4; page++) {
+            connectionService.getMyConnections(elder.getId(), null, org.springframework.data.domain.PageRequest.of(page, 2))
+                    .forEach(c -> seen.add(c.getId()));
+        }
+        assertThat(seen).hasSize(4).containsExactlyInAnyOrderElementsOf(expected);
     }
 }

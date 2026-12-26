@@ -68,7 +68,7 @@ public class PassOnItem {
     @Builder.Default
     private PassOnRelease releaseWhen = PassOnRelease.NOW;
 
-    /** Set once, the first time the addressed person opens it — "Sarah read this on 3 June". */
+    /** Set once, the first time the addressed person opens it, and cleared only when it goes to somebody else. */
     @Column(name = "first_read_at")
     private LocalDateTime firstReadAt;
 

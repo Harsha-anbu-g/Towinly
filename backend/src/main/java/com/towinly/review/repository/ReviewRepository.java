@@ -1,6 +1,7 @@
 package com.towinly.review.repository;
 
 import com.towinly.review.entity.Review;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -11,8 +12,11 @@ import java.util.UUID;
 public interface ReviewRepository extends JpaRepository<Review, UUID>,
         com.towinly.common.persistence.AdvisoryLocking {
 
+    // The people come with every review, or each one would be read by itself.
+    @EntityGraph(attributePaths = {"reviewer", "reviewee", "actedBy"})
     List<Review> findByRevieweeIdOrderByCreatedAtDesc(UUID revieweeId);
 
+    @EntityGraph(attributePaths = {"reviewer", "reviewee", "actedBy"})
     List<Review> findByReviewerIdOrderByCreatedAtDesc(UUID reviewerId);
 
     boolean existsByNeedIdAndReviewerId(UUID needId, UUID reviewerId);
@@ -35,6 +39,11 @@ public interface ReviewRepository extends JpaRepository<Review, UUID>,
     @Query("SELECT COALESCE(SUM(r.rating), 0) FROM Review r WHERE r.reviewee.id = :userId "
             + "AND (r.safetyConcern IS NULL OR r.safetyConcern = false)")
     int sumRatingsByRevieweeId(@Param("userId") UUID userId);
+
+    /** Every rating this person received, newest first: rows of [reviewerId, rating, safetyConcern]. */
+    @Query("SELECT r.reviewer.id, r.rating, r.safetyConcern FROM Review r WHERE r.reviewee.id = :userId "
+            + "ORDER BY r.createdAt DESC")
+    List<Object[]> findRatingsNewestFirst(@Param("userId") UUID userId);
 
     long countByRevieweeIdAndSafetyConcernTrue(UUID revieweeId);
 

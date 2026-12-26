@@ -27,6 +27,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.when;
 
 class TrustScoreServiceTest {
@@ -38,6 +39,8 @@ class TrustScoreServiceTest {
     @Mock ConnectionRepository connectionRepository;
     @Mock com.towinly.common.service.S3Service s3Service;
     @Mock com.towinly.family.repository.FamilyLinkRepository familyLinkRepository;
+    @Mock com.towinly.block.service.BlockService blockService;
+    @Mock jakarta.persistence.EntityManager entityManager;
 
     @InjectMocks TrustScoreService trustScoreService;
 
@@ -61,11 +64,13 @@ class TrustScoreServiceTest {
     }
 
     private void connections(Connection... cs) {
-        when(connectionRepository.findByUserAndStatus(userId, ConnectionStatus.ACTIVE)).thenReturn(List.of(cs));
+        when(connectionRepository.findByStatusTouchingAny(List.of(userId), ConnectionStatus.ACTIVE)).thenReturn(List.of(cs));
     }
 
     private void reviews(Review... rs) {
-        when(reviewRepository.findByRevieweeIdOrderByCreatedAtDesc(userId)).thenReturn(List.of(rs));
+        List<Object[]> rows = java.util.Arrays.stream(rs)
+                .map(r -> new Object[]{r.getReviewer().getId(), r.getRating(), r.getSafetyConcern()}).toList();
+        when(reviewRepository.findRatingsNewestFirst(userId)).thenReturn(rows);
     }
 
     private User customer() {
@@ -215,6 +220,46 @@ class TrustScoreServiceTest {
         assertThat(card.isHasReview()).isTrue();
         // rooting 1 + review 5 + profile 0
         assertThat(card.getTotal()).isEqualTo(6);
+    }
+
+    @Test
+    void theElderProfileNamesThePersonAndABlankNameFallsBackToTheAccount() {
+        User both = customer();
+        User helperOnly = customer();
+        User blankName = User.builder().id(UUID.randomUUID()).fullName("Account Name").build();
+        User nobodyKnows = customer();
+        when(helperProfileRepository.findProfileCardsByUserIds(anyCollection())).thenReturn(List.of(
+                new Object[]{both.getId(), "Helper Name", "helper.jpg", 30},
+                new Object[]{helperOnly.getId(), "Only Helper", "only.jpg", 30},
+                new Object[]{blankName.getId(), "Not This One", "nor-this.jpg", 30}));
+        when(elderProfileRepository.findProfileCardsByUserIds(anyCollection())).thenReturn(List.of(
+                new Object[]{both.getId(), "Elder Name", null, 70},
+                new Object[]{blankName.getId(), " ", " ", 70}));
+        when(s3Service.presignedUrl(org.mockito.ArgumentMatchers.anyString()))
+                .thenAnswer(call -> "signed:" + call.getArgument(0));
+        connections(connection(both, TrustLevel.TRUSTED), connection(helperOnly, TrustLevel.FIRST_MEET),
+                connection(blankName, TrustLevel.VERIFIED), connection(nobodyKnows, TrustLevel.VIDEO_CALL));
+        reviews();
+
+        List<CustomerCard> cards = trustScoreService.getMyScoreBreakdown(userId).getCustomers();
+
+        assertThat(cards).extracting(CustomerCard::getCustomerName)
+                .containsExactly("Elder Name", "Only Helper", "Account Name", "Someone");
+        assertThat(cards).extracting(CustomerCard::getCustomerPhotoUrl)
+                .containsExactly("signed:helper.jpg", "signed:only.jpg", null, null);
+    }
+
+    @Test
+    void somebodyHiddenKeepsTheirPointsButShowsNoCard() {
+        User hidden = customer();
+        when(blockService.hiddenFor(userId)).thenReturn(java.util.Set.of(hidden.getId()));
+        connections(connection(hidden, TrustLevel.TRUSTED), connection(customer(), TrustLevel.DISCOVERED));
+        reviews();
+
+        TrustScoreBreakdownResponse r = trustScoreService.getMyScoreBreakdown(userId);
+
+        assertThat(r.getTotalScore()).isEqualTo(8.0);
+        assertThat(r.getCustomers()).singleElement().extracting(CustomerCard::getRooting).isEqualTo(1);
     }
 
     // ── Total = sum across customers, with profile counted per customer ───────

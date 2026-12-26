@@ -31,7 +31,7 @@ public class AdminController {
     // Users
     @GetMapping("/users")
     public ResponseEntity<List<AdminUserResponse>> getUsers(
-            @PageableDefault(size = AdminService.DEFAULT_PAGE_SIZE, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+            @PageableDefault(size = AdminService.DEFAULT_PAGE_SIZE, sort = {"createdAt", "id"}, direction = Sort.Direction.DESC) Pageable pageable) {
         return ResponseEntity.ok(adminService.getAllUsers(pageable));
     }
 
@@ -69,7 +69,7 @@ public class AdminController {
     // Verifications
     @GetMapping("/verifications")
     public ResponseEntity<List<AdminVerificationResponse>> getVerifications(
-            @PageableDefault(size = AdminService.DEFAULT_PAGE_SIZE, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+            @PageableDefault(size = AdminService.DEFAULT_PAGE_SIZE, sort = {"createdAt", "id"}, direction = Sort.Direction.DESC) Pageable pageable) {
         return ResponseEntity.ok(adminService.getPendingVerifications(pageable));
     }
 
@@ -88,7 +88,7 @@ public class AdminController {
     // Reports
     @GetMapping("/reports")
     public ResponseEntity<List<AdminReportResponse>> getReports(
-            @PageableDefault(size = AdminService.DEFAULT_PAGE_SIZE, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+            @PageableDefault(size = AdminService.DEFAULT_PAGE_SIZE, sort = {"createdAt", "id"}, direction = Sort.Direction.DESC) Pageable pageable) {
         return ResponseEntity.ok(adminService.getAllReports(pageable));
     }
 
@@ -102,7 +102,7 @@ public class AdminController {
     @GetMapping("/reviews")
     public ResponseEntity<List<AdminReviewResponse>> getReviews(
             @RequestParam(defaultValue = "false") boolean safetyOnly,
-            @PageableDefault(size = AdminService.DEFAULT_PAGE_SIZE, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+            @PageableDefault(size = AdminService.DEFAULT_PAGE_SIZE, sort = {"createdAt", "id"}, direction = Sort.Direction.DESC) Pageable pageable) {
         return ResponseEntity.ok(adminService.getAllReviews(safetyOnly, pageable));
     }
 
@@ -115,7 +115,7 @@ public class AdminController {
     // Connections
     @GetMapping("/connections")
     public ResponseEntity<List<AdminConnectionResponse>> getConnections(
-            @PageableDefault(size = AdminService.DEFAULT_PAGE_SIZE, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+            @PageableDefault(size = AdminService.DEFAULT_PAGE_SIZE, sort = {"createdAt", "id"}, direction = Sort.Direction.DESC) Pageable pageable) {
         return ResponseEntity.ok(adminService.getAllConnections(pageable));
     }
 
@@ -128,7 +128,7 @@ public class AdminController {
     // Needs
     @GetMapping("/needs")
     public ResponseEntity<List<AdminNeedResponse>> getNeeds(
-            @PageableDefault(size = AdminService.DEFAULT_PAGE_SIZE, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+            @PageableDefault(size = AdminService.DEFAULT_PAGE_SIZE, sort = {"createdAt", "id"}, direction = Sort.Direction.DESC) Pageable pageable) {
         return ResponseEntity.ok(adminService.getAllNeeds(pageable));
     }
 
@@ -141,7 +141,7 @@ public class AdminController {
     // Messages
     @GetMapping("/messages")
     public ResponseEntity<List<AdminMessageResponse>> getMessages(
-            @PageableDefault(size = AdminService.DEFAULT_PAGE_SIZE, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+            @PageableDefault(size = AdminService.DEFAULT_PAGE_SIZE, sort = {"createdAt", "id"}, direction = Sort.Direction.DESC) Pageable pageable) {
         return ResponseEntity.ok(adminService.getAllMessages(pageable));
     }
 

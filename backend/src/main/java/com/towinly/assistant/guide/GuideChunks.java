@@ -17,7 +17,8 @@ public final class GuideChunks {
 
     public static List<GuideChunk> load() {
         try (InputStream in = new ClassPathResource(RESOURCE).getInputStream()) {
-            return new ObjectMapper().readValue(in, new TypeReference<List<GuideChunk>>() {});
+            return new ObjectMapper().readValue(in, new TypeReference<List<GuideChunk>>() {}).stream()
+                    .map(GuideChunk::withFreshHash).toList();
         } catch (IOException e) {
             throw new IllegalStateException("Cannot read " + RESOURCE + ": " + e.getMessage(), e);
         }

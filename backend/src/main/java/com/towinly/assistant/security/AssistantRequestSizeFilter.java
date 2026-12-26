@@ -1,5 +1,6 @@
 package com.towinly.assistant.security;
 
+import com.towinly.common.words.ServerWords;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ReadListener;
 import jakarta.servlet.ServletException;
@@ -13,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.UrlPathHelper;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -36,21 +38,23 @@ import java.time.LocalDateTime;
  * <p>So the length is checked at the door. {@code Content-Length} covers the normal
  * case; a chunked request declares no length, so its stream is wrapped and cut off
  * at the same ceiling rather than trusted. The cap is far above any genuine
- * conversation — the DTO's own limits allow roughly 50k characters, and multi-byte
- * text at worst quadruples that — and far below anything that threatens the heap.
+ * conversation — the DTO's own limits allow roughly 100k characters, and Tamil
+ * text at worst triples that — and far below anything that threatens the heap.
  */
 @Slf4j
 @Component
 public class AssistantRequestSizeFilter extends OncePerRequestFilter {
 
     /** Generous next to a real conversation, small next to the heap. */
-    static final int MAX_BODY_BYTES = 256 * 1024;
+    static final int MAX_BODY_BYTES = 384 * 1024;
+
+    private static final String TOO_LONG = "That message is too long for me to read. Please shorten it and try again.";
 
     private static final String PATH_PREFIX = "/api/assistant/";
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !request.getRequestURI().startsWith(PATH_PREFIX);
+        return !UrlPathHelper.defaultInstance.getPathWithinApplication(request).startsWith(PATH_PREFIX);
     }
 
     @Override
@@ -59,7 +63,7 @@ public class AssistantRequestSizeFilter extends OncePerRequestFilter {
         if (request.getContentLengthLong() > MAX_BODY_BYTES) {
             log.warn("Ask AI: refused an oversized body ({} bytes) from {}",
                     request.getContentLengthLong(), request.getRemoteAddr());
-            writeTooLarge(response);
+            writeTooLarge(request, response);
             return;
         }
         // A chunked request declares no length, so it is only bounded as it is read.
@@ -67,14 +71,15 @@ public class AssistantRequestSizeFilter extends OncePerRequestFilter {
     }
 
     /** Mirrors the shape of {@link com.towinly.common.dto.ErrorResponse} by hand — no controller ran. */
-    private void writeTooLarge(HttpServletResponse response) throws IOException {
+    private void writeTooLarge(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        String message = ServerWords.in(ServerWords.languageOf(request.getHeader(HttpHeaders.ACCEPT_LANGUAGE)), TOO_LONG);
         response.setStatus(HttpStatus.PAYLOAD_TOO_LARGE.value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
         response.setHeader(HttpHeaders.CONNECTION, "close");
         response.getWriter().write(String.format(
-                "{\"message\":\"That message is too long for me to read. "
-                        + "Please shorten it and try again.\",\"status\":%d,\"timestamp\":\"%s\"}",
-                HttpStatus.PAYLOAD_TOO_LARGE.value(), LocalDateTime.now()));
+                "{\"message\":\"%s\",\"status\":%d,\"timestamp\":\"%s\"}",
+                message, HttpStatus.PAYLOAD_TOO_LARGE.value(), LocalDateTime.now()));
     }
 
     /**

@@ -150,7 +150,7 @@ class IdempotencyFilterTest {
 
     @Test
     void sealedBoxAndSignInAnswersAreNeverStored() throws Exception {
-        for (String path : List.of("/api/passon/sealed/abc/reveal", "/api/auth/login")) {
+        for (String path : List.of("/api/passon/sealed/abc/reveal", "/api/passon/%73ealed/abc/reveal", "/api/auth/login", "/api/emergency/sos")) {
             MockHttpServletRequest request = new MockHttpServletRequest("POST", path);
             request.addHeader(IdempotencyFilter.HEADER, "key-123456");
             request.setContent("{}".getBytes(StandardCharsets.UTF_8));

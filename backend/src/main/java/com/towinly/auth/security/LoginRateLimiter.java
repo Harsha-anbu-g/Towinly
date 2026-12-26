@@ -12,7 +12,8 @@ import java.time.Instant;
  * In-memory brute-force guard for login. The app runs single-instance, so a
  * process-local counter is sufficient; if it ever scales out, swap the backing
  * store for Redis. Mirrors the phone-OTP policy: 5 failures → 15-minute lock,
- * keyed by email so one account can't be hammered.
+ * keyed by what was typed and by the account it belongs to, so one account can't
+ * be hammered.
  *
  * <p>An attempt is forgotten once it has been idle for the lockout window: an
  * elapsed lock starts fresh (as it always did), and a part-way failure count for
@@ -35,6 +36,7 @@ public class LoginRateLimiter implements SweepableRateLimiter {
         int failures;
         Instant lockedUntil;
         Instant lastFailureAt;
+        String account;
     }
 
     private final Clock clock;
@@ -58,10 +60,15 @@ public class LoginRateLimiter implements SweepableRateLimiter {
      * stop a correct password that is not under a lock.
      */
     public void checkLocked(String key) {
-        Attempt a = attempts.get(key(key));
-        if (a != null && a.lockedUntil != null && a.lockedUntil.isAfter(clock.instant())) {
+        if (isLocked(key)) {
             throw new RateLimitException("Too many attempts. Try again in 15 minutes, or reset your password.");
         }
+    }
+
+    /** True while the key sits inside an active lock. */
+    public boolean isLocked(String key) {
+        Attempt a = attempts.get(key(key));
+        return a != null && a.lockedUntil != null && a.lockedUntil.isAfter(clock.instant());
     }
 
     /** Throws if the key is currently locked out, or if the store is too full to track it. */
@@ -84,9 +91,15 @@ public class LoginRateLimiter implements SweepableRateLimiter {
 
     /** Record a failed login; locks the key once it crosses the threshold. */
     public void recordFailure(String email) {
+        recordFailure(email, null);
+    }
+
+    /** The same, for a key that led to an account, so that {@link #resetAccount} clears it too. */
+    public void recordFailure(String email, String account) {
         Instant now = clock.instant();
         attempts.compute(key(email), (k, a) -> {
             if (a == null) a = new Attempt();
+            a.account = account;
             a.failures++;
             a.lastFailureAt = now;
             if (a.failures >= MAX_FAILURES) {
@@ -99,6 +112,12 @@ public class LoginRateLimiter implements SweepableRateLimiter {
     /** Clear all state for a key after a successful login. */
     public void reset(String email) {
         attempts.remove(key(email));
+    }
+
+    /** Clear the account's own key and every key that led to it, however it was typed. */
+    public void resetAccount(String account) {
+        reset(account);
+        attempts.removeIf(a -> account.equals(a.account));
     }
 
     @Override

@@ -177,4 +177,29 @@ class AssistantToolsTest {
         assertThat(TrustLevel.VERIFIED.label()).isEqualTo("Social Media");
         assertThat(TrustLevel.TRUSTED.label()).isEqualTo("Fully Trusted");
     }
+
+    @Test
+    void aPausedFriendship_isNamedAsOnABreak() {
+        when(connections.getMyConnections(ME, ConnectionStatus.PAUSED)).thenReturn(List.of(
+                ConnectionResponse.builder().otherUserName("Paul Pause").otherUserRole(UserRole.HELPER)
+                        .status(ConnectionStatus.PAUSED).currentTrustLevel(TrustLevel.MESSAGING).build()));
+
+        assertThat(tools.run("get_my_connections", ME))
+                .isEqualTo("- Paul (Helper): on a break, messages are paused; 0 unread messages.");
+    }
+
+    @Test
+    void friendsWhoJustChat_andFamilyChats_haveNoTrustSteps() {
+        when(connections.getMyConnections(ME, ConnectionStatus.ACTIVE)).thenReturn(List.of(
+                ConnectionResponse.builder().otherUserName("Pal Peer").otherUserRole(UserRole.HELPER)
+                        .type(com.towinly.common.enums.ConnectionType.PEER).currentTrustLevel(TrustLevel.MESSAGING).build(),
+                ConnectionResponse.builder().otherUserName("Sarah").otherUserRole(UserRole.FAMILY)
+                        .type(com.towinly.common.enums.ConnectionType.FAMILY).currentTrustLevel(TrustLevel.MESSAGING).build()));
+
+        String text = tools.run("get_my_connections", ME);
+
+        assertThat(text).contains("Pal (Helper): active, friends who just chat, no trust steps;")
+                .contains("Sarah (Family): active, a family chat, no trust steps;")
+                .doesNotContain("at Messaging").doesNotContain("next step");
+    }
 }

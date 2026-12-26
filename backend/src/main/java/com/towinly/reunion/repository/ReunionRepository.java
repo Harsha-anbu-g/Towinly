@@ -32,6 +32,19 @@ public interface ReunionRepository extends JpaRepository<Reunion, UUID>,
     @Transactional
     void deleteByElderId(UUID elderId);
 
+    /** What {@link #releaseOrganiser} is about to change, held until commit. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT r FROM Reunion r WHERE r.elder.id = :elderId AND r.organiser.id = :organiserId "
+            + "AND r.step IN :open ORDER BY r.id")
+    List<Reunion> findOrganisedForUpdate(@Param("elderId") UUID elderId, @Param("organiserId") UUID organiserId,
+                                         @Param("open") Collection<ReunionStep> open);
+
+    /** What {@link #releaseOrganiserEverywhere} is about to change, held until commit. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT r FROM Reunion r WHERE r.organiser.id = :organiserId AND r.step IN :open ORDER BY r.id")
+    List<Reunion> findOrganisedForUpdate(@Param("organiserId") UUID organiserId,
+                                         @Param("open") Collection<ReunionStep> open);
+
     @Modifying(flushAutomatically = true)
     @Query("UPDATE Reunion r SET r.organiser = null, r.organiserKind = null, r.step = :back "
             + "WHERE r.elder.id = :elderId AND r.organiser.id = :organiserId AND r.step IN :open")

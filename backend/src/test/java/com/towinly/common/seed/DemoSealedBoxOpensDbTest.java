@@ -72,6 +72,8 @@ class DemoSealedBoxOpensDbTest {
     @Autowired private PassOnSettingsRepository settings;
     @Autowired private PassOnOpenRepository opens;
     @Autowired private UserRepository users;
+    @Autowired private com.towinly.profile.repository.ElderProfileRepository elderProfiles;
+    @Autowired private com.towinly.profile.repository.HelperProfileRepository helperProfiles;
     @Autowired private TestEntityManager entityManager;
 
     private SealedBoxService service;
@@ -83,7 +85,7 @@ class DemoSealedBoxOpensDbTest {
         // The real crypto and the real password check. Only the two alerting collaborators are
         // stubbed: they write family rows and have their own tests, and neither takes any part
         // in whether a sealed item opens.
-        service = new SealedBoxService(sealedItems, settings, opens, users,
+        service = new SealedBoxService(sealedItems, settings, opens, users, elderProfiles, helperProfiles,
                 new SealedCryptoService(TEST_MASTER_KEY), encoder,
                 new SealedRevealRateLimiter(),
                 org.mockito.Mockito.mock(com.towinly.passon.service.PassOnAlertService.class),

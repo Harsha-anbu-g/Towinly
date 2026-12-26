@@ -2,6 +2,7 @@ package com.towinly.assistant.service;
 
 import com.towinly.assistant.dto.ChatMessage;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
@@ -11,10 +12,12 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
+import java.net.SocketTimeoutException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Matcher;
@@ -38,6 +41,9 @@ public class LlmClient {
 
     private static final long RETRY_DELAY_MS = 700;
 
+    /** Per-read cap. AnswerDeadline also limits the combined wait across calls. */
+    private static final int READ_TIMEOUT_MS = 9000;
+
     private static final Pattern SENTENCE_END = Pattern.compile("(?<!\\d)[.!?](?=\\s)");
 
     private final RestClient client;
@@ -46,16 +52,20 @@ public class LlmClient {
     private final boolean enabled;
     private final String reasoningEffort;
 
+    @Autowired
     public LlmClient(
             @Value("${llm.base-url:https://api.openai.com/v1}") String baseUrl,
             @Value("${llm.api-key:}") String apiKey,
             @Value("${llm.model:gpt-6-luna}") String model,
             @Value("${llm.enabled:true}") boolean enabled,
             @Value("${llm.reasoning-effort:none}") String reasoningEffort) {
+        this(baseUrl, apiKey, model, enabled, reasoningEffort, READ_TIMEOUT_MS);
+    }
+
+    LlmClient(String baseUrl, String apiKey, String model, boolean enabled, String reasoningEffort, int readTimeoutMs) {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(5000);
-        // Per-read cap. AnswerDeadline also limits the combined wait across calls.
-        factory.setReadTimeout(9000);
+        factory.setReadTimeout(readTimeoutMs);
         this.client = RestClient.builder().baseUrl(baseUrl).requestFactory(factory).build();
         this.apiKey = apiKey;
         this.model = model;
@@ -71,8 +81,9 @@ public class LlmClient {
     /**
      * Sends the system prompt + conversation to the model and returns the assistant's
      * text with the token usage the API reports for the call. No tools. Returns empty
-     * on any misconfiguration, timeout, or API error so the caller can fall back to
-     * a friendly message.
+     * on any misconfiguration or API error so the caller can fall back to a friendly
+     * message; a call that ran out of time comes back as an {@link LlmReply#unanswered}
+     * reply with the tokens it is thought to have cost.
      */
     public Optional<LlmReply> complete(String systemPrompt, List<ChatMessage> conversation) {
         return complete(systemPrompt, toMessages(conversation), null, null, true);
@@ -92,6 +103,8 @@ public class LlmClient {
             log.warn("Ask AI called but no model is configured (missing key or disabled).");
             return Optional.empty();
         }
+        int timedOut = 0;
+        int estimate = estimateTokens(systemPrompt, messages, tools);
         try {
             List<Map<String, Object>> all = new ArrayList<>();
             all.add(Map.of("role", "system", "content", systemPrompt));
@@ -123,22 +136,45 @@ public class LlmClient {
                 // A busy moment at the vendor (rate limit, 5xx, a dropped connection) usually
                 // clears within a second. One quiet retry turns most of those into an
                 // answer instead of "Sorry, I can't answer just now".
+                if (isReadTimeout(first)) timedOut = estimate;
                 log.info("Ask AI (model) transient failure, retrying once: {}", first.getMessage());
                 sleep(RETRY_DELAY_MS);
-                if (Thread.currentThread().isInterrupted()) return Optional.empty();
+                if (Thread.currentThread().isInterrupted()) return unanswered(timedOut);
                 response = post(body);
             }
 
-            return parse(response);
+            int spent = timedOut;
+            Map<String, Object> answer = response;
+            return parse(answer).map(r -> r.addingPromptTokens(spent))
+                    .or(() -> unanswered(spent + promptTokensOf(answer) + completionTokensOf(answer)));
         } catch (RestClientResponseException e) {
             // The error body names the field it rejected; without it a 400 is a guess.
             log.warn("Ask AI (model) call failed: {} {}", e.getStatusCode().value(),
                     abbreviate(e.getResponseBodyAsString()));
-            return Optional.empty();
+            return unanswered(timedOut);
         } catch (Exception e) {
             log.warn("Ask AI (model) call failed: {}", e.getMessage());
-            return Optional.empty();
+            return unanswered(isReadTimeout(e) ? timedOut + estimate : timedOut);
         }
+    }
+
+    private static Optional<LlmReply> unanswered(int tokens) {
+        return tokens == 0 ? Optional.empty() : Optional.of(LlmReply.unanswered(tokens));
+    }
+
+    /** What a call is thought to cost when no usage came back: about four characters a token. */
+    static int estimateTokens(String systemPrompt, List<Map<String, Object>> messages, List<Map<String, Object>> tools) {
+        return (systemPrompt.length() + messages.toString().length() + (tools == null ? 0 : tools.toString().length())) / 4;
+    }
+
+    /** The question was sent and no answer came in time. A connection that never opened cost nothing. */
+    static boolean isReadTimeout(Throwable e) {
+        for (Throwable c = e; c != null; c = c.getCause()) {
+            if (c instanceof SocketTimeoutException) {
+                return c.getMessage() == null || !c.getMessage().toLowerCase(Locale.ROOT).startsWith("connect");
+            }
+        }
+        return false;
     }
 
     /** The conversation as Chat Completions message maps: role and content, nothing else. */
@@ -236,19 +272,23 @@ public class LlmClient {
             text = upToLastFullSentence(text);
         }
 
-        int prompt = 0;
-        int completion = 0;
         int cached = 0;
         if (response.get("usage") instanceof Map<?, ?> usage) {
-            prompt = intOf(usage.get("prompt_tokens"));
-            completion = intOf(usage.get("completion_tokens"));
             if (usage.get("prompt_tokens_details") instanceof Map<?, ?> details) {
                 cached = intOf(details.get("cached_tokens"));
             }
         }
         Object reasoning = message.get("reasoning");
-        return Optional.of(new LlmReply(text, prompt, completion, cached, calls,
+        return Optional.of(new LlmReply(text, promptTokensOf(response), completionTokensOf(response), cached, calls,
                 reasoning == null ? null : reasoning.toString()));
+    }
+
+    private static int promptTokensOf(Map<String, Object> response) {
+        return response != null && response.get("usage") instanceof Map<?, ?> usage ? intOf(usage.get("prompt_tokens")) : 0;
+    }
+
+    private static int completionTokensOf(Map<String, Object> response) {
+        return response != null && response.get("usage") instanceof Map<?, ?> usage ? intOf(usage.get("completion_tokens")) : 0;
     }
 
     /** The API sends integers; anything else (missing, a string) counts as nothing. */

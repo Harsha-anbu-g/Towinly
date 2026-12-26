@@ -49,7 +49,8 @@ public class EmergencyController {
      * A success here means somebody was told, and says who: how many emergency
      * contacts were texted and whether family can see it. An SOS that reached
      * no one is refused with the same facts and a sentence that points the
-     * person at the phone instead.
+     * person at the phone instead. When a text went out and its answer was lost,
+     * the refusal says that the SOS may have arrived.
      */
     @PostMapping("/sos")
     public ResponseEntity<SosResponse> triggerSos(Authentication auth) {
@@ -57,6 +58,10 @@ public class EmergencyController {
         SosService.SosOutcome outcome = sosService.triggerSos(userId);
         if (outcome.reachedAnyone()) {
             return ResponseEntity.ok(answer(outcome, null));
+        }
+        if (outcome.unsure()) {
+            return ResponseEntity.status(HttpStatus.GATEWAY_TIMEOUT).body(new SosResponse(null, null, null, true,
+                    "Your SOS may already have been sent. Please call your emergency contact to be sure."));
         }
         return outcome.contactsTotal() == 0
                 ? ResponseEntity.status(HttpStatus.CONFLICT).body(answer(outcome,
@@ -66,6 +71,7 @@ public class EmergencyController {
     }
 
     private static SosResponse answer(SosService.SosOutcome outcome, String message) {
-        return new SosResponse(outcome.contactsTexted(), outcome.contactsTotal(), outcome.familyAlerted(), message);
+        return new SosResponse(outcome.contactsTexted(), outcome.contactsTotal(), outcome.familyAlerted(),
+                outcome.unsure() ? true : null, message);
     }
 }

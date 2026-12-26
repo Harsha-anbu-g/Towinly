@@ -32,4 +32,24 @@ class UserIdentifierResolverTest {
 
         assertThat(UserIdentifierResolver.resolve(users, "647 555 0123")).isEmpty();
     }
+
+    @Test
+    void aUsernameMadeOfDigitsIsFoundWhenNoPhoneMatches() {
+        User digits = User.builder().username("6475550123").build();
+        when(users.findByUsername("6475550123")).thenReturn(Optional.of(digits));
+        assertThat(UserIdentifierResolver.resolve(users, "6475550123")).contains(digits);
+
+        when(users.findByPhone("+16475550123")).thenReturn(Optional.of(rose));
+        assertThat(UserIdentifierResolver.resolve(users, "6475550123")).contains(rose);
+    }
+
+    @Test
+    void capitalsInAUsernameDoNotMatterButTheExactSpellingWins() {
+        when(users.findByUsername("rose")).thenReturn(Optional.of(rose));
+        assertThat(UserIdentifierResolver.resolve(users, "Rose")).contains(rose);
+
+        User exact = User.builder().username("Rose").build();
+        when(users.findByUsername("Rose")).thenReturn(Optional.of(exact));
+        assertThat(UserIdentifierResolver.resolve(users, "Rose")).contains(exact);
+    }
 }

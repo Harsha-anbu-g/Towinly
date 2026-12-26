@@ -4,7 +4,7 @@ import com.towinly.assistant.dto.ChatMessage;
 import com.towinly.assistant.dto.ChatRequest;
 import com.towinly.assistant.guide.GuideRetriever;
 import com.towinly.common.service.TrustScoreService;
-import com.towinly.connection.repository.ConnectionRepository;
+import com.towinly.connection.service.ConnectionService;
 import com.towinly.need.repository.NeedRepository;
 import com.towinly.profile.service.ProfileService;
 import com.towinly.streak.service.StreakService;
@@ -33,7 +33,7 @@ class AssistantServiceGuardTest {
         llm = mock(LlmClient.class);
         when(llm.isConfigured()).thenReturn(true);
         service = new AssistantService(llm,
-                mock(ProfileService.class), mock(StreakService.class), mock(ConnectionRepository.class),
+                mock(ProfileService.class), mock(StreakService.class), mock(ConnectionService.class),
                 mock(NeedRepository.class), mock(TrustScoreService.class), mock(AssistantSpend.class),
                 mock(AssistantTools.class), mock(GuideRetriever.class));
     }

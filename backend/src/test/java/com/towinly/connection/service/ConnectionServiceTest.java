@@ -53,7 +53,7 @@ class ConnectionServiceTest {
         connectionService = new ConnectionService(
                 connectionRepository, userRepository, elderProfileRepository,
                 helperProfileRepository, Optional.empty(), messageRepository, trustScoreService, s3Service,
-                new ConnectionTypes(familyLinkRepository), blockService, org.mockito.Mockito.mock(com.towinly.reunion.service.ReunionOrganiserAccess.class),
+                new ConnectionTypes(familyLinkRepository), new PairRows(connectionRepository, messageRepository), blockService, org.mockito.Mockito.mock(com.towinly.reunion.service.ReunionOrganiserAccess.class),
                 org.mockito.Mockito.mock(com.towinly.family.service.FamilyStandingService.class));
         sender = buildUser(UUID.randomUUID(), "sender@test.com");
         target = buildUser(UUID.randomUUID(), "target@test.com");
@@ -206,6 +206,7 @@ class ConnectionServiceTest {
         when(connectionRepository.findAllBetweenUsers(sender.getId(), target.getId())).thenReturn(List.of());
         when(connectionRepository.countRequestsSince(eq(sender.getId()), any(LocalDateTime.class))).thenReturn(0L);
         when(connectionRepository.findByUserAndStatus(sender.getId(), ConnectionStatus.ACTIVE)).thenReturn(familyOnly);
+        lenient().when(connectionRepository.findByUserAndStatus(any(), eq(ConnectionStatus.PAUSED))).thenReturn(List.of());
         when(connectionRepository.findByUserAndStatus(target.getId(), ConnectionStatus.ACTIVE)).thenReturn(List.of());
         when(connectionRepository.save(any(Connection.class))).thenAnswer(i -> {
             Connection c = i.getArgument(0);
@@ -295,6 +296,9 @@ class ConnectionServiceTest {
     void acceptingFamilyRequestSkipsTheConnectionCap() {
         Connection pending = buildConnection(sender, target, ConnectionStatus.PENDING);
         pending.setType(ConnectionType.FAMILY);
+        when(familyLinkRepository.findByElderIdAndFamilyUserId(sender.getId(), target.getId()))
+                .thenReturn(Optional.of(com.towinly.family.entity.FamilyLink.builder()
+                        .status(com.towinly.common.enums.FamilyLinkStatus.ACTIVE).build()));
         when(connectionRepository.findById(pending.getId())).thenReturn(Optional.of(pending));
         when(connectionRepository.save(any(Connection.class))).thenAnswer(i -> i.getArgument(0));
         // Both sides sit over every role's cap — FAMILY coordination must still land,

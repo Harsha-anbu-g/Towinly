@@ -59,6 +59,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.mockingDetails;
+import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -91,6 +92,7 @@ class SosDecisionTableTest {
 
     private final EmergencyContactRepository contactRepository = mock(EmergencyContactRepository.class);
     private final FamilyLinkRepository familyLinkRepository = mock(FamilyLinkRepository.class);
+    private final FamilyAlertRepository familyAlertRepository = mock(FamilyAlertRepository.class);
     private final UserRepository userRepository = mock(UserRepository.class);
     private final BlockService blockService = mock(BlockService.class);
     private final ExpoPushService expoPushService = mock(ExpoPushService.class);
@@ -102,8 +104,12 @@ class SosDecisionTableTest {
     void setUp() {
         EmergencyContactService contactService = new EmergencyContactService(contactRepository, userRepository);
         sosService = new SosService(contactService, new SosRateLimiter(), familyLinkRepository,
-                mock(FamilyAlertRepository.class), mock(ConnectionRepository.class), userRepository,
-                expoPushService, blockService, new com.towinly.emergency.security.NoticeTextLimiter());
+                familyAlertRepository, mock(ConnectionRepository.class), userRepository,
+                expoPushService, blockService, new com.towinly.emergency.security.NoticeTextLimiter(),
+                new com.towinly.common.service.OutsideCalls(Runnable::run),
+                mock(com.towinly.profile.repository.ElderProfileRepository.class),
+                mock(com.towinly.profile.repository.HelperProfileRepository.class));
+        ReflectionTestUtils.setField(sosService, "textThreads", (java.util.concurrent.Executor) Runnable::run);
         textingSwitchedOn(true);
         when(userRepository.getReferenceById(elderId)).thenReturn(elder);
         when(userRepository.findById(elderId)).thenReturn(Optional.of(elder));
@@ -198,6 +204,56 @@ class SosDecisionTableTest {
                     .andExpect(jsonPath("$.contactsTexted").value(0))
                     .andExpect(jsonPath("$.message").value("Could not send SOS. Please call your emergency contact directly."));
             assertThat(texts.asked()).isZero();
+        }
+    }
+
+    // ── when something breaks on the way ─────────────────────────────────────
+
+    @Test
+    void anErrorDuringAnSos_neverLeavesTheNextPressWaiting() throws Exception {
+        when(contactRepository.findByElderId(elderId)).thenThrow(new IllegalStateException("no database"));
+        try (FakeTwilio texts = new FakeTwilio(Set.of())) {
+            mockMvc.perform(post("/api/emergency/sos").principal(auth));
+
+            reset(contactRepository);
+            contacts(1);
+            pressSos().andExpect(status().isOk()).andExpect(jsonPath("$.contactsTexted").value(1));
+        }
+    }
+
+    @Test
+    void whenTheContactsCannotBeRead_familyIsStillToldAndTheAnswerSaysSo() throws Exception {
+        family("alerted");
+        when(contactRepository.findByElderId(elderId)).thenThrow(new IllegalStateException("no database"));
+
+        pressSos().andExpect(status().isOk()).andExpect(jsonPath("$.familyAlerted").value(true));
+
+        assertThat(aFamilyPhoneRang()).isTrue();
+    }
+
+    @Test
+    void whenTheFamilyAlertBreaks_theTextsStillCountAsSent() throws Exception {
+        contacts(2);
+        family("alerted");
+        when(familyAlertRepository.save(any())).thenThrow(new IllegalStateException("no space"));
+        try (FakeTwilio texts = new FakeTwilio(Set.of())) {
+            pressSos().andExpect(status().isOk()).andExpect(jsonPath("$.contactsTexted").value(2))
+                    .andExpect(jsonPath("$.familyAlerted").value(false));
+            assertThat(aFamilyPhoneRang()).isTrue();
+
+            pressSos().andExpect(status().isTooManyRequests())
+                    .andExpect(jsonPath("$.message").value(TABLE.at("/secondPress/message").asText()));
+            assertThat(texts.asked()).isEqualTo(2);
+        }
+    }
+
+    @Test
+    void whenTheFamilyCannotBeRead_theTextsStillGoOut() throws Exception {
+        contacts(1);
+        when(familyLinkRepository.findByElderIdAndStatus(elderId, FamilyLinkStatus.ACTIVE))
+                .thenThrow(new IllegalStateException("no database"));
+        try (FakeTwilio texts = new FakeTwilio(Set.of())) {
+            pressSos().andExpect(status().isOk()).andExpect(jsonPath("$.contactsTexted").value(1));
         }
     }
 

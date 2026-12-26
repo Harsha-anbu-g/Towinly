@@ -15,8 +15,8 @@ public class DiscoveryFilter {
     /**
      * The most profiles one discovery response will ever carry. Uncapped, a single
      * "?size=100000" read back the whole member directory (name, age, city, bio,
-     * interests, photo) in one response. No client sends size at all today: both
-     * dashboards use the default 20, so this leaves real screens ample room.
+     * interests, photo) in one response. No client sends size or asks for a second
+     * page, so this is also the default: the most people anybody can be shown.
      */
     public static final int MAX_PAGE_SIZE = 50;
 
@@ -32,7 +32,7 @@ public class DiscoveryFilter {
     private String language;
     private String interest;
     private int page = 0;
-    private int size = 20;
+    private int size = MAX_PAGE_SIZE;
 
     /** Clamped into 1..{@link #MAX_PAGE_SIZE}. Zero or less would reach Stream.limit and throw. */
     public void setSize(int size) {

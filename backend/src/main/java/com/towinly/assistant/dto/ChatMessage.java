@@ -27,7 +27,7 @@ public class ChatMessage {
      * bloat the prompt. Rejected outright rather than trimmed, so a client that
      * tampers with history gets a clear 400 instead of a silently altered chat.
      */
-    public static final int MAX_CONTENT_CHARS = 4000;
+    public static final int MAX_CONTENT_CHARS = 8000;
 
     @Pattern(regexp = "user|assistant", message = "Invalid request.")
     private String role;

@@ -78,6 +78,7 @@ class PassOnControllerKeyholderTest {
     @Mock ElderProfileRepository elderProfiles;
     @Mock HelperProfileRepository helperProfiles;
     @Mock PassOnAlertService alerts;
+    @Mock com.towinly.block.service.BlockService blocks;
     @Mock PassOnService passOnService;
     @Mock com.towinly.passon.service.SealedBoxService sealedBox;
 
@@ -94,7 +95,8 @@ class PassOnControllerKeyholderTest {
 
         KeyholderService service = new KeyholderService(keyholderRepository, familyLinks, settings,
                 opens, users, elderProfiles, helperProfiles, alerts,
-                new ReleaseGate(settings), Clock.fixed(TODAY, ZoneOffset.UTC));
+                new ReleaseGate(settings), blocks, Clock.fixed(TODAY, ZoneOffset.UTC),
+                org.mockito.Mockito.mock(com.towinly.reunion.service.ReunionOrganiserAccess.class));
         mockMvc = MockMvcBuilders.standaloneSetup(
                         new PassOnController(passOnService, service, sealedBox))
                 .setControllerAdvice(new GlobalExceptionHandler())
@@ -164,7 +166,7 @@ class PassOnControllerKeyholderTest {
     @Test
     void theElderCannotSayYesOnTheirBehalf() throws Exception {
         Keyholder asked = row(sarah, KeyholderStatus.INVITED);
-        when(keyholderRepository.findById(asked.getId())).thenReturn(Optional.of(asked));
+        when(keyholderRepository.findByIdForUpdate(asked.getId())).thenReturn(Optional.of(asked));
 
         mockMvc.perform(post("/api/passon/keyholders/" + asked.getId() + "/respond")
                         .principal(margaretsSession)
@@ -178,7 +180,7 @@ class PassOnControllerKeyholderTest {
     @Test
     void sayingYesOnHerOwnScreenIsAccepted() throws Exception {
         Keyholder asked = row(sarah, KeyholderStatus.INVITED);
-        when(keyholderRepository.findById(asked.getId())).thenReturn(Optional.of(asked));
+        when(keyholderRepository.findByIdForUpdate(asked.getId())).thenReturn(Optional.of(asked));
 
         mockMvc.perform(post("/api/passon/keyholders/" + asked.getId() + "/respond")
                         .principal(sarahsSession)
@@ -192,7 +194,7 @@ class PassOnControllerKeyholderTest {
     @Test
     void anAnswerWithNoYesOrNoInItIsRejectedRatherThanReadAsNo() throws Exception {
         Keyholder asked = row(sarah, KeyholderStatus.INVITED);
-        when(keyholderRepository.findById(asked.getId())).thenReturn(Optional.of(asked));
+        when(keyholderRepository.findByIdForUpdate(asked.getId())).thenReturn(Optional.of(asked));
 
         mockMvc.perform(post("/api/passon/keyholders/" + asked.getId() + "/respond")
                         .principal(sarahsSession)
@@ -206,7 +208,7 @@ class PassOnControllerKeyholderTest {
     @Test
     void steppingBackOutIsAlwaysAvailable() throws Exception {
         Keyholder holding = row(sarah, KeyholderStatus.ACTIVE);
-        when(keyholderRepository.findById(holding.getId())).thenReturn(Optional.of(holding));
+        when(keyholderRepository.findByIdForUpdate(holding.getId())).thenReturn(Optional.of(holding));
 
         mockMvc.perform(post("/api/passon/keyholders/" + holding.getId() + "/resign")
                         .principal(sarahsSession))

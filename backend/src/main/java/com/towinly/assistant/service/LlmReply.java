@@ -36,6 +36,22 @@ public record LlmReply(String text, int promptTokens, int completionTokens, int 
         this(text, promptTokens, completionTokens, cachedTokens, List.of(), null);
     }
 
+    /** A call that ended without an answer and still cost these tokens. */
+    static LlmReply unanswered(int tokens) {
+        return new LlmReply("", tokens, 0, 0);
+    }
+
+    /** False when there is neither text nor a tool call to act on. */
+    boolean answered() {
+        return hasToolCalls() || (text != null && !text.isBlank());
+    }
+
+    /** This reply with the tokens of an earlier try that timed out added. */
+    LlmReply addingPromptTokens(int tokens) {
+        return tokens == 0 ? this
+                : new LlmReply(text, promptTokens + tokens, completionTokens, cachedTokens, toolCalls, reasoning);
+    }
+
     /** Prompt plus completion: the number the daily token ceiling counts. */
     public int totalTokens() {
         return promptTokens + completionTokens;

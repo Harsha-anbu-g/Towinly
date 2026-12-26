@@ -58,5 +58,6 @@ public class FamilyJourneyResponse {
         private String stageLabel;         // same words the elder sees on the ladder
         private String currentTrustLevel;  // TrustLevel enum name, for the read-only trust bar
         private boolean readyToMeet;       // stageIndex == FIRST_MEET
+        private boolean waitingForHelper;  // the elder's step is taken, the helper has not answered
     }
 }

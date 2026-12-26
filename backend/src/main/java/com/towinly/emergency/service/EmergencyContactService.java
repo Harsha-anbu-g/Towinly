@@ -26,8 +26,9 @@ public class EmergencyContactService {
     private final UserRepository userRepository;
 
     public List<EmergencyContactResponse> listContacts(UUID elderId) {
+        User elder = userRepository.findById(elderId).orElse(null);
         return contactRepository.findByElderId(elderId).stream()
-                .map(this::toResponse)
+                .map(c -> toResponse(c, elder))
                 .toList();
     }
 
@@ -39,9 +40,16 @@ public class EmergencyContactService {
         contactRepository.lockUntilCommit(com.towinly.common.persistence.AdvisoryLocking.key("emergency-contacts", elderId));
         String phone = PhoneNumbers.toSave(request.getPhone(), elder)
                 .orElseThrow(() -> new IllegalArgumentException(PHONE_NOT_USABLE));
-        if (contactRepository.findByElderId(elderId).stream()
-                .anyMatch(c -> phone.equals(PhoneNumbers.normalise(c.getPhone(), elder).orElse(null)))) {
-            throw new IllegalArgumentException("That number is already one of your emergency contacts.");
+        for (EmergencyContact saved : contactRepository.findByElderId(elderId)) {
+            if (PhoneNumbers.countryIsKnown(saved.getPhone(), elder)) {
+                if (phone.equals(PhoneNumbers.toText(saved.getPhone(), elder).orElse(null))) {
+                    throw new IllegalArgumentException("That number is already one of your emergency contacts.");
+                }
+            } else if (PhoneNumbers.isSameNumber(saved.getPhone(), phone)) {
+                // The same number, now with its country code, takes the place of the one saved without it.
+                contactRepository.delete(saved);
+                contactRepository.flush();
+            }
         }
         if (contactRepository.countByElderId(elderId) >= MAX_CONTACTS) {
             throw new IllegalStateException("Maximum of " + MAX_CONTACTS + " emergency contacts allowed");
@@ -53,7 +61,7 @@ public class EmergencyContactService {
                 .relationship(request.getRelationship())
                 .inactivityDays(request.getInactivityDays())
                 .build();
-        return toResponse(contactRepository.save(contact));
+        return toResponse(contactRepository.save(contact), elder);
     }
 
     @Transactional
@@ -79,13 +87,14 @@ public class EmergencyContactService {
         return user;
     }
 
-    private EmergencyContactResponse toResponse(EmergencyContact c) {
+    private EmergencyContactResponse toResponse(EmergencyContact c, User elder) {
         return EmergencyContactResponse.builder()
                 .id(c.getId())
                 .name(c.getName())
                 .phone(c.getPhone())
                 .relationship(c.getRelationship())
                 .inactivityDays(c.getInactivityDays())
+                .needsCountryCode(!PhoneNumbers.countryIsKnown(c.getPhone(), elder))
                 .build();
     }
 }

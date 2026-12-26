@@ -5,6 +5,7 @@ import com.towinly.common.enums.ConnectionStatus;
 import com.towinly.common.enums.ConnectionType;
 import com.towinly.common.enums.TrustLevel;
 import jakarta.persistence.*;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import lombok.*;
@@ -12,6 +13,7 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
+@DynamicUpdate
 @Table(name = "connections")
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 public class Connection {

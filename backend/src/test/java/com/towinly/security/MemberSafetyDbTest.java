@@ -300,7 +300,7 @@ class MemberSafetyDbTest {
     }
 
     @Test
-    void aSafetyReportNeverSaysWhoWroteIt() throws Exception {
+    void aSafetyReportIsNeverShownToThePersonItIsAbout() throws Exception {
         User elder = member(UserRole.ELDER);
         User helper = member(UserRole.HELPER);
         friends(elder, helper, ConnectionStatus.ACTIVE);
@@ -310,9 +310,9 @@ class MemberSafetyDbTest {
                         .header("Authorization", "Bearer " + token(helper)))
                 .andReturn().getResponse().getContentAsString();
 
-        assertThat(seen).doesNotContain(elder.getId().toString()).doesNotContain(elder.getUsername());
-        assertThat(reviewService.getReviewsForUser(helper.getId())).singleElement()
-                .extracting(ReviewResponse::getReviewerId).isNull();
+        assertThat(seen).isEqualTo("[]");
+        assertThat(reviewService.getMyReviews(helper.getId())).isEmpty();
+        assertThat(reviewService.getReviewsGiven(elder.getId())).hasSize(1);
     }
 
     @Test
@@ -326,6 +326,8 @@ class MemberSafetyDbTest {
         reviewService.submitReview(elder.getId(), review(helper, 5, false));
 
         assertThat(reviewService.getReviewsForUser(helper.getId()))
+                .extracting(ReviewResponse::getRating).containsExactly(5);
+        assertThat(reviewService.getReviewsGiven(elder.getId()))
                 .extracting(ReviewResponse::getRating).containsExactlyInAnyOrder(1, 5);
     }
 
@@ -350,6 +352,37 @@ class MemberSafetyDbTest {
     }
 
     @Test
+    void anEmptyPlaceInABlockListIsSkipped() throws Exception {
+        User elder = member(UserRole.ELDER);
+        User helper = member(UserRole.HELPER);
+
+        mvc.perform(post("/api/blocks/sync").header("Authorization", "Bearer " + token(elder))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"blockedUserIds\":[null,\"" + helper.getId() + "\"]}"))
+                .andExpect(status().isOk());
+
+        assertThat(blockService.isHidden(elder.getId(), helper.getId())).isTrue();
+    }
+
+    @Test
+    void onlyAMissingSignInAnswers401() throws Exception {
+        mvc.perform(get("/api/connections")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/error")).andExpect(status().isUnauthorized());
+
+        String refused = mvc.perform(get("/api/admin/users")
+                        .header("Authorization", "Bearer " + token(member(UserRole.ELDER))))
+                .andExpect(status().isForbidden()).andReturn().getResponse().getContentAsString();
+        assertThat(refused).contains("You don't have permission to do this.");
+
+        int afterAFailure = mvc.perform(get("/error").with(request -> {
+            request.setDispatcherType(jakarta.servlet.DispatcherType.ERROR);
+            request.setAttribute(jakarta.servlet.RequestDispatcher.ERROR_STATUS_CODE, 500);
+            return request;
+        })).andReturn().getResponse().getStatus();
+        assertThat(afterAFailure).isEqualTo(500);
+    }
+
+    @Test
     void aMissingSignInIsRefusedEverywhereElse() throws Exception {
         mvc.perform(get("/api/connections")).andExpect(status().is4xxClientError());
         mvc.perform(get("/api/profile/me")).andExpect(status().is4xxClientError());
@@ -370,8 +403,12 @@ class MemberSafetyDbTest {
         for (Thread t : both) t.join();
     }
 
-    private static String number() {
-        return "+1514" + (2_000_000L + java.util.concurrent.ThreadLocalRandom.current().nextLong(8_000_000L));
+    private String number() {
+        String number;
+        do {
+            number = "+1514" + (2_000_000L + java.util.concurrent.ThreadLocalRandom.current().nextLong(8_000_000L));
+        } while (users.existsByPhone(number));
+        return number;
     }
 
     private User withCode() {

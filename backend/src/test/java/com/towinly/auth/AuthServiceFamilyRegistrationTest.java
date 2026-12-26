@@ -15,6 +15,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -35,6 +36,8 @@ class AuthServiceFamilyRegistrationTest {
     @Mock PasswordPolicy passwordPolicy;
     @Mock EmailService emailService;
     @Mock PostHogService postHogService;
+    @Spy com.towinly.auth.security.MailPauseLimiter mailPauseLimiter = new com.towinly.auth.security.MailPauseLimiter();
+    @Spy com.towinly.common.service.OutsideCalls outsideCalls = new com.towinly.common.service.OutsideCalls(Runnable::run);
     @InjectMocks AuthService authService;
 
     private RegisterRequest request(UserRole role) {
@@ -58,7 +61,7 @@ class AuthServiceFamilyRegistrationTest {
         ArgumentCaptor<PendingRegistration> captor = ArgumentCaptor.forClass(PendingRegistration.class);
         verify(pendingRepository).save(captor.capture());
         assertThat(captor.getValue().getRole()).isEqualTo("FAMILY");
-        verify(emailService).sendVerificationEmail(eq("sarah@example.com"), anyString());
+        verify(emailService).sendVerificationEmail(eq("sarah@example.com"), eq("sarah_daughter"), eq(UserRole.FAMILY), anyString());
     }
 
     @Test

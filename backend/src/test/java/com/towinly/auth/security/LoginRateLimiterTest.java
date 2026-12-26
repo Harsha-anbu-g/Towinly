@@ -28,6 +28,21 @@ class LoginRateLimiterTest {
     // --- existing behaviour: 5 failures -> 15 minute lock, keyed by email ---
 
     @Test
+    void resettingAnAccountClearsEverySpellingThatLedToIt() {
+        for (int i = 0; i < 5; i++) {
+            limiter.recordFailure("i:514 555 0101", "u:1");
+            limiter.recordFailure("u:1");
+            limiter.recordFailure("i:somebody", "u:2");
+        }
+
+        limiter.resetAccount("u:1");
+
+        assertThat(limiter.isLocked("i:514 555 0101")).isFalse();
+        assertThat(limiter.isLocked("u:1")).isFalse();
+        assertThat(limiter.isLocked("i:somebody")).isTrue();
+    }
+
+    @Test
     void fourFailures_doNotLock() {
         for (int i = 0; i < 4; i++) limiter.recordFailure(EMAIL);
 

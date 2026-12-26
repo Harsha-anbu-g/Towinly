@@ -3,9 +3,9 @@ package com.towinly.auth.oauth;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.towinly.auth.security.JwtUtil;
+import com.towinly.auth.service.GoogleLink;
 import com.towinly.common.entity.User;
-import com.towinly.common.repository.UserRepository;
-import com.towinly.common.service.UserIdentifierResolver;
+import com.towinly.common.exception.ForbiddenException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -24,7 +24,7 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler {
 
-    private final UserRepository userRepository;
+    private final GoogleLink googleLink;
     private final JwtUtil jwtUtil;
     private final OneTimeCodeStore codeStore;
     private final HttpCookieOAuth2AuthorizationRequestRepository cookieRepo;
@@ -42,35 +42,26 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
 
         cookieRepo.removeAuthorizationRequestCookies(request, response);
 
-        Optional<User> existing = UserIdentifierResolver.byEmail(userRepository, email);
+        // An address Google has not checked proves nothing about who owns the account with it.
+        if (!"true".equalsIgnoreCase(String.valueOf((Object) oauthUser.getAttribute("email_verified")))) {
+            sendBack(request, response, "error", "email_not_verified");
+            return;
+        }
+
+        Optional<User> linked;
+        try {
+            linked = googleLink.linkFinishedAccount(email, name);
+        } catch (ForbiddenException suspended) {
+            sendBack(request, response, "error", "account_suspended");
+            return;
+        }
+
         String code;
-        if (existing.isPresent()) {
-            User user = existing.get();
-            boolean dirty = false;
-            if (!"GOOGLE".equals(user.getAuthProvider())) {
-                user.setAuthProvider("GOOGLE");
-                dirty = true;
-            }
-            // Backfill the real name from Google so the profile can pre-fill "Full Name"
-            if ((user.getFullName() == null || user.getFullName().isBlank()) && name != null && !name.isBlank()) {
-                user.setFullName(name);
-                dirty = true;
-            }
-            if (dirty) {
-                userRepository.save(user);
-            }
-            boolean needsSetup = !user.isSetupCompleted();
-            if (needsSetup) {
-                code = storeCode("ONB", Map.of(
-                        "type", "NEEDS_ONBOARDING",
-                        "email", email != null ? email : "",
-                        "name", name != null ? name : ""
-                ));
-            } else {
-                String jwt = jwtUtil.generateToken(user.getId().toString(), user.getEmail(),
-                        user.getRole().name(), user.getTokenVersion());
-                code = storeCode("READY", Map.of("type", "READY", "token", jwt));
-            }
+        if (linked.isPresent()) {
+            User user = linked.get();
+            String jwt = jwtUtil.generateToken(user.getId().toString(), user.getEmail(),
+                    user.getRole().name(), user.getTokenVersion());
+            code = storeCode("READY", Map.of("type", "READY", "token", jwt));
         } else {
             code = storeCode("ONB", Map.of(
                     "type", "NEEDS_ONBOARDING",
@@ -78,10 +69,14 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
                     "name", name != null ? name : ""
             ));
         }
+        sendBack(request, response, "code", code);
+    }
 
+    private void sendBack(HttpServletRequest request, HttpServletResponse response,
+                          String parameter, String value) throws IOException {
         String redirectUrl = UriComponentsBuilder.fromUriString(frontendRedirect)
                 .path("/auth/callback")
-                .queryParam("code", code)
+                .queryParam(parameter, value)
                 .build().toUriString();
 
         getRedirectStrategy().sendRedirect(request, response, redirectUrl);

@@ -91,6 +91,9 @@ public class TrustService {
         // Judged on the pair the connection is about, so it freezes the ladder
         // between those two and never reaches the family watching over the elder.
         requireNoBlockBetween(connection);
+        if (user.isSuspended() || connection.getOtherUser(seatId).isSuspended()) {
+            throw new IllegalStateException(BlockService.NOT_AVAILABLE);
+        }
 
         connection.setConfirmedByUser(seatId, true);
         // Remember who really pressed it. Passing null when the elder pressed their
@@ -131,6 +134,7 @@ public class TrustService {
                     .note(request != null ? request.getNote() : null)
                     .build();
             trustLogRepository.save(logEntry);
+            connectionRepository.save(connection);
 
             // FAMILY-type connections have no elder participant — the meeting is
             // between a family member and a helper, so no emergency-contact notice.
@@ -140,9 +144,9 @@ public class TrustService {
 
             // Each stage is a rooting point, so both sides' scores change on every advance.
             recalculateBoth(connection);
+        } else {
+            connectionRepository.save(connection);
         }
-
-        connectionRepository.save(connection);
         return buildStatusResponse(connection, seatId);
     }
 
@@ -177,6 +181,7 @@ public class TrustService {
         return buildStatusResponse(connection, userId);
     }
 
+    @Transactional(readOnly = true)
     public TrustStatusResponse getStatus(UUID callerId, UUID connectionId) {
         Connection connection = findConnection(connectionId);
         // No block gate here, deliberately. This is a read, and it is the read the
@@ -332,7 +337,6 @@ public class TrustService {
     }
 
     private void recalculateBoth(Connection connection) {
-        trustScoreService.recalculate(connection.getUserA().getId());
-        trustScoreService.recalculate(connection.getUserB().getId());
+        trustScoreService.recalculateAll(connection.getUserA().getId(), connection.getUserB().getId());
     }
 }

@@ -10,9 +10,10 @@ import com.towinly.assistant.service.AssistantTools;
 import com.towinly.assistant.service.LlmClient;
 import com.towinly.common.enums.ConnectionStatus;
 import com.towinly.common.enums.NeedStatus;
+import com.towinly.common.repository.UserRepository;
 import com.towinly.common.service.PostHogService;
 import com.towinly.common.service.TrustScoreService;
-import com.towinly.connection.repository.ConnectionRepository;
+import com.towinly.connection.dto.ConnectionResponse;
 import com.towinly.embedding.EmbeddingClient;
 import com.towinly.connection.service.ConnectionService;
 import com.towinly.family.service.FamilyService;
@@ -103,7 +104,7 @@ class AssistantEvalsTest {
                 true,
                 System.getenv().getOrDefault("LLM_REASONING_EFFORT", "none"));
         AssistantSpend spend = new AssistantSpend(
-                new AssistantRateLimiter(Integer.MAX_VALUE, Long.MAX_VALUE),
+                new AssistantRateLimiter(Integer.MAX_VALUE, Long.MAX_VALUE, mock(UserRepository.class)),
                 new PostHogService("", "https://us.i.posthog.com"));
         return new AssistantService(llm, profile(), streak(), connections(), needs(), trust(), spend,
                 new AssistantTools(mock(ConnectionService.class), mock(NeedService.class), mock(FamilyService.class)),
@@ -128,10 +129,10 @@ class AssistantEvalsTest {
         return s;
     }
 
-    private static ConnectionRepository connections() {
-        ConnectionRepository r = mock(ConnectionRepository.class);
-        when(r.countByUserAndStatus(any(), eq(ConnectionStatus.ACTIVE))).thenReturn(1L);
-        when(r.countByUserAndStatus(any(), eq(ConnectionStatus.PENDING))).thenReturn(1L);
+    private static ConnectionService connections() {
+        ConnectionService r = mock(ConnectionService.class);
+        when(r.getMyConnections(any(), eq(ConnectionStatus.ACTIVE))).thenReturn(List.of(ConnectionResponse.builder().build()));
+        when(r.getMyConnections(any(), eq(ConnectionStatus.PENDING))).thenReturn(List.of(ConnectionResponse.builder().build()));
         return r;
     }
 

@@ -6,9 +6,12 @@ import com.towinly.assistant.guard.OutputGuard;
 import com.towinly.assistant.guard.PiiGuard;
 import com.towinly.assistant.guide.GuideRetriever;
 import com.towinly.common.enums.ConnectionStatus;
+import com.towinly.common.enums.ConnectionType;
 import com.towinly.common.enums.NeedStatus;
+import com.towinly.common.enums.UserRole;
 import com.towinly.common.service.TrustScoreService;
-import com.towinly.connection.repository.ConnectionRepository;
+import com.towinly.connection.dto.ConnectionResponse;
+import com.towinly.connection.service.ConnectionService;
 import com.towinly.need.repository.NeedRepository;
 import com.towinly.profile.dto.ProfileResponse;
 import com.towinly.profile.service.ProfileService;
@@ -96,7 +99,7 @@ public class AssistantService {
     private final LlmClient llmClient;
     private final ProfileService profileService;
     private final StreakService streakService;
-    private final ConnectionRepository connectionRepository;
+    private final ConnectionService connectionService;
     private final NeedRepository needRepository;
     private final TrustScoreService trustScoreService;
     private final AssistantSpend spend;
@@ -117,7 +120,7 @@ public class AssistantService {
     public AssistantService(LlmClient llmClient,
                             ProfileService profileService,
                             StreakService streakService,
-                            ConnectionRepository connectionRepository,
+                            ConnectionService connectionService,
                             NeedRepository needRepository,
                             TrustScoreService trustScoreService,
                             AssistantSpend spend,
@@ -126,7 +129,7 @@ public class AssistantService {
         this.llmClient = llmClient;
         this.profileService = profileService;
         this.streakService = streakService;
-        this.connectionRepository = connectionRepository;
+        this.connectionService = connectionService;
         this.needRepository = needRepository;
         this.trustScoreService = trustScoreService;
         this.spend = spend;
@@ -211,6 +214,7 @@ public class AssistantService {
                 ? llmClient.complete(prompt, conversation)
                 : llmClient.complete(prompt, LlmClient.toMessages(conversation),
                         AssistantTools.DEFINITIONS, "auto", true));
+        first = answeredOnly(first, deadline, userId, prompt, LlmClient.toMessages(conversation));
         if (first.isEmpty()) {
             return new Answer(CANNED.get("fallback").get(lang), null);
         }
@@ -218,7 +222,7 @@ public class AssistantService {
         LlmReply reply = first.get();
         Action action = null;
         if (reply.hasToolCalls()) {
-            ToolRound round = answerWithTools(prompt, conversation, first.get(), userId, deadline);
+            ToolRound round = answerWithTools(prompt, conversation, first.get(), userId, deadline, lang);
             if (round == null) {
                 // The lookups ran but the second call failed: the first call still cost tokens.
                 spend.record(first.get(), lang, userId, elapsedMs(started));
@@ -250,7 +254,7 @@ public class AssistantService {
      * which is the one-round rule stated plainly to the API.
      */
     private ToolRound answerWithTools(String systemPrompt, List<ChatMessage> conversation,
-                                      LlmReply first, UUID userId, AnswerDeadline deadline) {
+                                      LlmReply first, UUID userId, AnswerDeadline deadline, String lang) {
         List<Map<String, Object>> messages = LlmClient.toMessages(conversation);
         messages.add(LlmClient.toolCallTurn(first));
         Action action = null;
@@ -259,12 +263,24 @@ public class AssistantService {
             messages.add(LlmClient.toolResultTurn(call, tools.run(call.name(), userId)));
             // A proposal never writes here; the app asks the person and acts on a Yes.
             // One action per answer: the first usable proposal wins.
-            if (action == null) action = AssistantActions.toAction(call).orElse(null);
+            if (action == null) action = AssistantActions.toAction(call, lang).orElse(null);
         }
-        LlmReply second = deadline.await(() -> llmClient.complete(systemPrompt, messages, null, null, false))
+        LlmReply second = answeredOnly(
+                deadline.await(() -> llmClient.complete(systemPrompt, messages, null, null, false)),
+                deadline, userId, systemPrompt, messages)
                 .map(s -> s.addingTokensOf(first))
                 .orElse(null);
         return second == null ? null : new ToolRound(second, action);
+    }
+
+    /** Leaves only a real answer. A call that ran out of time is charged here, because it was still sent. */
+    private Optional<LlmReply> answeredOnly(Optional<LlmReply> reply, AnswerDeadline deadline, UUID userId,
+                                            String systemPrompt, List<Map<String, Object>> messages) {
+        if (reply.isPresent() && reply.get().answered()) return reply;
+        int tokens = reply.map(LlmReply::totalTokens)
+                .orElseGet(() -> deadline.expired() ? LlmClient.estimateTokens(systemPrompt, messages, null) : 0);
+        if (tokens > 0) spend.recordUnanswered(tokens, userId);
+        return Optional.empty();
     }
 
     private static long elapsedMs(long startedNanos) {
@@ -291,7 +307,7 @@ public class AssistantService {
             List<ChatMessage> window = history.subList(Math.max(0, history.size() - MAX_HISTORY), history.size());
             for (int i = window.size() - 1; i >= 0; i--) {
                 ChatMessage m = window.get(i);
-                if (!"user".equals(m.getRole()) && !"assistant".equals(m.getRole())) {
+                if (m == null || !"user".equals(m.getRole()) && !"assistant".equals(m.getRole())) {
                     continue;
                 }
                 String content = PiiGuard.redact(PromptSanitizer.clean(m.getContent(), ChatMessage.MAX_CONTENT_CHARS));
@@ -320,6 +336,7 @@ public class AssistantService {
         try {
             StringBuilder sb = new StringBuilder();
             ProfileResponse p = profileService.getProfile(userId);
+            boolean elder = p != null && (UserRole.ELDER.name().equals(p.getRole()) || UserRole.BOTH.name().equals(p.getRole()));
             if (p != null) {
                 if (notBlank(p.getName())) {
                     sb.append("- First name: ").append(safeFact(firstName(p.getName()))).append('\n');
@@ -335,7 +352,7 @@ public class AssistantService {
                 // nearby, and the profile-gap tips below already say "verify yourself".
             }
 
-            StreakResponse s = streakService.getStreak(userId, profileService.todayFor(userId));
+            StreakResponse s = elder ? streakService.getStreak(userId, profileService.todayFor(userId)) : null;
             if (s != null) {
                 sb.append("- Daily streak: ").append(s.getCurrentStreak())
                         .append(" day(s) in a row (best ever: ").append(s.getLongestStreak()).append("). ")
@@ -343,13 +360,21 @@ public class AssistantService {
                         .append('\n');
             }
 
-            long active = connectionRepository.countByUserAndStatus(userId, ConnectionStatus.ACTIVE);
-            long pending = connectionRepository.countByUserAndStatus(userId, ConnectionStatus.PENDING);
-            sb.append("- Active connections: ").append(active)
-                    .append(". Requests still waiting for a reply: ").append(pending).append('\n');
+            List<ConnectionResponse> active = friendships(userId, ConnectionStatus.ACTIVE);
+            long justChat = active.stream().filter(c -> ConnectionType.isPeer(c.getType())).count();
+            sb.append("- Friendships with trust steps: ").append(active.size() - justChat)
+                    .append(". Friends who just chat: ").append(justChat)
+                    .append(". Friendships on a break: ").append(friendships(userId, ConnectionStatus.PAUSED).size()).append(".\n");
 
-            long openRequests = needRepository.countByElderIdAndStatus(userId, NeedStatus.OPEN);
-            sb.append("- Open help requests they have posted: ").append(openRequests).append('\n');
+            List<ConnectionResponse> pending = friendships(userId, ConnectionStatus.PENDING);
+            long sent = pending.stream().filter(ConnectionResponse::isInitiatedByMe).count();
+            sb.append("- Friend requests waiting for this person's own answer: ").append(pending.size() - sent)
+                    .append(". Friend requests they sent, waiting for the other person: ").append(sent).append(".\n");
+
+            if (elder) {
+                long openRequests = needRepository.countByElderIdAndStatus(userId, NeedStatus.OPEN);
+                sb.append("- Open help requests they have posted: ").append(openRequests).append('\n');
+            }
 
             appendProfileGaps(sb, userId);
 
@@ -358,14 +383,21 @@ public class AssistantService {
                     + "to the right page in the app.\n\n"
                     + "If they ask something like \"what should I do next\" or \"what should I do today\", "
                     + "give ONE or TWO short, specific, encouraging suggestions built from the facts above "
-                    + "(for example: they haven't checked in today, or a profile item is missing, or a "
-                    + "connection request is waiting for their reply). Do not suggest anything not "
+                    + "(for example: " + (elder ? "they haven't checked in today, or " : "")
+                    + "a profile item is missing, or a friend request is waiting for their own answer). "
+                    + "Do not suggest anything not "
                     + "supported by these facts.");
             return sb.toString();
         } catch (Exception e) {
             log.warn("Ask AI: could not build personal context for {}: {}", userId, e.getMessage());
             return null;
         }
+    }
+
+    /** From the same list their own pages show, so a count never disagrees with what they see. */
+    private List<ConnectionResponse> friendships(UUID userId, ConnectionStatus status) {
+        return connectionService.getMyConnections(userId, status).stream()
+                .filter(c -> !AssistantTools.isFamilyChat(c)).toList();
     }
 
     /**
@@ -397,19 +429,6 @@ public class AssistantService {
         } catch (Exception e) {
             log.warn("Ask AI: could not build profile gaps for {}: {}", userId, e.getMessage());
         }
-    }
-
-    /**
-     * The site's language from an Accept-Language header: "fr" or "ta" when the
-     * first choice is one of those, English otherwise. The browser and the app
-     * send the language the person picked, not just the device's.
-     */
-    public static String languageOf(String acceptLanguage) {
-        if (acceptLanguage == null) return "en";
-        String first = acceptLanguage.split(",")[0].trim().toLowerCase(Locale.ROOT);
-        if (first.startsWith("fr")) return "fr";
-        if (first.startsWith("ta")) return "ta";
-        return "en";
     }
 
     private String loadResource(String path) {

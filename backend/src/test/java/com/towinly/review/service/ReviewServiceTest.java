@@ -10,8 +10,6 @@ import com.towinly.connection.repository.ConnectionRepository;
 import com.towinly.need.entity.Need;
 import com.towinly.need.repository.NeedApplicationRepository;
 import com.towinly.need.repository.NeedRepository;
-import com.towinly.profile.entity.ElderProfile;
-import com.towinly.profile.entity.HelperProfile;
 import com.towinly.profile.repository.ElderProfileRepository;
 import com.towinly.profile.repository.HelperProfileRepository;
 import com.towinly.review.dto.ReviewRequest;
@@ -80,7 +78,13 @@ class ReviewServiceTest {
 
     /** A need owned by the given elder. */
     private Need need(User elder) {
-        return Need.builder().id(needId).elder(elder).title("Grocery run").build();
+        return Need.builder().id(needId).elder(elder).title("Grocery run")
+                .status(com.towinly.common.enums.NeedStatus.COMPLETED).build();
+    }
+
+    private void offered(UUID helperId, com.towinly.common.enums.ApplicationStatus status) {
+        when(needApplicationRepository.findByNeedIdAndHelperId(needId, helperId))
+                .thenReturn(Optional.of(com.towinly.need.entity.NeedApplication.builder().status(status).build()));
     }
 
     private void saveEchoes() {
@@ -179,7 +183,7 @@ class ReviewServiceTest {
         connected();
         User someoneElsesElder = User.builder().id(UUID.randomUUID()).build();
         when(needRepository.findById(needId)).thenReturn(Optional.of(need(someoneElsesElder)));
-        // reviewer never applied either (existsByNeedIdAndHelperId defaults to false)
+        // reviewer never applied either
 
         assertThatThrownBy(() -> reviewService.submitReview(reviewerId, request(revieweeId, needId, 5)))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -194,7 +198,6 @@ class ReviewServiceTest {
         bothUsersExist();
         connected();
         when(needRepository.findById(needId)).thenReturn(Optional.of(need(reviewer)));
-        when(needApplicationRepository.existsByNeedIdAndHelperId(needId, revieweeId)).thenReturn(false);
 
         assertThatThrownBy(() -> reviewService.submitReview(reviewerId, request(revieweeId, needId, 5)))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -210,7 +213,7 @@ class ReviewServiceTest {
         connected();
         User actualElder = User.builder().id(UUID.randomUUID()).build();
         when(needRepository.findById(needId)).thenReturn(Optional.of(need(actualElder)));
-        when(needApplicationRepository.existsByNeedIdAndHelperId(needId, reviewerId)).thenReturn(true);
+        offered(reviewerId, com.towinly.common.enums.ApplicationStatus.ACCEPTED);
         // reviewee is neither the elder nor relevant: counterparty check must fail
 
         assertThatThrownBy(() -> reviewService.submitReview(reviewerId, request(revieweeId, needId, 5)))
@@ -289,6 +292,38 @@ class ReviewServiceTest {
         verify(trustScoreService, never()).recalculate(any());
     }
 
+    @Test
+    void aJobReviewNeedsAFinishedRequest() {
+        bothUsersExist();
+        connected();
+        Need running = need(reviewer);
+        running.setStatus(com.towinly.common.enums.NeedStatus.ASSIGNED);
+        when(needRepository.findById(needId)).thenReturn(Optional.of(running));
+        offered(revieweeId, com.towinly.common.enums.ApplicationStatus.ACCEPTED);
+
+        assertThatThrownBy(() -> reviewService.submitReview(reviewerId, request(revieweeId, needId, 5)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("You can review this help once it is done.");
+        verify(reviewRepository, never()).save(any());
+    }
+
+    @Test
+    void aJobReviewIsOnlyBetweenTheElderAndTheHelperWhoWasChosen() {
+        bothUsersExist();
+        connected();
+        offered(revieweeId, com.towinly.common.enums.ApplicationStatus.REJECTED);
+        offered(reviewerId, com.towinly.common.enums.ApplicationStatus.REJECTED);
+
+        when(needRepository.findById(needId)).thenReturn(Optional.of(need(reviewer)));
+        assertThatThrownBy(() -> reviewService.submitReview(reviewerId, request(revieweeId, needId, 5)))
+                .hasMessageContaining("other person from that need");
+
+        when(needRepository.findById(needId)).thenReturn(Optional.of(need(reviewee)));
+        assertThatThrownBy(() -> reviewService.submitReview(reviewerId, request(revieweeId, needId, 5)))
+                .hasMessageContaining("needs you participated in");
+        verify(reviewRepository, never()).save(any());
+    }
+
     // ── submitReview: happy paths ────────────────────────────────────────────
 
     @Test
@@ -298,9 +333,9 @@ class ReviewServiceTest {
         connected();
         Need need = need(reviewer);
         when(needRepository.findById(needId)).thenReturn(Optional.of(need));
-        when(needApplicationRepository.existsByNeedIdAndHelperId(needId, revieweeId)).thenReturn(true);
-        when(elderProfileRepository.findByUserId(reviewerId))
-                .thenReturn(Optional.of(ElderProfile.builder().name("Martha").build()));
+        offered(revieweeId, com.towinly.common.enums.ApplicationStatus.ACCEPTED);
+        when(elderProfileRepository.findProfileCardsByUserIds(any()))
+                .thenReturn(java.util.List.<Object[]>of(new Object[]{reviewerId, "Martha", null, null}));
 
         ReviewResponse response = reviewService.submitReview(reviewerId, request(revieweeId, needId, 4));
 
@@ -323,10 +358,9 @@ class ReviewServiceTest {
         saveEchoes();
         connected();
         when(needRepository.findById(needId)).thenReturn(Optional.of(need(reviewee)));
-        when(needApplicationRepository.existsByNeedIdAndHelperId(needId, reviewerId)).thenReturn(true);
-        when(elderProfileRepository.findByUserId(reviewerId)).thenReturn(Optional.empty());
-        when(helperProfileRepository.findByUserId(reviewerId))
-                .thenReturn(Optional.of(HelperProfile.builder().name("Sam").build()));
+        offered(reviewerId, com.towinly.common.enums.ApplicationStatus.ACCEPTED);
+        when(helperProfileRepository.findProfileCardsByUserIds(any()))
+                .thenReturn(java.util.List.<Object[]>of(new Object[]{reviewerId, "Sam", null, null}));
 
         ReviewResponse response = reviewService.submitReview(reviewerId, request(revieweeId, needId, 5));
 
@@ -340,8 +374,6 @@ class ReviewServiceTest {
         bothUsersExist();
         saveEchoes();
         connected();
-        when(elderProfileRepository.findByUserId(reviewerId)).thenReturn(Optional.empty());
-        when(helperProfileRepository.findByUserId(reviewerId)).thenReturn(Optional.empty());
 
         ReviewResponse response = reviewService.submitReview(reviewerId, request(revieweeId, null, 3));
 
@@ -360,8 +392,8 @@ class ReviewServiceTest {
         bothUsersExist();
         saveEchoes();
         connected();
-        when(elderProfileRepository.findByUserId(reviewerId))
-                .thenReturn(Optional.of(ElderProfile.builder().name("Martha").build()));
+        when(elderProfileRepository.findProfileCardsByUserIds(any()))
+                .thenReturn(java.util.List.<Object[]>of(new Object[]{reviewerId, "Martha", null, null}));
         ReviewRequest req = request(revieweeId, null, 1);
         req.setSafetyConcern(true);
 
@@ -383,10 +415,8 @@ class ReviewServiceTest {
         Review second = Review.builder().reviewer(unnamed).reviewee(reviewee).rating(2).safetyConcern(false).build();
         when(reviewRepository.findByRevieweeIdOrderByCreatedAtDesc(revieweeId))
                 .thenReturn(List.of(first, second));
-        when(elderProfileRepository.findByUserId(named.getId()))
-                .thenReturn(Optional.of(ElderProfile.builder().name("Martha").build()));
-        when(elderProfileRepository.findByUserId(unnamed.getId())).thenReturn(Optional.empty());
-        when(helperProfileRepository.findByUserId(unnamed.getId())).thenReturn(Optional.empty());
+        when(elderProfileRepository.findProfileCardsByUserIds(any()))
+                .thenReturn(java.util.List.<Object[]>of(new Object[]{named.getId(), "Martha", null, null}));
 
         List<ReviewResponse> responses = reviewService.getReviewsForUser(revieweeId);
 
@@ -412,13 +442,22 @@ class ReviewServiceTest {
     void getReviewsGiven_listsReviewsIWrote() {
         Review mine = Review.builder().reviewer(reviewer).reviewee(reviewee).rating(4).safetyConcern(false).build();
         when(reviewRepository.findByReviewerIdOrderByCreatedAtDesc(reviewerId)).thenReturn(List.of(mine));
-        when(elderProfileRepository.findByUserId(reviewerId)).thenReturn(Optional.empty());
-        when(helperProfileRepository.findByUserId(reviewerId)).thenReturn(Optional.empty());
 
         List<ReviewResponse> responses = reviewService.getReviewsGiven(reviewerId);
 
         assertThat(responses).hasSize(1);
         assertThat(responses.get(0).getRating()).isEqualTo(4);
         assertThat(responses.get(0).getReviewerId()).isEqualTo(reviewerId);
+    }
+
+    @Test
+    void onlyTheWriterOfAReviewIsToldWhichRequestItWasFor() {
+        com.towinly.need.entity.Need need = com.towinly.need.entity.Need.builder().id(UUID.randomUUID()).build();
+        Review job = Review.builder().reviewer(reviewer).reviewee(reviewee).need(need).rating(5).safetyConcern(false).build();
+        when(reviewRepository.findByReviewerIdOrderByCreatedAtDesc(reviewerId)).thenReturn(List.of(job));
+        when(reviewRepository.findByRevieweeIdOrderByCreatedAtDesc(revieweeId)).thenReturn(List.of(job));
+
+        assertThat(reviewService.getReviewsGiven(reviewerId).get(0).getNeedId()).isEqualTo(need.getId());
+        assertThat(reviewService.getReviewsForUser(revieweeId).get(0).getNeedId()).isNull();
     }
 }

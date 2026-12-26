@@ -64,7 +64,9 @@ public class ConnectionService {
     private void enforceActiveLimit(User user, UUID callerId) {
         // FAMILY-type connections (Step 4) are coordination-only and never eat
         // into anyone's elder/helper capacity.
-        int active = (int) connectionRepository.findByUserAndStatus(user.getId(), ConnectionStatus.ACTIVE).stream()
+        // A paused friendship keeps its place, so the limit still holds when it resumes.
+        int active = (int) java.util.stream.Stream.of(ConnectionStatus.ACTIVE, ConnectionStatus.PAUSED)
+                .flatMap(status -> connectionRepository.findByUserAndStatus(user.getId(), status).stream())
                 .filter(c -> com.towinly.common.enums.ConnectionType.earnsTrust(c.getType()))
                 .count();
         int limit  = activeLimit(user);
@@ -84,6 +86,7 @@ public class ConnectionService {
     private final com.towinly.common.service.TrustScoreService trustScoreService;
     private final com.towinly.common.service.S3Service s3Service;
     private final ConnectionTypes connectionTypes;
+    private final PairRows pairs;
     private final BlockService blockService;
     private final com.towinly.reunion.service.ReunionOrganiserAccess organiserAccess;
     private final com.towinly.family.service.FamilyStandingService familyStandingService;
@@ -94,30 +97,27 @@ public class ConnectionService {
             throw new IllegalArgumentException("Cannot send a connection request to yourself");
         }
 
+        organiserAccess.holdPeople(List.of(senderId, request.getTargetUserId()));
         // Two people asking each other at the same moment would both find no live
         // row and insert (A,B) and (B,A). One lock per pair, either way round.
-        connectionRepository.lockUntilCommit(
-                com.towinly.common.persistence.AdvisoryLocking.key("connection-pair", senderId, request.getTargetUserId()));
+        // Read as a list, not one row: a pair legitimately ends up with two rows
+        // (see ConnectionRepository.findAllBetweenUsers), and the single-row read
+        // 500'd here — on the very request that would have repaired the relationship.
+        List<Connection> pairRows = pairs.hold(senderId, request.getTargetUserId());
 
         User sender = getUser(senderId);
         User target = getUser(request.getTargetUserId());
 
-        // Read as a list, not one row: a pair legitimately ends up with two rows
-        // (see ConnectionRepository.findAllBetweenUsers), and the single-row read
-        // 500'd here — on the very request that would have repaired the relationship.
-        List<Connection> pairRows = connectionRepository.findAllBetweenUsers(senderId, target.getId());
         // Step 4: a pair that already holds an ACTIVE family link is always typed
         // FAMILY (a daughter helping her own mother earns no points), and FAMILY
         // connections skip capacity limits and the score-based head start.
         com.towinly.common.enums.ConnectionType type = connectionTypes.between(sender, target, request.getType());
         // The chat of a family link that has ended is closed, so it does not count as a friendship.
         boolean liveRowExists = pairRows.stream()
-                .filter(c -> c.getType() != com.towinly.common.enums.ConnectionType.FAMILY
-                        || type == com.towinly.common.enums.ConnectionType.FAMILY
-                        || familyStandingService.standsBetween(sender, target))
                 .anyMatch(c -> c.getStatus() == ConnectionStatus.PENDING
-                        || c.getStatus() == ConnectionStatus.ACTIVE
-                        || c.getStatus() == ConnectionStatus.PAUSED);
+                        || (PairRows.lasts(c) && (c.getType() != com.towinly.common.enums.ConnectionType.FAMILY
+                                || type == com.towinly.common.enums.ConnectionType.FAMILY
+                                || familyStandingService.standsBetween(sender, target))));
         if (liveRowExists) {
             throw new IllegalArgumentException("A connection already exists between these users");
         }
@@ -125,7 +125,7 @@ public class ConnectionService {
         // HARD-106: a block in either direction ends the conversation before it
         // starts. Checked after the existing-connection rule so a connected pair gets
         // the same answer with or without a block; the blocked person is never told.
-        if (blockService.isHidden(senderId, target.getId())) {
+        if (target.isSuspended() || blockService.isHidden(senderId, target.getId())) {
             throw new IllegalStateException(BlockService.NOT_AVAILABLE);
         }
 
@@ -162,8 +162,9 @@ public class ConnectionService {
 
         // Asking again after a no, or after a friendship ended, starts over on the pair's own
         // row: the table allows one per direction, and nothing earned before carries across.
+        // A closed family chat is left alone until the yes: a request must not open its messages.
         Connection connection = finishedRow(pairRows, senderId)
-                .orElseGet(() -> Connection.builder().userA(sender).userB(target).build());
+                .orElseGet(() -> newRow(pairRows, sender, target));
         connection.setType(type);
         connection.setStatus(ConnectionStatus.PENDING);
         connection.setInitiatedBy(sender);
@@ -188,13 +189,19 @@ public class ConnectionService {
 
     private static Optional<Connection> finishedRow(List<Connection> pairRows, UUID senderId) {
         return pairRows.stream()
+                .filter(c -> !PairRows.lasts(c))
                 .min(java.util.Comparator.comparing(c -> !c.getUserA().getId().equals(senderId)));
+    }
+
+    private static Connection newRow(List<Connection> pairRows, User sender, User target) {
+        boolean taken = pairRows.stream().anyMatch(c -> c.getUserA().getId().equals(sender.getId()));
+        return Connection.builder().userA(taken ? target : sender).userB(taken ? sender : target).build();
     }
 
     @Transactional
     public ConnectionResponse respond(UUID responderId, UUID connectionId, RespondToConnectionRequest request) {
         // An accept and a decline racing on one request must not both pass "is it pending".
-        connectionRepository.lockUntilCommit(com.towinly.common.persistence.AdvisoryLocking.key("connection", connectionId));
+        List<Connection> pairRows = holdPairOf(connectionId);
         Connection connection = getConnection(connectionId);
 
         if (!connection.isParticipant(responderId)) {
@@ -212,28 +219,21 @@ public class ConnectionService {
             throw new IllegalStateException(BlockService.NOT_AVAILABLE);
         }
 
+        if (Boolean.TRUE.equals(request.getAccept()) && connection.getOtherUser(responderId).isSuspended()) {
+            throw new IllegalStateException(BlockService.NOT_AVAILABLE);
+        }
+
+        Connection saved;
         ConnectionEvent.Type eventType;
         if (Boolean.TRUE.equals(request.getAccept())) {
-            // FAMILY-type connections never consume capacity: sendRequest already
-            // skips the cap for them, and accepting must not re-impose it.
-            if (com.towinly.common.enums.ConnectionType.earnsTrust(connection.getType())) {
-                enforceActiveLimit(connection.getUserA(), responderId);
-                enforceActiveLimit(connection.getUserB(), responderId);
-            }
-            connection.setStatus(ConnectionStatus.ACTIVE);
-            connection.resetConfirmations();
+            saved = becomeFriends(connection, pairRows, responderId);
+            // A new active customer = the first "Connected" rooting point for both sides.
+            trustScoreService.recalculateAll(saved.getUserA().getId(), saved.getUserB().getId());
             eventType = ConnectionEvent.Type.REQUEST_ACCEPTED;
         } else {
             connection.setStatus(ConnectionStatus.DECLINED);
+            saved = connectionRepository.save(connection);
             eventType = ConnectionEvent.Type.REQUEST_DECLINED;
-        }
-
-        Connection saved = connectionRepository.save(connection);
-
-        if (saved.getStatus() == ConnectionStatus.ACTIVE) {
-            // A new active customer = the first "Connected" rooting point for both sides.
-            trustScoreService.recalculate(saved.getUserA().getId());
-            trustScoreService.recalculate(saved.getUserB().getId());
         }
 
         final ConnectionEvent.Type emitType = eventType;
@@ -246,10 +246,50 @@ public class ConnectionService {
         return toResponse(saved, responderId);
     }
 
+    /**
+     * A yes to this request. When the pair already has a chat, that row stays theirs: a
+     * friendship is left as it is, and a family chat becomes the friendship that was asked for.
+     */
+    private Connection becomeFriends(Connection asked, List<Connection> pairRows, UUID responderId) {
+        com.towinly.common.enums.ConnectionType type =
+                asked.getType() == com.towinly.common.enums.ConnectionType.FAMILY
+                        ? connectionTypes.between(asked.getUserA(), asked.getUserB(), asked.getType())
+                        : asked.getType();
+        Connection kept = PairRows.chat(pairRows).orElse(asked);
+        boolean alreadyThat = kept != asked
+                && (kept.getType() != com.towinly.common.enums.ConnectionType.FAMILY || kept.getType() == type);
+        if (!alreadyThat) {
+            // FAMILY-type connections never consume capacity: sendRequest already
+            // skips the cap for them, and accepting must not re-impose it.
+            if (com.towinly.common.enums.ConnectionType.earnsTrust(type)) {
+                enforceActiveLimit(asked.getUserA(), responderId);
+                enforceActiveLimit(asked.getUserB(), responderId);
+            }
+            kept.setType(type);
+            kept.setInitiatedBy(asked.getInitiatedBy());
+            kept.setRequestMessage(asked.getRequestMessage());
+            kept.setCurrentTrustLevel(asked.getCurrentTrustLevel());
+            kept.setBankedTrustLevel(null);
+            kept.setSharedWithFamily(false);
+            kept.resetConfirmations();
+        }
+        kept.setStatus(ConnectionStatus.ACTIVE);
+        kept.setIsPausedBy(null);
+        Connection saved = connectionRepository.save(kept);
+        pairs.keepOnly(kept, pairRows);
+        return saved;
+    }
+
+    /** Waits for both people and for their friendship, then reads every row the two have. */
+    private List<Connection> holdPairOf(UUID connectionId) {
+        List<UUID> people = connectionRepository.findPeopleIn(connectionId);
+        organiserAccess.holdPeople(people);
+        return people.size() == 2 ? pairs.hold(people.get(0), people.get(1)) : List.of();
+    }
+
     @Transactional
     public void endConnection(UUID userId, UUID connectionId) {
-        organiserAccess.holdPeople(connectionRepository.findPeopleIn(connectionId));
-        connectionRepository.lockUntilCommit(com.towinly.common.persistence.AdvisoryLocking.key("connection", connectionId));
+        List<Connection> pairRows = holdPairOf(connectionId);
         Connection connection = getConnection(connectionId);
         if (!connection.isParticipant(userId)) {
             throw new IllegalArgumentException("You are not part of this connection");
@@ -260,11 +300,12 @@ public class ConnectionService {
         connection.setStatus(ConnectionStatus.ENDED);
         connection.setIsPausedBy(null);
         connectionRepository.save(connection);
+        // Ending it closes contact, so a second open row from before goes with it.
+        pairs.keepChat(connection, pairRows);
         organiserAccess.releaseIfNoLongerAllowed(connection.getUserA().getId(), connection.getUserB().getId());
 
         // Customer is no longer active — drop their points from both scores.
-        trustScoreService.recalculate(connection.getUserA().getId());
-        trustScoreService.recalculate(connection.getUserB().getId());
+        trustScoreService.recalculateAll(connection.getUserA().getId(), connection.getUserB().getId());
     }
 
     /**
@@ -287,6 +328,7 @@ public class ConnectionService {
      */
     @Transactional
     public ConnectionResponse setFamilyVisibility(UUID callerId, UUID connectionId, boolean shared) {
+        connectionRepository.lockUntilCommit(com.towinly.common.persistence.AdvisoryLocking.key("connection", connectionId));
         Connection connection = getConnection(connectionId);
         if (!connection.isParticipant(callerId)) {
             throw new IllegalArgumentException("You are not part of this connection");
@@ -312,6 +354,12 @@ public class ConnectionService {
         return toResponse(connectionRepository.save(connection), callerId);
     }
 
+    /** A yes to them is refused, so the question is not shown while they are suspended. */
+    private static boolean askedByASuspendedPerson(Connection c, UUID userId) {
+        return c.getStatus() == ConnectionStatus.PENDING
+                && !c.getInitiatedBy().getId().equals(userId) && c.getOtherUser(userId).isSuspended();
+    }
+
     public List<ConnectionResponse> getMyConnections(UUID userId, ConnectionStatus status) {
         return getMyConnections(userId, status, PageRequest.of(0, DEFAULT_PAGE_SIZE));
     }
@@ -319,28 +367,29 @@ public class ConnectionService {
     public List<ConnectionResponse> getMyConnections(UUID userId, ConnectionStatus status, Pageable pageable) {
         // HARD-106: anyone hidden by a block, in either direction, leaves the list
         // here at the source, so the inbox, the header count and the navbar poll all
-        // agree. The row itself stays; unblocking brings it back untouched. A pair
-        // holds at most one connection, so asking for hidden.size() extra rows keeps
-        // the page exact (same ordering, never short) after the filter.
+        // agree. The row itself stays; unblocking brings it back untouched. Pages are
+        // counted after the filter, from the first row, so no page skips or repeats anyone.
         Set<UUID> hidden = blockService.hiddenFor(userId);
-        Pageable wide = hidden.isEmpty() ? pageable
-                : PageRequest.of(pageable.getPageNumber(), pageable.getPageSize() + hidden.size());
+        long upToHere = pageable.getOffset() + pageable.getPageSize() + hidden.size();
+        Pageable wide = PageRequest.of(0, (int) Math.min(upToHere, Integer.MAX_VALUE));
         List<Connection> fetched = (status != null)
                 ? connectionRepository.findByUserAndStatus(userId, status, wide)
                 : connectionRepository.findAllByUser(userId, wide);
-        List<Connection> connections = hidden.isEmpty() ? fetched : fetched.stream()
-                .filter(c -> !hidden.contains(c.getOtherUser(userId).getId()))
+        List<Connection> connections = fetched.stream()
+                .filter(c -> !hidden.contains(c.getOtherUser(userId).getId()) && !askedByASuspendedPerson(c, userId))
+                .skip(pageable.getOffset())
                 .limit(pageable.getPageSize())
                 .collect(Collectors.toList());
 
-        // Three queries for the whole page — the inbox, the Messages header and the
+        // A few queries for the whole page — the inbox, the Messages header and the
         // navbar poll all land here, so it must never be one lookup per row.
         Map<UUID, Object[]> lastMessages = lastMessageMap(connections);
         Map<UUID, Long> unreadCounts = unreadCountMap(connections, userId);
         Map<UUID, Object[]> profiles = profileCardMap(connections, userId);
+        Set<UUID> openToFamily = openToFamily(connections, unreadCounts);
 
         return connections.stream()
-                .map(c -> toResponse(c, userId, lastMessages, unreadCounts, profiles))
+                .map(c -> toResponse(c, userId, lastMessages, unreadCounts, profiles, openToFamily))
                 .collect(Collectors.toList());
     }
 
@@ -361,6 +410,18 @@ public class ConnectionService {
         if (connectionIds.isEmpty()) return new HashMap<>();
         return messageRepository.countUnreadByConnectionIds(connectionIds, viewerUserId, com.towinly.common.enums.MessageChannel.MAIN).stream()
                 .collect(Collectors.toMap(row -> (UUID) row[0], row -> (Long) row[1]));
+    }
+
+    /** The rows family may write in, asked only where it changes the card: an early friendship, or a family chat with something unread. */
+    private Set<UUID> openToFamily(Collection<Connection> connections, Map<UUID, Long> unreadCounts) {
+        return familyStandingService.familyMayWriteIn(connections.stream()
+                .filter(c -> waitsForMessaging(c)
+                        || (isFamilyChat(c) && unreadCounts.containsKey(c.getId())))
+                .toList());
+    }
+
+    private static boolean isFamilyChat(Connection connection) {
+        return connection.getType() == com.towinly.common.enums.ConnectionType.FAMILY;
     }
 
     /** Name/photo/age of every other user in the list: one query per profile table. */
@@ -389,14 +450,16 @@ public class ConnectionService {
 
     private ConnectionResponse toResponse(Connection connection, UUID viewerUserId) {
         List<Connection> one = List.of(connection);
+        Map<UUID, Long> unreadCounts = unreadCountMap(one, viewerUserId);
         return toResponse(connection, viewerUserId,
-                lastMessageMap(one), unreadCountMap(one, viewerUserId), profileCardMap(one, viewerUserId));
+                lastMessageMap(one), unreadCounts, profileCardMap(one, viewerUserId), openToFamily(one, unreadCounts));
     }
 
     private ConnectionResponse toResponse(Connection connection, UUID viewerUserId,
                                           Map<UUID, Object[]> lastMessages,
                                           Map<UUID, Long> unreadCounts,
-                                          Map<UUID, Object[]> profiles) {
+                                          Map<UUID, Object[]> profiles,
+                                          Set<UUID> openToFamily) {
         User other = connection.getOtherUser(viewerUserId);
         // Rows are [userId, name, photoUrl, age]; no profile row (e.g. FAMILY-role
         // users) = fall back to their proper name, never straight to the email.
@@ -427,7 +490,9 @@ public class ConnectionService {
         String preview = content == null ? null
                 : (content.length() > 60 ? content.substring(0, 57) + "…" : content);
         java.time.LocalDateTime lastAt = last != null ? (java.time.LocalDateTime) last[2] : null;
-        int unread = unreadCounts.getOrDefault(connection.getId(), 0L).intValue();
+        // A closed family chat cannot be opened, so its unread mark could never be cleared.
+        int unread = isFamilyChat(connection) && !openToFamily.contains(connection.getId()) ? 0
+                : unreadCounts.getOrDefault(connection.getId(), 0L).intValue();
 
         // A helper looking at a family member's chat sees whose family they are, so
         // a message from Sarah reads "Sarah (Margaret's family)" and never a stranger.
@@ -454,9 +519,10 @@ public class ConnectionService {
                 .confirmedByOther(connection.isConfirmedByUser(other.getId()))
                 .initiatedByMe(connection.getInitiatedBy().getId().equals(viewerUserId))
                 .sharedWithFamily(Boolean.TRUE.equals(connection.getSharedWithFamily()))
+                .openToFamily(waitsForMessaging(connection) && openToFamily.contains(connection.getId()))
                 .requestMessage(connection.getRequestMessage())
                 .otherUserPhone(phoneUnlocked ? other.getPhone() : null)
-                .otherUserAge(card != null ? (Integer) card[3] : null)
+                .otherUserAge(card != null ? com.towinly.common.service.Ages.shown(other, (Integer) card[3]) : null)
                 .otherUserPhotoUrl(card != null ? s3Service.presignedUrl((String) card[2]) : null)
                 .createdAt(connection.getCreatedAt())
                 .updatedAt(connection.getUpdatedAt())
@@ -464,6 +530,12 @@ public class ConnectionService {
                 .lastMessageAt(lastAt)
                 .unreadCount(unread)
                 .build();
+    }
+
+    private static boolean waitsForMessaging(Connection connection) {
+        return connection.getStatus() == ConnectionStatus.ACTIVE
+                && com.towinly.common.enums.ConnectionType.earnsTrust(connection.getType())
+                && connection.getCurrentTrustLevel().getValue() < TrustLevel.MESSAGING.getValue();
     }
 
     // Single-profile resolvers. The list path above batches these lookups instead

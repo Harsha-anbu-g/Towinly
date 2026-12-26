@@ -1,6 +1,7 @@
 package com.towinly.family.dto;
 
 import com.towinly.common.enums.DelegatedPower;
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -20,5 +21,5 @@ import java.util.Set;
 @AllArgsConstructor
 public class FamilyPowersRequest {
     /** Null or empty means: they may do nothing for me. */
-    private Set<DelegatedPower> powers;
+    private Set<@NotNull(message = "We couldn't read that request. Please check the values and try again.") DelegatedPower> powers;
 }

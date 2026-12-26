@@ -8,7 +8,6 @@ import com.towinly.common.enums.UserRole;
 import com.towinly.common.repository.UserRepository;
 import com.towinly.notification.repository.PushTokenRepository;
 import com.towinly.common.service.S3Service;
-import com.towinly.connection.entity.Connection;
 import com.towinly.connection.repository.ConnectionRepository;
 import com.towinly.emergency.entity.EmergencyContact;
 import com.towinly.emergency.repository.EmergencyContactRepository;
@@ -21,7 +20,6 @@ import com.towinly.profile.entity.HelperProfile;
 import com.towinly.profile.repository.ElderProfileRepository;
 import com.towinly.profile.repository.HelperProfileRepository;
 import com.towinly.report.repository.ReportRepository;
-import com.towinly.review.entity.Review;
 import com.towinly.review.repository.ReviewRepository;
 import com.towinly.trust.repository.TrustProgressionLogRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -81,6 +79,7 @@ class AccountServiceTest {
     @Mock com.towinly.reunion.service.ReunionOrganiserAccess organiserAccess;
     @Mock com.towinly.common.service.TrustScoreService trustScoreService;
     @Mock jakarta.persistence.EntityManager entityManager;
+    @Mock AccountDataRepository accountData;
     @InjectMocks AccountService accountService;
 
     UUID userId = UUID.randomUUID();
@@ -320,19 +319,16 @@ class AccountServiceTest {
         Need need = need("Buy groceries");
         when(needRepository.findByElderIdOrderByCreatedAtDesc(eq(userId), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(need)));
-        Review given = Review.builder().rating(4).comment("kind").build();
-        Review received = Review.builder().rating(5).comment("wonderful").build();
-        when(reviewRepository.findByReviewerIdOrderByCreatedAtDesc(userId)).thenReturn(List.of(given));
-        when(reviewRepository.findByRevieweeIdOrderByCreatedAtDesc(userId)).thenReturn(List.of(received));
+        UUID helperId = UUID.randomUUID();
+        when(accountData.findReviewsOf(userId)).thenReturn(List.of(
+                new AccountDataRepository.ReviewRow(4, null, "kind", null, false, userId, helperId, null),
+                new AccountDataRepository.ReviewRow(5, null, "wonderful", null, false, helperId, userId, null)));
         EmergencyContact contact = EmergencyContact.builder()
                 .name("Daughter").phone("+911111111111").relationship("child").build();
         when(emergencyContactRepository.findByElderId(userId)).thenReturn(List.of(contact));
-        Connection connection = Connection.builder()
-                .id(UUID.randomUUID())
-                .status(ConnectionStatus.ACTIVE)
-                .currentTrustLevel(TrustLevel.MESSAGING)
-                .build();
-        when(connectionRepository.findAllByUser(userId)).thenReturn(List.of(connection));
+        when(accountData.findConnectionsOf(userId)).thenReturn(List.of(new AccountDataRepository.ConnectionRow(
+                UUID.randomUUID(), ConnectionStatus.ACTIVE, TrustLevel.MESSAGING, null, null,
+                userId, helperId, helperId, "Hello", false)));
 
         Map<String, Object> export = accountService.exportUserData(userId);
 
@@ -361,10 +357,7 @@ class AccountServiceTest {
 
     @Test
     void export_returnsEmptyCollectionsForABrandNewUser() {
-        when(reviewRepository.findByReviewerIdOrderByCreatedAtDesc(userId)).thenReturn(List.of());
-        when(reviewRepository.findByRevieweeIdOrderByCreatedAtDesc(userId)).thenReturn(List.of());
         when(emergencyContactRepository.findByElderId(userId)).thenReturn(List.of());
-        when(connectionRepository.findAllByUser(userId)).thenReturn(List.of());
 
         Map<String, Object> export = accountService.exportUserData(userId);
 

@@ -86,6 +86,8 @@ class AdminSeederTest {
         adminSeeder.run(null);
 
         assertThat(existing.getPasswordHash()).isEqualTo("NEW_HASH");
+        assertThat(existing.getTokenVersion()).as("log-ins made with the old password").isEqualTo(1);
+        assertThat(existing.getCredentialChangedAt()).isNotNull();
         verify(userRepository).save(existing);
     }
 
@@ -107,6 +109,8 @@ class AdminSeederTest {
         assertThat(existing.getRole()).isEqualTo(UserRole.ADMIN);
         verify(userRepository).save(existing);
         verify(passwordEncoder, never()).encode(anyString());
+        assertThat(existing.getTokenVersion()).isZero();
+        assertThat(existing.getCredentialChangedAt()).isNull();
     }
 
     @Test

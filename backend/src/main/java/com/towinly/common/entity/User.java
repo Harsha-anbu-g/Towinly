@@ -117,6 +117,11 @@ public class User {
     @Builder.Default
     private Boolean isActive = true;
 
+    @Transient
+    public boolean isSuspended() {
+        return Boolean.FALSE.equals(isActive);
+    }
+
     @Column(name = "last_seen_at")
     private LocalDateTime lastSeenAt;
 
@@ -131,8 +136,7 @@ public class User {
     private int tokenVersion = 0;
 
     /**
-     * When the password last changed — set at exactly the two places that bump
-     * {@link #tokenVersion}, and nowhere else. The Sealed box refuses to open for seven days
+     * When the password was last set, changed, reset or cleared. The Sealed box refuses to open for seven days
      * afterwards, because control of an elder's inbox is control of her password. Null means
      * no credential change we can date, which reads as "not frozen".
      */
@@ -146,6 +150,7 @@ public class User {
     @Builder.Default
     private boolean emailVerified = false;
 
+    /** The sign-up link that made this account, so that opening it again is recognised for a while. */
     @Column(name = "email_verification_token")
     private String emailVerificationToken;
 

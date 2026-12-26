@@ -33,7 +33,7 @@ class AssistantSpendTest {
     void chargesTheDailyTokenCeiling_withPromptPlusCompletion() {
         spend.record(new LlmReply("x", 4000, 120, 0), "en", null, 900);
 
-        verify(limiter).charge(4120);
+        verify(limiter).charge(4120, null);
     }
 
     @SuppressWarnings("unchecked")
@@ -59,5 +59,15 @@ class AssistantSpendTest {
         spend.record(new LlmReply("x", 10, 5, 0), "fr", null, 10);
 
         verify(postHog).capture(eq("anonymous"), eq("ask_ai_answered"), any());
+    }
+
+    @Test
+    void aCallWithoutAnAnswer_isChargedToThePerson_andIsNotAnAnsweredEvent() {
+        UUID user = UUID.randomUUID();
+
+        spend.recordUnanswered(5000, user);
+
+        verify(limiter).charge(5000, user);
+        org.mockito.Mockito.verifyNoInteractions(postHog);
     }
 }

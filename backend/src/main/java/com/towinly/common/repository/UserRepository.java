@@ -3,6 +3,7 @@ package com.towinly.common.repository;
 import com.towinly.common.entity.User;
 import com.towinly.common.enums.UserRole;
 import com.towinly.common.enums.VerificationStatus;
+import com.towinly.common.persistence.AdvisoryLocking;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -17,20 +18,21 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-public interface UserRepository extends JpaRepository<User, UUID> {
+public interface UserRepository extends JpaRepository<User, UUID>, AdvisoryLocking {
     Optional<User> findByEmail(String email);
     Optional<User> findByPhone(String phone);
     Optional<User> findByUsername(String username);
     Optional<User> findByEmailVerificationToken(String token);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<User> findByPasswordResetToken(String token);
     boolean existsByEmail(String email);
     boolean existsByEmailIgnoreCase(String email);
     List<User> findAllByEmailIgnoreCase(String email);
     boolean existsByPhone(String phone);
 
-    /** Whether someone else's number, however it was typed when it was saved, is one of these digit forms. */
+    /** Whether someone else's number, however it was typed when it was saved, is one of these forms. */
     @Query(value = "SELECT EXISTS (SELECT 1 FROM users WHERE id IS DISTINCT FROM CAST(:self AS uuid) "
-            + "AND regexp_replace(phone, '[^0-9]', '', 'g') IN (:forms))", nativeQuery = true)
+            + "AND regexp_replace(phone, '[^0-9+]', '', 'g') IN (:forms))", nativeQuery = true)
     boolean someoneElseHasPhone(@Param("forms") java.util.Collection<String> forms, @Param("self") UUID self);
     boolean existsByUsername(String username);
 
@@ -102,4 +104,8 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     @Transactional
     @Query("UPDATE User u SET u.inactivityAlertedAt = :now WHERE u.id = :id")
     int markInactivityAlerted(@Param("id") UUID id, @Param("now") LocalDateTime now);
+
+    /** Read straight from the database, for a person loaded before a lock was taken. */
+    @org.springframework.data.jpa.repository.Query("SELECT COUNT(u) > 0 FROM User u WHERE u.id = :id AND u.isActive = FALSE")
+    boolean isSuspendedNow(@org.springframework.data.repository.query.Param("id") java.util.UUID id);
 }

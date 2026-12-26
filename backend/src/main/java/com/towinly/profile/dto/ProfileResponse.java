@@ -22,7 +22,9 @@ public class ProfileResponse {
     private String role;
     private Integer trustScore;
     private String trustTier;
+    // Other people read VERIFIED or NONE here; only the owner reads the other states
     private String verificationStatus;
+    private boolean idVerified;
     private String city;
     private boolean townHidden;
     private String lookingFor;

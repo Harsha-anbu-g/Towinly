@@ -75,6 +75,8 @@ class SealedBoxRoundTripDbTest {
     @Autowired private PassOnSettingsRepository settings;
     @Autowired private PassOnOpenRepository opens;
     @Autowired private UserRepository users;
+    @Autowired private com.towinly.profile.repository.ElderProfileRepository elderProfiles;
+    @Autowired private com.towinly.profile.repository.HelperProfileRepository helperProfiles;
     @Autowired private TestEntityManager entityManager;
 
     private SealedBoxService service;
@@ -87,7 +89,7 @@ class SealedBoxRoundTripDbTest {
         // on the real row and opening again afterwards.
         // The family alerts have their own tests and no bearing on the round trip, so this
         // one is stubbed out rather than given two more repositories to write rows with.
-        service = new SealedBoxService(sealedItems, settings, opens, users,
+        service = new SealedBoxService(sealedItems, settings, opens, users, elderProfiles, helperProfiles,
                 new SealedCryptoService(TEST_MASTER_KEY), encoder,
                 new SealedRevealRateLimiter(),
                 org.mockito.Mockito.mock(com.towinly.passon.service.PassOnAlertService.class),
@@ -119,6 +121,21 @@ class SealedBoxRoundTripDbTest {
         assertThat(revealed.label()).describedAs("the name she gave it").isEqualTo(LABEL);
         assertThat(revealed.body()).describedAs("what she actually wrote").isEqualTo(BODY);
         assertThat(revealed.kindHint()).isEqualTo(SealedKind.PAPERS);
+    }
+
+    @Test
+    void theSameThingSentAgainAfterALostAnswerIsKeptOnce() {
+        SealedItemSummary first = service.add(owner.getId(), request());
+        entityManager.flush();
+        entityManager.clear();
+
+        SealedItemSummary again = service.add(owner.getId(), request());
+        assertThat(again.id()).isEqualTo(first.id());
+
+        SealedItemRequest other = request();
+        other.setBody("In the blue envelope.");
+        assertThat(service.add(owner.getId(), other).id()).isNotEqualTo(first.id());
+        assertThat(sealedItems.countByOwnerId(owner.getId())).isEqualTo(2);
     }
 
     @Test

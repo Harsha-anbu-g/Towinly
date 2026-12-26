@@ -18,6 +18,7 @@ public class OAuthCompleteRequest {
     @NotBlank
     private String phone;
     @NotBlank @Pattern(regexp = "^[a-z0-9_]{3,20}$", message = "Username must be 3-20 characters: lowercase letters, numbers, underscores only")
+    @Pattern(regexp = "^(?![0-9_]{3,20}$)[\\s\\S]*$", message = "Your username needs at least one letter.")
     private String username;
     // Optional — Google sign-up no longer forces a password. Users can set one
     // later via the "Forgot password" flow if they want password login too.

@@ -3,10 +3,12 @@ package com.towinly.passon.repository;
 import com.towinly.common.enums.PassOnKind;
 import com.towinly.passon.entity.PassOnItem;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import com.towinly.passon.dto.PassOnSummaryResponse;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -22,6 +24,11 @@ public interface PassOnItemRepository extends JpaRepository<PassOnItem, UUID> {
             """)
     PassOnSummaryResponse summary(@Param("ownerId") UUID ownerId, @Param("story") PassOnKind story,
                                   @Param("letter") PassOnKind letter);
+
+    @Modifying
+    @Query("UPDATE PassOnItem i SET i.firstReadAt = :now WHERE i.id = :id AND i.firstReadAt IS NULL "
+            + "AND i.audienceUser.id = :readerId")
+    int stampFirstRead(@Param("id") UUID id, @Param("readerId") UUID readerId, @Param("now") LocalDateTime now);
 
     // The elder's own page, one call per tab.
     List<PassOnItem> findByOwnerIdAndKindOrderByCreatedAtDesc(UUID ownerId, PassOnKind kind);

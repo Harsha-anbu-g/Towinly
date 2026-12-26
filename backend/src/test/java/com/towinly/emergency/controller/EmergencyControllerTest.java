@@ -41,7 +41,7 @@ class EmergencyControllerTest {
 
     private void sosReached(int contactsTexted, int contactsTotal, boolean familyAlerted) {
         when(sosService.triggerSos(elderId))
-                .thenReturn(new SosService.SosOutcome(contactsTexted, contactsTotal, familyAlerted));
+                .thenReturn(new SosService.SosOutcome(contactsTexted, contactsTotal, familyAlerted, false));
     }
 
     @Test

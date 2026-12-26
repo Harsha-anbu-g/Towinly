@@ -1,5 +1,6 @@
 package com.towinly.common.service;
 
+import com.towinly.block.service.BlockService;
 import com.towinly.common.entity.User;
 import com.towinly.common.enums.ConnectionStatus;
 import com.towinly.common.enums.FamilyLinkStatus;
@@ -14,18 +15,22 @@ import com.towinly.profile.entity.ElderProfile;
 import com.towinly.profile.entity.HelperProfile;
 import com.towinly.profile.repository.ElderProfileRepository;
 import com.towinly.profile.repository.HelperProfileRepository;
-import com.towinly.review.entity.Review;
 import com.towinly.review.repository.ReviewRepository;
 import com.towinly.trust.dto.TrustScoreBreakdownResponse;
 import com.towinly.trust.dto.TrustScoreBreakdownResponse.*;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -69,21 +74,28 @@ public class TrustScoreService {
     private final ConnectionRepository connectionRepository;
     private final S3Service s3Service;
     private final FamilyLinkRepository familyLinkRepository;
+    private final BlockService blockService;
+    private final EntityManager entityManager;
 
+    /**
+     * Holds the person's row until the save is final, so two changes to one score wait for each
+     * other. Call it last in the transaction, and recalculateAll for more than one person.
+     */
     @Transactional
     public void recalculate(UUID userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found: " + userId));
+        entityManager.flush();
+        entityManager.refresh(user, LockModeType.PESSIMISTIC_WRITE);
 
         int profilePoints = calculateProfilePoints(user);
         int familyPoints  = familyPoints(user);
+        List<Connection> friendships = activeFriendships(userId);
         Map<UUID, Integer> reviewByCustomer = latestRatingByReviewer(userId);
 
         // Profile + family always count once so new users get immediate feedback.
         int total = profilePoints + familyPoints;
-        for (Connection c : connectionRepository.findByUserAndStatus(userId, ConnectionStatus.ACTIVE)) {
-            // Step 4: FAMILY-type connections are coordination-only — zero points, both sides.
-            if (!com.towinly.common.enums.ConnectionType.earnsTrust(c.getType())) continue;
+        for (Connection c : friendships) {
             // No finished help between the two yet: the friendship adds nothing.
             if (!counts(c)) continue;
             UUID customerId = c.getOtherUser(userId).getId();
@@ -97,6 +109,12 @@ public class TrustScoreService {
         userRepository.save(user);
     }
 
+    /** Always in the same order, so two people's scores can be refreshed at once without waiting for each other. */
+    @Transactional
+    public void recalculateAll(UUID... userIds) {
+        Arrays.stream(userIds).distinct().sorted().forEach(this::recalculate);
+    }
+
     /** Read just the profile checklist without loading friendships or reviews. */
     @Transactional(readOnly = true)
     public List<ProfileGroup> getProfileGroups(UUID userId) {
@@ -104,6 +122,7 @@ public class TrustScoreService {
                 .orElseThrow(() -> new IllegalArgumentException("User not found: " + userId)));
     }
 
+    @Transactional(readOnly = true)
     public TrustScoreBreakdownResponse getMyScoreBreakdown(UUID userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found: " + userId));
@@ -119,9 +138,12 @@ public class TrustScoreService {
         List<CustomerCard> cards = new ArrayList<>();
         int total = profilePoints + familyPoints;
 
-        for (Connection c : connectionRepository.findByUserAndStatus(userId, ConnectionStatus.ACTIVE)) {
-            // Step 4: FAMILY-type connections earn nothing and show no card.
-            if (!com.towinly.common.enums.ConnectionType.earnsTrust(c.getType())) continue;
+        List<Connection> friendships = activeFriendships(userId);
+        Set<UUID> hidden = blockService.hiddenFor(userId);
+        Faces faces = facesOf(friendships.stream().map(c -> c.getOtherUser(userId).getId())
+                .filter(id -> !hidden.contains(id)).toList());
+
+        for (Connection c : friendships) {
             User customer = c.getOtherUser(userId);
             // No finished help between the two yet: the card shows the ladder but no points.
             boolean counted = counts(c);
@@ -131,11 +153,13 @@ public class TrustScoreService {
             int family  = counted ? familyPoints : 0;
             int cardTotal = rooting + review + profile + family;
             total += cardTotal;
+            // The total stays true. Only the card of somebody hidden from this person goes.
+            if (hidden.contains(customer.getId())) continue;
 
             cards.add(CustomerCard.builder()
                     .connectionId(c.getId())
-                    .customerName(displayName(customer))
-                    .customerPhotoUrl(photoUrl(customer))
+                    .customerName(displayName(customer, faces))
+                    .customerPhotoUrl(photoUrl(customer, faces))
                     .currentStageLabel(stageLabel(c.getCurrentTrustLevel()))
                     .stageIndex(c.getCurrentTrustLevel().getValue())
                     .counted(counted)
@@ -216,12 +240,19 @@ public class TrustScoreService {
     /** Newest review rating per reviewer (the customer's latest word on you). */
     private Map<UUID, Integer> latestRatingByReviewer(UUID userId) {
         Map<UUID, Integer> map = new HashMap<>();
-        for (Review r : reviewRepository.findByRevieweeIdOrderByCreatedAtDesc(userId)) {
+        for (Object[] row : reviewRepository.findRatingsNewestFirst(userId)) {
             // A safety report is anonymous, so it must not move one named friend's points.
-            if (Boolean.TRUE.equals(r.getSafetyConcern())) continue;
-            map.putIfAbsent(r.getReviewer().getId(), r.getRating()); // first = newest
+            if (Boolean.TRUE.equals(row[2])) continue;
+            map.putIfAbsent((UUID) row[0], (Integer) row[1]); // first = newest
         }
         return map;
+    }
+
+    /** Step 4: FAMILY-type connections are coordination-only, so they earn nothing and show no card. */
+    private List<Connection> activeFriendships(UUID userId) {
+        return connectionRepository.findByStatusTouchingAny(List.of(userId), ConnectionStatus.ACTIVE).stream()
+                .filter(c -> com.towinly.common.enums.ConnectionType.earnsTrust(c.getType()))
+                .toList();
     }
 
     /**
@@ -257,7 +288,7 @@ public class TrustScoreService {
                     item("photo", "Profile photo", photo, "Add a clear photo of yourself."),
                     item("bio",   "Short bio",     bio,   "Write a few lines about yourself."),
                     item("dob",   "Date of birth", dob,   "Add your date of birth."),
-                    item("occupation", "Occupation",   occupation, "Add what you do — it helps others feel comfortable."),
+                    item("occupation", "Occupation",   occupation, "Add what you do. It helps others feel comfortable."),
                     item("interests",  interestsLabel, interests,  "Add at least one. Shared interests start friendships."),
                     item("social",     "Social link",  social,     "Link your Facebook or Instagram.")
             )));
@@ -270,7 +301,7 @@ public class TrustScoreService {
                 item("dob",   "Date of birth", dob,   "Add your date of birth.")
         )));
         groups.add(group("about", "Share more about you", List.of(
-                item("occupation", "Occupation",     occupation, "Add what you do — it helps others feel comfortable."),
+                item("occupation", "Occupation",     occupation, "Add what you do. It helps others feel comfortable."),
                 item("interests",  interestsLabel,   interests,  "Add at least one. Shared interests start friendships."),
                 item("social",     "Social link",    social,     "Link your Facebook or Instagram.")
         )));
@@ -311,19 +342,31 @@ public class TrustScoreService {
         }
     }
 
-    private String displayName(User user) {
-        return elderProfileRepository.findByUserId(user.getId()).map(ElderProfile::getName)
-                .or(() -> helperProfileRepository.findByUserId(user.getId()).map(HelperProfile::getName))
-                .filter(this::notBlank)
-                .orElseGet(() -> user.getFullName() != null ? user.getFullName() : "A member");
+    private record Faces(Map<UUID, String> names, Map<UUID, String> photos) {}
+
+    /** Names and photos of everyone at once: the elder profile's where it has one, else the helper profile's. */
+    private Faces facesOf(Collection<UUID> ids) {
+        Faces faces = new Faces(new HashMap<>(), new HashMap<>());
+        if (ids.isEmpty()) return faces;
+        for (var rows : List.of(helperProfileRepository.findProfileCardsByUserIds(ids),
+                                elderProfileRepository.findProfileCardsByUserIds(ids))) {
+            for (Object[] row : rows) {
+                if (row[1] != null) faces.names().put((UUID) row[0], (String) row[1]);
+                if (row[2] != null) faces.photos().put((UUID) row[0], (String) row[2]);
+            }
+        }
+        return faces;
     }
 
-    private String photoUrl(User user) {
-        return elderProfileRepository.findByUserId(user.getId()).map(ElderProfile::getPhotoUrl)
-                .or(() -> helperProfileRepository.findByUserId(user.getId()).map(HelperProfile::getPhotoUrl))
-                .filter(this::notBlank)
-                .map(s3Service::presignedUrl)
-                .orElse(null);
+    private String displayName(User user, Faces faces) {
+        String name = faces.names().get(user.getId());
+        if (notBlank(name)) return name;
+        return DisplayNameResolver.fromUser(user);
+    }
+
+    private String photoUrl(User user, Faces faces) {
+        String photo = faces.photos().get(user.getId());
+        return notBlank(photo) ? s3Service.presignedUrl(photo) : null;
     }
 
     private boolean notBlank(String s) { return s != null && !s.isBlank(); }

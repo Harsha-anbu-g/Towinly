@@ -3,6 +3,8 @@ package com.towinly.assistant.service;
 import com.towinly.assistant.guard.PiiGuard;
 import com.towinly.common.enums.ApplicationStatus;
 import com.towinly.common.enums.ConnectionStatus;
+import com.towinly.common.enums.ConnectionType;
+import com.towinly.common.enums.UserRole;
 import com.towinly.connection.dto.ConnectionResponse;
 import com.towinly.connection.service.ConnectionService;
 import com.towinly.family.dto.FamilyLinkResponse;
@@ -114,8 +116,11 @@ public class AssistantTools {
     private String connections(UUID userId) {
         List<String> lines = new ArrayList<>();
         for (ConnectionResponse c : connectionService.getMyConnections(userId, ConnectionStatus.ACTIVE)) {
-            lines.add("- " + who(c) + ": active, at " + stage(c) + "; " + turn(c) + "; "
+            lines.add("- " + who(c) + ": active, " + standing(c) + "; "
                     + unread(c.getUnreadCount()) + "; " + (c.isInitiatedByMe() ? "you asked first." : "they asked first."));
+        }
+        for (ConnectionResponse c : connectionService.getMyConnections(userId, ConnectionStatus.PAUSED)) {
+            lines.add("- " + who(c) + ": on a break, messages are paused; " + unread(c.getUnreadCount()) + ".");
         }
         for (ConnectionResponse c : connectionService.getMyConnections(userId, ConnectionStatus.PENDING)) {
             lines.add("- " + who(c) + ": request waiting; " + (c.isInitiatedByMe()
@@ -159,6 +164,17 @@ public class AssistantTools {
     private static String who(ConnectionResponse c) {
         String role = c.getOtherUserRole() == null ? "" : " (" + capitalize(c.getOtherUserRole().name()) + ")";
         return first(c.getOtherUserName()) + role;
+    }
+
+    /** Only elder and helper friendships climb the trust steps. */
+    private static String standing(ConnectionResponse c) {
+        if (ConnectionType.isPeer(c.getType())) return "friends who just chat, no trust steps";
+        if (isFamilyChat(c)) return "a family chat, no trust steps";
+        return "at " + stage(c) + "; " + turn(c);
+    }
+
+    static boolean isFamilyChat(ConnectionResponse c) {
+        return c.getType() == ConnectionType.FAMILY || c.getOtherUserRole() == UserRole.FAMILY;
     }
 
     private static String stage(ConnectionResponse c) {

@@ -13,7 +13,7 @@ import java.util.UUID;
  * and the saved one-page copy all say the same thing in the same words.
  *
  * @param countsToward whether this person counts toward the number who must agree, worked
- *                     out on the spot from the status <em>and</em> a live family link. It is
+ *                     out on the spot from the status, a live family link and no block. It is
  *                     never read from a column, because a stored answer would keep counting
  *                     a daughter who unlinked herself last night.
  */

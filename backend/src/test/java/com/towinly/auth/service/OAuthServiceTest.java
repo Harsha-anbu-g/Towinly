@@ -30,6 +30,8 @@ class OAuthServiceTest {
     @Mock UserRepository userRepository;
     @Mock PasswordEncoder passwordEncoder;
     @Mock com.towinly.common.service.EmailService emailService;
+    @Mock com.towinly.notification.repository.PushTokenRepository pushTokenRepository;
+    @Mock com.towinly.common.repository.PendingRegistrationRepository pendingRepository;
 
     private final OneTimeCodeStore codeStore = new OneTimeCodeStore();
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -42,8 +44,11 @@ class OAuthServiceTest {
         ReflectionTestUtils.setField(jwtUtil, "secret", "test-only-secret-never-used-in-production-safe-to-be-public");
         ReflectionTestUtils.setField(jwtUtil, "expirationMs", 3600000L);
         ReflectionTestUtils.invokeMethod(jwtUtil, "init");
+        GoogleLink googleLink = new GoogleLink(userRepository, pushTokenRepository, emailService,
+                new com.towinly.common.service.OutsideCalls(Runnable::run));
         oauthService = new OAuthService(codeStore, userRepository, jwtUtil, objectMapper, passwordEncoder,
-                emailService);
+                googleLink, pendingRepository, new com.towinly.auth.security.PasswordPolicy());
+        org.mockito.Mockito.lenient().when(userRepository.save(any(User.class))).thenAnswer(i -> i.getArgument(0));
     }
 
     @Test
@@ -127,6 +132,24 @@ class OAuthServiceTest {
     }
 
     @Test
+    void theEmailAfterGoogleSetupWaitsForTheSaveAndLeavesTheRequest() {
+        java.util.List<Runnable> waiting = new java.util.ArrayList<>();
+        GoogleLink link = new GoogleLink(userRepository, pushTokenRepository, emailService,
+                new com.towinly.common.service.OutsideCalls(waiting::add));
+        User existing = User.builder().email("elder@email.com").username("elder1").role(UserRole.ELDER)
+                .passwordHash("old").build();
+        existing.setId(UUID.randomUUID());
+        when(userRepository.findByEmail("elder@email.com")).thenReturn(Optional.of(existing));
+
+        link.linkFinishedAccount("elder@email.com", "Elder One");
+
+        org.mockito.Mockito.verifyNoInteractions(emailService);
+        assertThat(waiting).hasSize(1);
+        waiting.get(0).run();
+        org.mockito.Mockito.verify(emailService).sendGoogleLinkedEmail("elder@email.com", false);
+    }
+
+    @Test
     void theEmailAfterGoogleSetupSaysWhatHappenedToThePassword() throws Exception {
         for (String chosen : new String[]{null, "new-password-1"}) {
             User existing = User.builder().email("elder@email.com").username("elder1").role(UserRole.ELDER)
@@ -140,6 +163,38 @@ class OAuthServiceTest {
 
             org.mockito.Mockito.verify(emailService).sendGoogleLinkedEmail("elder@email.com", chosen != null);
         }
+    }
+
+    @Test
+    void theFifthRefusedNumberEndsTheSetup() throws Exception {
+        when(userRepository.someoneElseHasPhone(any(), any())).thenReturn(true);
+        OAuthCompleteRequest request = completeRequest("new@email.com", "New", "newmember");
+
+        for (int i = 0; i < 5; i++) {
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> oauthService.complete(request))
+                    .hasMessage("This phone number is already registered.");
+        }
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> oauthService.complete(request))
+                .hasMessageStartingWith("Session expired");
+    }
+
+    @Test
+    void aGoogleAccountThatNeverChoseANameStillChoosesOne() throws Exception {
+        User madeByGoogle = User.builder().email("old@email.com").username("old_1a2b").role(UserRole.ELDER)
+                .authProvider("GOOGLE").build();
+        madeByGoogle.setId(UUID.randomUUID());
+        when(userRepository.findByEmail("old@email.com")).thenReturn(Optional.of(madeByGoogle));
+        OAuthCompleteRequest request = completeRequest("old@email.com", "Old Friend", "oldfriend");
+        ReflectionTestUtils.setField(request, "role", UserRole.HELPER);
+
+        oauthService.complete(request);
+
+        assertThat(madeByGoogle.getUsername()).isEqualTo("oldfriend");
+        assertThat(madeByGoogle.getRole()).isEqualTo(UserRole.HELPER);
+        assertThat(madeByGoogle.getPhone()).isEqualTo("+14165550123");
+        assertThat(madeByGoogle.isSetupCompleted()).isTrue();
+        org.mockito.Mockito.verifyNoInteractions(emailService, pushTokenRepository);
     }
 
     @Test
@@ -172,6 +227,22 @@ class OAuthServiceTest {
                 .hasMessage("Please check the phone number.");
 
         ReflectionTestUtils.setField(request, "phone", "+1 647 555 0123");
+        assertThat(oauthService.complete(request).getToken()).isNotBlank();
+    }
+
+    @Test
+    void aWeakPasswordIsRefusedAndTheSignUpStaysOpen() throws Exception {
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
+            User saved = invocation.getArgument(0);
+            saved.setId(UUID.randomUUID());
+            return saved;
+        });
+        OAuthCompleteRequest request = completeRequest("new@email.com", "New", "newmember");
+        ReflectionTestUtils.setField(request, "password", "password123");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> oauthService.complete(request))
+                .hasMessageStartingWith("Please choose a stronger password");
+
+        ReflectionTestUtils.setField(request, "password", "slow tortoise walks 41");
         assertThat(oauthService.complete(request).getToken()).isNotBlank();
     }
 }

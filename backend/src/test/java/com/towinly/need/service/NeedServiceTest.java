@@ -61,7 +61,11 @@ class NeedServiceTest {
                 trustScoreService, connectionRepository, Optional.empty(),
                 familyDelegationService, expoPushService, blockService, embeddingIndex, reviewRepository,
                 new com.towinly.connection.service.ConnectionTypes(
-                        org.mockito.Mockito.mock(com.towinly.family.repository.FamilyLinkRepository.class)));
+                        org.mockito.Mockito.mock(com.towinly.family.repository.FamilyLinkRepository.class)),
+                new com.towinly.connection.service.PairRows(connectionRepository,
+                        org.mockito.Mockito.mock(com.towinly.messaging.repository.MessageRepository.class)),
+                org.mockito.Mockito.mock(com.towinly.reunion.service.ReunionOrganiserAccess.class),
+                new OfferPushLimiter());
         elder = buildUser(UUID.randomUUID(), UserRole.ELDER);
         elder.setLocationLat(BigDecimal.valueOf(43.65));
         elder.setLocationLng(BigDecimal.valueOf(-79.38));
@@ -182,8 +186,7 @@ class NeedServiceTest {
         assertThat(friendship.getBankedTrustLevel()).isEqualTo(TrustLevel.VIDEO_CALL);
         verify(connectionRepository).save(friendship);
         // Both people's scores move when a help ends, not only the helper's.
-        verify(trustScoreService).recalculate(helper.getId());
-        verify(trustScoreService).recalculate(elder.getId());
+        verify(trustScoreService).recalculateAll(helper.getId(), elder.getId());
     }
 
     @Test
@@ -293,7 +296,8 @@ class NeedServiceTest {
         Need withdrawnNeed = buildNeed(elder, NeedStatus.OPEN);
         NeedApplication pending = NeedApplication.builder()
                 .id(UUID.randomUUID()).need(pendingNeed).helper(helper)
-                .status(ApplicationStatus.PENDING).createdAt(java.time.LocalDateTime.now()).build();
+                .status(ApplicationStatus.PENDING).createdAt(java.time.LocalDateTime.now())
+                .updatedAt(java.time.LocalDateTime.of(2026, 5, 2, 9, 0)).build();
         NeedApplication withdrawn = NeedApplication.builder()
                 .id(UUID.randomUUID()).need(withdrawnNeed).helper(helper)
                 .status(ApplicationStatus.WITHDRAWN).createdAt(java.time.LocalDateTime.now().minusMinutes(5)).build();
@@ -304,6 +308,7 @@ class NeedServiceTest {
 
         assertThat(result).hasSize(1);
         assertThat(result.get(0).getId()).isEqualTo(pendingNeed.getId());
+        assertThat(result.get(0).getMyApplicationUpdatedAt()).isEqualTo("2026-05-02T09:00:00");
         assertThat(result.get(0).getMyApplicationStatus()).isEqualTo(ApplicationStatus.PENDING);
     }
 
@@ -388,7 +393,7 @@ class NeedServiceTest {
                 .message("Happy to help").status(ApplicationStatus.PENDING).build();
         when(needRepository.findByElderIdOrderByCreatedAtDesc(eq(elder.getId()), any(Pageable.class)))
                 .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(need)));
-        when(applicationRepository.findByNeedId(need.getId())).thenReturn(List.of(fromHidden, fromShown));
+        when(applicationRepository.findByNeedIdIn(List.of(need.getId()))).thenReturn(List.of(fromHidden, fromShown));
         when(blockService.hiddenFor(elder.getId())).thenReturn(java.util.Set.of(helper.getId()));
 
         NeedResponse response = needService.getMyNeeds(elder.getId(), 0, 20).getContent().get(0);
@@ -404,12 +409,12 @@ class NeedServiceTest {
         helper.setCreatedAt(java.time.LocalDateTime.of(2025, 3, 1, 9, 0));
         User newcomer = buildUser(UUID.randomUUID(), UserRole.HELPER);
         NeedApplication fromHelper = NeedApplication.builder().id(UUID.randomUUID()).need(need).helper(helper)
-                .status(ApplicationStatus.PENDING).build();
+                .status(ApplicationStatus.PENDING).createdAt(java.time.LocalDateTime.of(2026, 5, 1, 9, 0)).build();
         NeedApplication fromNewcomer = NeedApplication.builder().id(UUID.randomUUID()).need(need).helper(newcomer)
                 .status(ApplicationStatus.PENDING).build();
         when(needRepository.findByElderIdOrderByCreatedAtDesc(eq(elder.getId()), any(Pageable.class)))
                 .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(need)));
-        when(applicationRepository.findByNeedId(need.getId())).thenReturn(List.of(fromHelper, fromNewcomer));
+        when(applicationRepository.findByNeedIdIn(List.of(need.getId()))).thenReturn(List.of(fromHelper, fromNewcomer));
         when(blockService.hiddenFor(elder.getId())).thenReturn(java.util.Set.of());
         List<Object[]> ratingRows = new java.util.ArrayList<>();
         ratingRows.add(new Object[]{helper.getId(), 4.666, 3L});
@@ -421,6 +426,7 @@ class NeedServiceTest {
         com.towinly.need.dto.ApplicantDto proven = applicants.get(0);
         assertThat(proven.getAverageRating()).isEqualTo(4.7);
         assertThat(proven.getReviewCount()).isEqualTo(3);
+        assertThat(proven.getCreatedAt()).isEqualTo("2026-05-01T09:00:00");
         assertThat(proven.isIdVerified()).isTrue();
         assertThat(proven.isPhoneVerified()).isTrue();
         assertThat(proven.getMemberSinceYear()).isEqualTo(2025);
@@ -515,6 +521,40 @@ class NeedServiceTest {
         List<NeedResponse> result = needService.browseNearby(helper.getId(), null, null, 50.0, 0, 20);
 
         assertThat(result).extracting(NeedResponse::getId).containsExactly(far.getId(), near.getId());
+    }
+
+    @Test
+    void browseNearby_putsRequestsWithoutAPlaceLast_andKeepsThePagesInStep() {
+        when(userRepository.findById(helper.getId())).thenReturn(Optional.of(helper));
+        Need near = buildNeed(elder, NeedStatus.OPEN);
+        Need nowhere = buildNeed(elder, NeedStatus.OPEN);
+        nowhere.setLocationLat(null);
+        nowhere.setLocationLng(null);
+        when(needRepository.findOpenNeedsWithLocation(NeedStatus.OPEN)).thenReturn(List.of(near));
+        when(needRepository.findOpenNeedsWithoutLocation(NeedStatus.OPEN)).thenReturn(List.of(nowhere));
+
+        List<NeedResponse> all = needService.browseNearby(helper.getId(), null, null, 50.0, 0, 20);
+        assertThat(all).extracting(NeedResponse::getId).containsExactly(near.getId(), nowhere.getId());
+        assertThat(all.get(1).getDistanceKm()).isNull();
+        assertThat(needService.browseNearby(helper.getId(), null, null, 50.0, 1, 1))
+                .extracting(NeedResponse::getId).containsExactly(nowhere.getId());
+
+        when(blockService.hiddenFor(helper.getId())).thenReturn(java.util.Set.of(elder.getId()));
+        assertThat(needService.browseNearby(helper.getId(), null, null, 50.0, 0, 20)).isEmpty();
+    }
+
+    @Test
+    void nobodyPostsForASuspendedElder_andTheirRequestsLeaveTheHelpersList() {
+        elder.setIsActive(false);
+        when(userRepository.findById(elder.getId())).thenReturn(Optional.of(elder));
+        NeedRequest request = new NeedRequest();
+        assertThatThrownBy(() -> needService.postNeed(elder.getId(), request)).isInstanceOf(IllegalStateException.class);
+        verify(needRepository, never()).save(any());
+
+        when(applicationRepository.findByHelperId(helper.getId())).thenReturn(List.of(NeedApplication.builder()
+                .need(buildNeed(elder, NeedStatus.OPEN)).helper(helper).status(ApplicationStatus.PENDING)
+                .createdAt(java.time.LocalDateTime.now()).build()));
+        assertThat(needService.getMyApplications(helper.getId())).isEmpty();
     }
 
     @Test

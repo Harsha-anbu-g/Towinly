@@ -20,4 +20,6 @@ public class ReviewResponse {
     private LocalDateTime createdAt;
     /** Who wrote this for the reviewer, when it wasn't the reviewer themselves. */
     private String actedByName;
+    /** The request this was about. Only the person who wrote it gets this. */
+    private UUID needId;
 }

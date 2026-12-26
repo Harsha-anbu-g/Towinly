@@ -34,6 +34,8 @@ class FamilyServiceAlertsTest {
     @Mock FamilyLinkRepository familyLinkRepository;
     @Mock FamilyAlertRepository familyAlertRepository;
     @Mock UserRepository userRepository;
+    @Mock com.towinly.profile.repository.ElderProfileRepository elderProfileRepository;
+    @Mock com.towinly.profile.repository.HelperProfileRepository helperProfileRepository;
     @Mock com.towinly.common.service.TrustScoreService trustScoreService;
 
     @Mock com.towinly.reunion.service.ReunionOrganiserAccess organiserAccess;
@@ -84,7 +86,7 @@ class FamilyServiceAlertsTest {
                         && ids.contains(mom.getId()) && ids.contains(dad.getId()))))
                 .thenReturn(List.of(newest, older));
 
-        FamilyAlertsResponse response = familyService.getAlerts(callerId);
+        FamilyAlertsResponse response = familyService.getAlerts(callerId, "en");
 
         assertThat(response.getAlerts()).hasSize(2);
         assertThat(response.getAlerts().get(0).getType()).isEqualTo("SOS");
@@ -104,7 +106,7 @@ class FamilyServiceAlertsTest {
         when(familyAlertRepository.findByElderIdInOrderByCreatedAtDesc(anyCollection()))
                 .thenReturn(List.of(alert(mom, "SOS", "Pressed the SOS button.", LocalDateTime.now())));
 
-        FamilyAlertsResponse response = familyService.getAlerts(callerId);
+        FamilyAlertsResponse response = familyService.getAlerts(callerId, "en");
 
         assertThat(response.getAlerts().get(0).getElderName()).isEqualTo("marge");
     }
@@ -126,7 +128,7 @@ class FamilyServiceAlertsTest {
                         && ids.contains(dad.getId()) && !ids.contains(mom.getId()))))
                 .thenReturn(List.of(alert(dad, "SOS", "Pressed the SOS button.", LocalDateTime.now())));
 
-        FamilyAlertsResponse response = familyService.getAlerts(callerId);
+        FamilyAlertsResponse response = familyService.getAlerts(callerId, "en");
 
         assertThat(response.getAlerts()).hasSize(1);
         assertThat(response.getAlerts().get(0).getElderId()).isEqualTo(dad.getId());
@@ -139,7 +141,7 @@ class FamilyServiceAlertsTest {
                 .thenReturn(List.of(activeLinkTo(mom)));
         when(blockService.hiddenFor(callerId)).thenReturn(Set.of(mom.getId()));
 
-        FamilyAlertsResponse response = familyService.getAlerts(callerId);
+        FamilyAlertsResponse response = familyService.getAlerts(callerId, "en");
 
         assertThat(response.getAlerts()).isEmpty();
         verify(familyAlertRepository, never()).findByElderIdInOrderByCreatedAtDesc(anyCollection());
@@ -150,7 +152,7 @@ class FamilyServiceAlertsTest {
         when(familyLinkRepository.findByFamilyUserIdAndStatus(callerId, FamilyLinkStatus.ACTIVE))
                 .thenReturn(List.of());
 
-        FamilyAlertsResponse response = familyService.getAlerts(callerId);
+        FamilyAlertsResponse response = familyService.getAlerts(callerId, "en");
 
         assertThat(response.getAlerts()).isEmpty();
         verify(familyAlertRepository, never()).findByElderIdInOrderByCreatedAtDesc(anyCollection());

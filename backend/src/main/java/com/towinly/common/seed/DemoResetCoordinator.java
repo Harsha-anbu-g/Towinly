@@ -7,15 +7,15 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ScheduledFuture;
-import java.util.stream.Collectors;
 
 /**
  * Resets the public demo accounts back to their baseline, but only after a
@@ -75,10 +75,14 @@ public class DemoResetCoordinator {
         scheduleReset(userId);
     }
 
-    private synchronized void scheduleReset(UUID userId) {
+    private void scheduleReset(UUID userId) {
+        resetLater();
+        log.info("Demo account {} changed — reset scheduled in {} ms", userId, resetDelayMs);
+    }
+
+    private synchronized void resetLater() {
         if (pending != null) pending.cancel(false);
         pending = scheduler.schedule(this::runReset, Instant.now().plusMillis(resetDelayMs));
-        log.info("Demo account {} changed — reset scheduled in {} ms", userId, resetDelayMs);
     }
 
     private void runReset() {
@@ -86,23 +90,19 @@ public class DemoResetCoordinator {
             seeder.resetDemo();
             log.info("Demo accounts reset to baseline after visitor changes");
         } catch (Exception e) {
-            log.error("Demo reset failed (app continues normally)", e);
+            log.error("Demo reset failed, trying again in {} ms", resetDelayMs, e);
+            resetLater();
         }
     }
 
-    /** Demo user ids, resolved from {@link DemoDataSeeder#DEMO_EMAILS} and cached.
-     *  Resolved lazily on the first demo write, by which point the accounts exist
-     *  (they are seeded at boot). Ids never change, so caching is safe. */
+    /** Reads the demo ids while every account is there: a visitor may delete one, and the reset gives it a new id. */
+    @EventListener({ApplicationReadyEvent.class, DemoDataSeeder.DemoWasReset.class})
+    void rememberDemoAccounts() {
+        demoUserIds = Set.copyOf(userRepository.findIdsByEmailIn(DemoDataSeeder.DEMO_EMAILS));
+    }
+
     private Set<UUID> demoUserIds() {
-        Set<UUID> ids = demoUserIds;
-        if (ids == null || ids.isEmpty()) {
-            ids = DemoDataSeeder.DEMO_EMAILS.stream()
-                    .map(userRepository::findByEmail)
-                    .filter(Optional::isPresent)
-                    .map(o -> o.get().getId())
-                    .collect(Collectors.toUnmodifiableSet());
-            demoUserIds = ids;
-        }
-        return ids;
+        if (demoUserIds == null || demoUserIds.isEmpty()) rememberDemoAccounts();
+        return demoUserIds;
     }
 }

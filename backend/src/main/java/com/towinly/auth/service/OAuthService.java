@@ -10,9 +10,8 @@ import com.towinly.auth.oauth.OneTimeCodeStore;
 import com.towinly.auth.security.JwtUtil;
 import com.towinly.common.entity.User;
 import com.towinly.common.enums.UserRole;
+import com.towinly.common.repository.PendingRegistrationRepository;
 import com.towinly.common.repository.UserRepository;
-import com.towinly.common.persistence.AfterCommit;
-import com.towinly.common.service.EmailService;
 import com.towinly.common.service.PhoneNumbers;
 import com.towinly.common.service.UserIdentifierResolver;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
@@ -33,7 +33,9 @@ public class OAuthService {
     private final JwtUtil jwtUtil;
     private final ObjectMapper objectMapper;
     private final PasswordEncoder passwordEncoder;
-    private final EmailService emailService;
+    private final GoogleLink googleLink;
+    private final PendingRegistrationRepository pendingRepository;
+    private final com.towinly.auth.security.PasswordPolicy passwordPolicy;
 
     @Transactional
     public OAuthExchangeResponse exchange(String code) {
@@ -77,74 +79,71 @@ public class OAuthService {
             throw new IllegalArgumentException("Invalid onboarding session.");
         }
 
-        // Existing account — update authProvider; always apply chosen username/password during first setup
+        userRepository.lockUntilCommit(GoogleLink.lockFor(email));
         Optional<User> found = UserIdentifierResolver.byEmail(userRepository, email);
-        if (found.isPresent()) {
-            User existing = found.get();
-            if (!"GOOGLE".equals(existing.getAuthProvider())) {
-                existing.setAuthProvider("GOOGLE");
-            }
-            // Always honour the username the user chose — V25 migration may have auto-set one
-            if (!request.getUsername().equals(existing.getUsername())) {
-                if (userRepository.existsByUsername(request.getUsername())) {
-                    throw new IllegalArgumentException("Username already taken. Please choose another.");
-                }
-                existing.setUsername(request.getUsername());
-            }
-            useUp(request.getOnboardingToken());
-            // Whoever signed this address up chose that password, and it may not have been
-            // the person Google has just confirmed. It goes, and so does every open session.
-            if (!existing.isSetupCompleted() && existing.getPasswordHash() != null) {
-                existing.setPasswordHash(null);
-                existing.setTokenVersion(existing.getTokenVersion() + 1);
-                existing.setCredentialChangedAt(LocalDateTime.now());
-                boolean choseNewPassword = request.getPassword() != null && !request.getPassword().isBlank();
-                AfterCommit.run(() -> emailService.sendGoogleLinkedEmail(email, choseNewPassword));
-            }
-            // Always set/update role during first setup
-            existing.setRole(request.getRole());
-            if (existing.getPasswordHash() == null
-                    && request.getPassword() != null && !request.getPassword().isBlank()) {
-                existing.setPasswordHash(passwordEncoder.encode(request.getPassword()));
-            }
-            if (existing.getFullName() == null || existing.getFullName().isBlank()) {
-                existing.setFullName(googleName);
-            }
-            existing.setSetupCompleted(true);
-            existing.setEmailVerified(true); // Google has already verified this address
-            userRepository.save(existing);
-            String jwt = jwtUtil.generateToken(existing.getId().toString(), existing.getEmail(),
-                    existing.getRole().name(), existing.getTokenVersion());
-            return new AuthResponse(jwt, existing.getRole().name(), existing.getId().toString());
-        }
+        found.ifPresent(AuthService::refuseSuspended);
+        // An account that is already set up keeps its username and role, whatever the form says.
+        boolean alreadySetUp = found.filter(GoogleLink::hasFinishedSignUp).isPresent();
+        String username = alreadySetUp ? found.get().getUsername() : request.getUsername();
+        boolean choseNewPassword = request.getPassword() != null && !request.getPassword().isBlank();
 
-        if (userRepository.existsByUsername(request.getUsername())) {
+        // Checked before the one-time code is used up, so a refused answer can simply be corrected and sent again.
+        if (choseNewPassword) {
+            passwordPolicy.validate(request.getPassword(), username, email);
+        }
+        boolean newName = found.map(user -> !username.equals(user.getUsername())).orElse(true);
+        if (newName && userRepository.existsByUsername(username)) {
             throw new IllegalArgumentException("Username already taken. Please choose another.");
         }
-        String phone = PhoneNumbers.toSave(request.getPhone(), null)
-                .orElseThrow(() -> new IllegalArgumentException("Please check the phone number."));
-        if (userRepository.someoneElseHasPhone(PhoneNumbers.storedForms(phone), null)) {
-            throw new IllegalArgumentException("This phone number is already registered.");
-        }
+        String phone = found.map(User::getPhone).filter(saved -> !saved.isBlank())
+                .orElseGet(() -> checkedPhone(request, found.orElse(null)));
         useUp(request.getOnboardingToken());
+        pendingRepository.deleteByEmail(email.trim().toLowerCase(Locale.ROOT));
+
+        if (found.isPresent()) {
+            User existing = found.get();
+            existing.setUsername(username);
+            existing.setPhone(phone);
+            if (!alreadySetUp) {
+                existing.setRole(request.getRole());
+            }
+            googleLink.link(existing, googleName, choseNewPassword);
+            if (existing.getPasswordHash() == null && choseNewPassword) {
+                existing.setPasswordHash(passwordEncoder.encode(request.getPassword()));
+                existing.setCredentialChangedAt(LocalDateTime.now());
+            }
+            return newSession(userRepository.save(existing));
+        }
 
         User user = User.builder()
-                .username(request.getUsername())
+                .username(username)
                 .email(email)
                 .fullName(googleName)
                 .phone(phone)
-                .passwordHash(request.getPassword() != null && !request.getPassword().isBlank()
-                        ? passwordEncoder.encode(request.getPassword()) : null)
+                .passwordHash(choseNewPassword ? passwordEncoder.encode(request.getPassword()) : null)
                 .role(request.getRole())
                 .authProvider("GOOGLE")
                 .setupCompleted(true)
                 .emailVerified(true) // Google has already verified this address
                 .build();
+        return newSession(userRepository.save(user));
+    }
 
-        User saved = userRepository.save(user);
-        String jwt = jwtUtil.generateToken(saved.getId().toString(), saved.getEmail(),
-                saved.getRole().name(), saved.getTokenVersion());
-        return new AuthResponse(jwt, saved.getRole().name(), saved.getId().toString());
+    private AuthResponse newSession(User user) {
+        String jwt = jwtUtil.generateToken(user.getId().toString(), user.getEmail(),
+                user.getRole().name(), user.getTokenVersion());
+        return new AuthResponse(jwt, user.getRole().name(), user.getId().toString());
+    }
+
+    private String checkedPhone(OAuthCompleteRequest request, User member) {
+        Optional<String> phone = PhoneNumbers.toSave(request.getPhone(), member);
+        boolean taken = phone.isPresent() && userRepository.someoneElseHasPhone(
+                PhoneNumbers.storedForms(phone.get()), member == null ? null : member.getId());
+        if (phone.isPresent() && !taken) return phone.get();
+        // Counted before it is answered, so one code cannot be used to test a list of numbers.
+        if (!codeStore.countRefusal(request.getOnboardingToken())) throw sessionExpired();
+        throw new IllegalArgumentException(taken
+                ? "This phone number is already registered." : "Please check the phone number.");
     }
 
     private void useUp(String onboardingToken) {

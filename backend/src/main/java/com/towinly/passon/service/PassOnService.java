@@ -1,5 +1,6 @@
 package com.towinly.passon.service;
 
+import com.towinly.block.service.BlockService;
 import com.towinly.common.entity.User;
 import com.towinly.common.enums.PassOnAudience;
 import com.towinly.common.enums.PassOnKind;
@@ -24,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -68,6 +70,7 @@ public class PassOnService {
     private final ElderProfileRepository elderProfiles;
     private final HelperProfileRepository helperProfiles;
     private final PassOnVisibilityService visibility;
+    private final BlockService blocks;
     /** Whether a person has released this owner's things. Nothing here ever sets it. */
     private final ReleaseGate releases;
     private final S3Service s3Service;
@@ -122,7 +125,10 @@ public class PassOnService {
         item.setBody(request.getBody().trim());
         if (request.getPhotoUrl() != null) item.setPhotoUrl(ownPhoto(ownerId, request.getPhotoUrl()));
         item.setAudience(request.getAudience());
-        item.setAudienceUser(namedPerson(request));
+        UUID wasFor = item.getAudienceUser() == null ? null : item.getAudienceUser().getId();
+        User named = namedPerson(request);
+        if (!Objects.equals(wasFor, named == null ? null : named.getId())) item.setFirstReadAt(null);
+        item.setAudienceUser(named);
         // She may change her mind about the timing as freely as about the words — but only by
         // saying so. A missing releaseWhen means UNCHANGED and never "read it today": she edits
         // a held letter to fix a typo far more often than to hand it over, and reading the
@@ -148,6 +154,9 @@ public class PassOnService {
     public PassOnFromResponse from(UUID viewerId, UUID ownerId) {
         User owner = users.findById(ownerId)
                 .orElseThrow(() -> new IllegalArgumentException("This page was not found"));
+        if (!ownerId.equals(viewerId) && blocks.isHidden(viewerId, ownerId)) {
+            throw new IllegalStateException(BlockService.NOT_AVAILABLE);
+        }
 
         List<PassOnItemResponse> readable = new ArrayList<>();
         for (PassOnItem item : items.findByOwnerIdOrderByCreatedAtDesc(ownerId)) {
@@ -175,8 +184,9 @@ public class PassOnService {
         User named = item.getAudienceUser();
         if (named == null || !named.getId().equals(viewerId)) return;
 
-        item.setFirstReadAt(LocalDateTime.now());
-        items.save(item);
+        // Only the date, and only while the letter is still for this person: saving the whole row
+        // could write over an edit the elder makes at the same moment.
+        items.stampFirstRead(item.getId(), viewerId, LocalDateTime.now());
     }
 
     // ── the rules ──

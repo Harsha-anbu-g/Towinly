@@ -1,7 +1,6 @@
 package com.towinly.common.service;
 
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -19,13 +18,14 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
-@Slf4j
 @Service
 @RequiredArgsConstructor
 public class S3Service {
 
     private final S3Client s3Client;
     private final S3Presigner s3Presigner;
+    private final OutsideCalls outsideCalls;
+    private final StoredFileCleanUp cleanUp;
 
     @Value("${aws.s3.bucket:towin-photos}")
     private String bucket;
@@ -105,15 +105,12 @@ public class S3Service {
         }
     }
 
-    /** Deletes a file this member uploaded. Anybody else's file is left alone. */
+    /** Deletes a file this member uploaded, once the save is final. Call it inside the save. Anybody else's file is left alone. */
     public void deleteFile(UUID ownerId, String url) {
         if (!isUploadedBy(ownerId, url)) return;
         String key = objectKeyOf(url);
-        try {
-            s3Client.deleteObject(b -> b.bucket(bucket).key(key));
-        } catch (Exception e) {
-            log.warn("Could not delete a stored file for {}: {}", ownerId, e.getMessage());
-        }
+        cleanUp.remember(key);
+        outsideCalls.afterSave("Deleting a stored file", () -> cleanUp.delete(key));
     }
 
     /** True when the address is a photo or document this member uploaded to our own storage. */

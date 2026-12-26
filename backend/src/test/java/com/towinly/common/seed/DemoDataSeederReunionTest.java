@@ -108,6 +108,8 @@ class DemoDataSeederReunionTest {
     @Mock KeyholderService keyholderService;
     @Mock SealedCryptoService sealedCryptoService;
 
+    @Mock org.springframework.context.ApplicationEventPublisher events;
+
     @InjectMocks DemoDataSeeder seeder;
 
     @BeforeEach

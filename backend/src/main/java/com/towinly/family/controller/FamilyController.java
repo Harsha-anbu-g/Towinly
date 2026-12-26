@@ -1,6 +1,7 @@
 package com.towinly.family.controller;
 
 import com.towinly.common.enums.FamilyStandingState;
+import com.towinly.common.words.ServerWords;
 import com.towinly.family.dto.ElderTransparencyResponse;
 import com.towinly.family.dto.FamilyAlertsResponse;
 import com.towinly.family.dto.FamilyBehindResponse;
@@ -134,7 +135,7 @@ public class FamilyController {
     public ResponseEntity<FamilyLinkResponse> setPowers(
             Authentication auth,
             @PathVariable UUID linkId,
-            @RequestBody FamilyPowersRequest request) {
+            @Valid @RequestBody FamilyPowersRequest request) {
         UUID userId = UUID.fromString(auth.getName());
         return ResponseEntity.ok(familyService.setDelegatedPowers(userId, linkId, request.getPowers()));
     }
@@ -177,8 +178,9 @@ public class FamilyController {
     }
 
     @GetMapping("/alerts")
-    public ResponseEntity<FamilyAlertsResponse> getAlerts(Authentication auth) {
+    public ResponseEntity<FamilyAlertsResponse> getAlerts(Authentication auth,
+            @RequestHeader(value = "Accept-Language", required = false) String acceptLanguage) {
         UUID userId = UUID.fromString(auth.getName());
-        return ResponseEntity.ok(familyService.getAlerts(userId));
+        return ResponseEntity.ok(familyService.getAlerts(userId, ServerWords.languageOf(acceptLanguage)));
     }
 }

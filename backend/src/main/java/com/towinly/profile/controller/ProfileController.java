@@ -87,7 +87,12 @@ public class ProfileController {
             @RequestParam("file") MultipartFile file) {
         UUID userId = UUID.fromString(auth.getName());
         String url = s3Service.uploadPhoto(userId, file);
-        profileService.updatePhotoUrl(userId, url);
+        try {
+            profileService.updatePhotoUrl(userId, url);
+        } catch (RuntimeException notSaved) {
+            s3Service.deleteFile(userId, url);
+            throw notSaved;
+        }
         return ResponseEntity.ok(Map.of("photoUrl", s3Service.presignedUrl(url)));
     }
 

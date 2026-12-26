@@ -1,5 +1,6 @@
 package com.towinly.passon.service;
 
+import com.towinly.block.service.BlockService;
 import com.towinly.common.entity.User;
 import com.towinly.common.enums.FamilyLinkStatus;
 import com.towinly.common.enums.KeyholderStatus;
@@ -8,6 +9,7 @@ import com.towinly.common.repository.UserRepository;
 import com.towinly.common.service.DisplayNameResolver;
 import com.towinly.family.entity.FamilyLink;
 import com.towinly.family.repository.FamilyLinkRepository;
+import com.towinly.passon.dto.HeldKeyResponse;
 import com.towinly.passon.dto.KeyholderAskResponse;
 import com.towinly.passon.dto.KeyholderResponse;
 import com.towinly.passon.entity.Keyholder;
@@ -24,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -41,8 +44,8 @@ import java.util.stream.Collectors;
  * back out again whenever they like, and the card says so.
  *
  * <h2>Membership is re-derived, never snapshotted</h2>
- * Holding a key means ACTIVE <em>and</em> still on the elder's family list, worked out on the
- * spot on every read, in the {@code FamilyStandingService} style. This is not tidiness: the
+ * Holding a key means ACTIVE <em>and</em> still on the elder's family list <em>and</em> not
+ * hidden from her by a block, in either direction, worked out on the spot on every read, in the {@code FamilyStandingService} style. This is not tidiness: the
  * number of Keyholders who must agree is the entire lock, and a stored count would keep
  * counting somebody who unlinked their account last night.
  *
@@ -99,7 +102,9 @@ public class KeyholderService {
     private final PassOnAlertService alerts;
     /** Whether a person has released this owner's things. Nothing here ever sets it. */
     private final ReleaseGate releases;
+    private final BlockService blocks;
     private final Clock clock;
+    private final com.towinly.reunion.service.ReunionOrganiserAccess organiserAccess;
 
     // ── reading ──
 
@@ -121,13 +126,25 @@ public class KeyholderService {
      */
     @Transactional(readOnly = true)
     public List<KeyholderAskResponse> askedOfMe(UUID personId) {
+        Set<UUID> hidden = blocks.hiddenFor(personId);
         return keyholders.findByKeyholderIdAndStatus(personId, KeyholderStatus.INVITED).stream()
+                .filter(row -> !hidden.contains(row.getOwner().getId()))
                 .map(this::toAsk)
                 .toList();
     }
 
+    /** The keys this person said yes to, so they can see them and give one back with {@link #resign}. */
+    @Transactional(readOnly = true)
+    public List<HeldKeyResponse> heldBy(UUID personId) {
+        Set<UUID> hidden = blocks.hiddenFor(personId);
+        return keyholders.findByKeyholderIdAndStatus(personId, KeyholderStatus.ACTIVE).stream()
+                .filter(row -> !hidden.contains(row.getOwner().getId()))
+                .map(row -> new HeldKeyResponse(row.getId(), row.getOwner().getId(), nameOf(row.getOwner()), row.getRespondedAt()))
+                .toList();
+    }
+
     /**
-     * How many people actually hold a key today. Derived from two live facts and stored
+     * How many people actually hold a key today. Derived from live facts and stored
      * nowhere — this number is the lock, so it is never allowed to be stale.
      */
     @Transactional(readOnly = true)
@@ -141,6 +158,16 @@ public class KeyholderService {
     // ── the elder's side ──
 
     /**
+     * Asking somebody waits for an unlinking or a block of the same two people, so neither
+     * misses the other. Call it before any key row is changed.
+     */
+    @Transactional
+    public void holdPeople(UUID ownerId, Collection<UUID> people) {
+        organiserAccess.holdPeople(java.util.stream.Stream.concat(
+                java.util.stream.Stream.of(ownerId), people.stream()).toList());
+    }
+
+    /**
      * Asks one person. Loud: the whole family are told, and her own seven days start again.
      *
      * A row for somebody who said no, resigned, or came off the family list is reset and
@@ -149,6 +176,7 @@ public class KeyholderService {
      */
     @Transactional
     public KeyholderResponse invite(UUID ownerId, UUID personId) {
+        holdPeople(ownerId, List.of(personId));
         // Once a person has released her, the arrangement is settled and nobody new is asked.
         //
         // This looks like the mildest write in the feature and is not. It ends in
@@ -163,6 +191,8 @@ public class KeyholderService {
         User owner = getUser(ownerId);
         User person = getUser(personId);
         requireOnFamilyList(ownerId, personId);
+        requireNotHidden(ownerId, personId);
+        if (person.isSuspended()) throw new IllegalStateException(BlockService.NOT_AVAILABLE);
 
         Optional<Keyholder> existing = keyholders.findByOwnerIdAndKeyholderId(ownerId, personId);
         existing.ifPresent(row -> {
@@ -201,7 +231,10 @@ public class KeyholderService {
     @Transactional
     public void inviteAll(UUID ownerId, List<UUID> personIds) {
         for (UUID personId : personIds) {
-            if (alreadyStanding(ownerId, personId)) continue;
+            if (alreadyStanding(ownerId, personId)) {
+                requireNotHidden(ownerId, personId);
+                continue;
+            }
             invite(ownerId, personId);
         }
     }
@@ -228,7 +261,7 @@ public class KeyholderService {
     /** Yes or no, from the only person entitled to say either. */
     @Transactional
     public void respond(UUID personId, UUID keyholderRowId, boolean accept) {
-        Keyholder row = keyholders.findById(keyholderRowId)
+        Keyholder row = keyholders.findByIdForUpdate(keyholderRowId)
                 .orElseThrow(() -> new IllegalArgumentException(NOT_FOUND));
         if (!row.getKeyholder().getId().equals(personId)) {
             throw new IllegalArgumentException(NOT_YOURS);
@@ -236,6 +269,7 @@ public class KeyholderService {
         if (row.getStatus() != KeyholderStatus.INVITED) {
             throw new IllegalArgumentException(ALREADY_ANSWERED);
         }
+        if (accept) requireNotHidden(row.getOwner().getId(), personId);
 
         row.setStatus(accept ? KeyholderStatus.ACTIVE : KeyholderStatus.DECLINED);
         row.setRespondedAt(LocalDateTime.now(clock));
@@ -252,7 +286,7 @@ public class KeyholderService {
     /** Stepping back out. "You can change your mind whenever you like" has to be true. */
     @Transactional
     public void resign(UUID personId, UUID keyholderRowId) {
-        Keyholder row = keyholders.findById(keyholderRowId)
+        Keyholder row = keyholders.findByIdForUpdate(keyholderRowId)
                 .orElseThrow(() -> new IllegalArgumentException(NOT_FOUND));
         if (!row.getKeyholder().getId().equals(personId)) {
             throw new IllegalArgumentException(NOT_YOURS);
@@ -282,10 +316,16 @@ public class KeyholderService {
      */
     @Transactional
     public void removeAll(UUID ownerId) {
+        removeEveryoneBut(ownerId, List.of());
+    }
+
+    /** Takes back every key and open ask of anybody not in this list, as quietly as {@link #remove}. */
+    @Transactional
+    public void removeEveryoneBut(UUID ownerId, Collection<UUID> staying) {
         LocalDateTime now = LocalDateTime.now(clock);
         for (Keyholder row : keyholders.findByOwnerIdOrderByInvitedAtAsc(ownerId)) {
             // A daughter who resigned in June did not have her key taken off her in August.
-            if (isOver(row.getStatus())) continue;
+            if (isOver(row.getStatus()) || staying.contains(row.getKeyholder().getId())) continue;
             row.setStatus(KeyholderStatus.REMOVED);
             row.setRespondedAt(now);
             keyholders.save(row);
@@ -335,6 +375,11 @@ public class KeyholderService {
         if (!linked) throw new IllegalArgumentException(FAMILY_ONLY);
     }
 
+    /** The sentence names no block, so neither of the two can learn of one here. */
+    private void requireNotHidden(UUID ownerId, UUID personId) {
+        if (blocks.isHidden(ownerId, personId)) throw new IllegalStateException(BlockService.NOT_AVAILABLE);
+    }
+
     /** Asked and waiting, or holding a key. Either way, not somebody to ask again. */
     private boolean alreadyStanding(UUID ownerId, UUID personId) {
         return keyholders.findByOwnerIdAndKeyholderId(ownerId, personId)
@@ -368,10 +413,12 @@ public class KeyholderService {
 
     // ── plumbing ──
 
-    /** Who is on the elder's family list right now, asked fresh every time. */
+    /** Who is on the elder's family list right now and not hidden from her, asked fresh every time. */
     private Set<UUID> familyListOf(UUID ownerId) {
+        Set<UUID> hidden = blocks.hiddenFor(ownerId);
         return familyLinks.findByElderIdAndStatus(ownerId, FamilyLinkStatus.ACTIVE).stream()
                 .map(link -> link.getFamilyUser().getId())
+                .filter(personId -> !hidden.contains(personId))
                 .collect(Collectors.toSet());
     }
 

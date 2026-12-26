@@ -3,7 +3,7 @@ package com.towinly.assistant.service;
 import com.towinly.assistant.dto.ChatRequest;
 import com.towinly.assistant.guide.GuideRetriever;
 import com.towinly.common.service.TrustScoreService;
-import com.towinly.connection.repository.ConnectionRepository;
+import com.towinly.connection.service.ConnectionService;
 import com.towinly.need.repository.NeedRepository;
 import com.towinly.profile.service.ProfileService;
 import com.towinly.streak.service.StreakService;
@@ -35,7 +35,7 @@ class AssistantServiceGuideTest {
         when(llm.complete(anyString(), any())).thenReturn(Optional.of(new LlmReply("ok", 0, 0, 0)));
         retriever = mock(GuideRetriever.class);
         service = new AssistantService(llm,
-                mock(ProfileService.class), mock(StreakService.class), mock(ConnectionRepository.class),
+                mock(ProfileService.class), mock(StreakService.class), mock(ConnectionService.class),
                 mock(NeedRepository.class), mock(TrustScoreService.class), mock(AssistantSpend.class),
                 mock(AssistantTools.class), retriever);
     }

@@ -82,4 +82,26 @@ class GuideIndexerTest {
 
         verify(store, never()).hashes();
     }
+
+    @Test
+    void aPassThatFailed_isTriedAgain_andAFinishedOneIsNot() {
+        when(store.hashes()).thenReturn(Set.of());
+        when(embeddings.embed(anyList())).thenReturn(Optional.empty()).thenReturn(Optional.of(List.of(new float[] {1f})));
+        GuideIndexer indexer = indexer(List.of(A));
+        indexer.run(null);
+        verify(store, never()).insert(any(), any());
+
+        indexer.tryAgain();
+        indexer.tryAgain();
+
+        verify(store).insert(eq(A), any());
+        verify(embeddings, org.mockito.Mockito.times(2)).embed(anyList());
+    }
+
+    @Test
+    void aCorrectedPassage_isReadAgain_evenWhenTheFileKeptItsOldHash() {
+        GuideChunk corrected = new GuideChunk("start", "what", "Start / What", List.of("elder"), "A, corrected", A.hash());
+
+        assertThat(corrected.withFreshHash().hash()).isEqualTo(GuideChunk.sha256("A, corrected"));
+    }
 }

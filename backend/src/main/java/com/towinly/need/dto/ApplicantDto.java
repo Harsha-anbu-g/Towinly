@@ -3,6 +3,7 @@ package com.towinly.need.dto;
 import com.towinly.common.enums.ApplicationStatus;
 import lombok.Builder;
 import lombok.Data;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Data
@@ -13,6 +14,7 @@ public class ApplicantDto {
     private String helperPhotoUrl;
     private String message;
     private ApplicationStatus status;
+    private LocalDateTime createdAt;
     private Double averageRating;
     private Integer reviewCount;
     private boolean idVerified;

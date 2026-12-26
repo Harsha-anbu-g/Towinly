@@ -74,15 +74,15 @@ public class MessageService {
         }
         // The block is already refused in getAuthorizedConnection above (reads and
         // sends alike); asking again here would be a second query on every send.
-        // MAIN keeps its own trust gate; the FAMILY_UPDATES gate (ACTIVE + shared
-        // + >= FIRST_MEET) is already enforced for family in getAuthorizedConnection,
-        // and participants always keep their thread (Step 3 locked rule 1). FAMILY-type
+        // Both channels need the messaging step. Family passed a higher one in
+        // getAuthorizedConnection (ACTIVE + shared + >= FIRST_MEET). Reading asks for no
+        // step, so participants always keep their thread (Step 3 locked rule 1). FAMILY-type
         // chats (family↔helper by shared trust, or parent↔family by an active family
         // link) carry no trust gate of their own — getAuthorizedConnection already
         // closed a severed bridge above.
-        if (channel == MessageChannel.MAIN
-                && com.towinly.common.enums.ConnectionType.earnsTrust(conn.getType())
-                && conn.getCurrentTrustLevel().getValue() < TrustLevel.MESSAGING.getValue()) {
+        if (com.towinly.common.enums.ConnectionType.earnsTrust(conn.getType())
+                && conn.getCurrentTrustLevel().getValue() < TrustLevel.MESSAGING.getValue()
+                && !familyStandingService.familyMayWrite(conn)) {
             throw new IllegalStateException("Trust level too low to message");
         }
         User sender = resolveSender(conn, senderId);
@@ -107,6 +107,7 @@ public class MessageService {
      * never carries the message text: a lock screen is not a private place,
      * and this product's whole promise is care with what it shows.
      * ExpoPushService defers past commit, so a rolled-back send stays silent.
+     * Nobody is pinged by a person hidden from them, or for a chat they cannot open.
      */
     private void notifyRecipients(Connection conn, User sender, MessageChannel channel) {
         String name = displayName(sender);
@@ -114,11 +115,17 @@ public class MessageService {
                 "type", "message",
                 "connectionId", conn.getId().toString(),
                 "channel", channel.name());
-        if (!conn.getUserA().getId().equals(sender.getId())) {
-            expoPushService.sendToUser(conn.getUserA().getId(), name, "sent you a message.", data);
+        if (conn.isParticipant(sender.getId())) {
+            expoPushService.sendToUser(conn.getOtherUser(sender.getId()).getId(), name, "sent you a message.", data);
+            return;
         }
-        if (!conn.getUserB().getId().equals(sender.getId())) {
-            expoPushService.sendToUser(conn.getUserB().getId(), name, "sent you a message.", data);
+        UUID a = conn.getUserA().getId();
+        UUID b = conn.getUserB().getId();
+        if (blockService.isHidden(a, b)) return;
+        for (UUID recipient : List.of(a, b)) {
+            if (!blockService.isHidden(sender.getId(), recipient)) {
+                expoPushService.sendToUser(recipient, name, "sent you a message.", data);
+            }
         }
     }
 
@@ -154,8 +161,8 @@ public class MessageService {
             // shared trust bridges the pair (chatAllowed); and a parent↔family chat,
             // open only while an ACTIVE family link joins the pair (familyLinkBridges).
             // Both are re-derived here every call — nothing is cached — so withdrawing
-            // consent severs reading and seen-stamping, not just new messages.
-            if (channel == MessageChannel.MAIN && !privateChatOpen(conn)) {
+            // consent severs reading and seen-stamping, not just new messages, in both channels.
+            if (!privateChatOpen(conn)) {
                 throw new IllegalStateException(
                         "This chat is closed right now. It opens through the shared trust or family link behind it.");
             }

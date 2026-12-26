@@ -98,6 +98,8 @@ class DemoDataSeederFamilyTest {
     @Mock com.towinly.passon.service.KeyholderService keyholderService;
     @Mock com.towinly.passon.service.SealedCryptoService sealedCryptoService;
 
+    @Mock org.springframework.context.ApplicationEventPublisher events;
+
     @InjectMocks DemoDataSeeder seeder;
 
     @BeforeEach

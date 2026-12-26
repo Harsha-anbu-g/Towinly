@@ -3,7 +3,7 @@ package com.towinly.assistant.service;
 import com.towinly.assistant.dto.ChatRequest;
 import com.towinly.assistant.guide.GuideRetriever;
 import com.towinly.common.service.TrustScoreService;
-import com.towinly.connection.repository.ConnectionRepository;
+import com.towinly.connection.service.ConnectionService;
 import com.towinly.need.repository.NeedRepository;
 import com.towinly.profile.service.ProfileService;
 import com.towinly.streak.service.StreakService;
@@ -42,11 +42,11 @@ class AssistantServiceSpendTest {
                 llm,
                 mock(ProfileService.class),
                 mock(StreakService.class),
-                mock(ConnectionRepository.class),
+                mock(ConnectionService.class),
                 mock(NeedRepository.class),
                 mock(TrustScoreService.class),
                 spend,
-                mock(AssistantTools.class),
+                mock(AssistantTools.class, call -> "No family linked."),
                 mock(GuideRetriever.class));
     }
 
@@ -86,5 +86,38 @@ class AssistantServiceSpendTest {
 
         verify(llm, never()).complete(anyString(), any());
         verify(spend, never()).record(any(), anyString(), any(), anyLong());
+    }
+
+    @Test
+    void aCallThatTimedOut_isChargedButNotBookedAsAnswered() {
+        when(llm.complete(anyString(), any())).thenReturn(Optional.of(LlmReply.unanswered(5996)));
+
+        assertThat(service.answer(ask("Hello"), null, "en")).startsWith("Sorry");
+
+        verify(spend).recordUnanswered(5996, null);
+        verify(spend, never()).record(any(), anyString(), any(), anyLong());
+    }
+
+    @Test
+    void whenTheSecondCallOfAToolQuestionTimesOut_bothCallsAreCharged() {
+        UUID user = UUID.randomUUID();
+        when(llm.complete(anyString(), anyList(), any(), any(), anyBoolean()))
+                .thenReturn(Optional.of(new LlmReply("", 4000, 20, 0,
+                        java.util.List.of(new LlmReply.ToolCall("c1", "get_my_family", "{}")))))
+                .thenReturn(Optional.of(LlmReply.unanswered(5000)));
+
+        assertThat(service.answer(ask("Who is my family?"), user, "en")).startsWith("Sorry");
+
+        verify(spend).recordUnanswered(5000, user);
+        verify(spend).record(any(), eq("en"), eq(user), anyLong());
+    }
+
+    @Test
+    void aFailedCall_isNotChargedEither() {
+        when(llm.complete(anyString(), any())).thenReturn(Optional.empty());
+
+        service.answer(ask("Hello"), null, "en");
+
+        verify(spend, never()).recordUnanswered(org.mockito.ArgumentMatchers.anyInt(), any());
     }
 }

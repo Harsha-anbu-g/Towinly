@@ -20,8 +20,8 @@ public interface UserBlockRepository extends JpaRepository<UserBlock, UUID> {
     void deleteByBlockerIdAndBlockedId(UUID blockerId, UUID blockedId);
 
     @Modifying
-    @Query("DELETE FROM UserBlock b WHERE b.blocker.id = :blockerId")
-    void deleteAllByBlockerId(@Param("blockerId") UUID blockerId);
+    @Query("DELETE FROM UserBlock b WHERE b.blocker.id = :userId OR b.blocked.id = :userId")
+    void deleteAllTouching(@Param("userId") UUID userId);
 
     /**
      * Everyone hidden from this user, in BOTH directions: the people they blocked and the
@@ -53,4 +53,13 @@ public interface UserBlockRepository extends JpaRepository<UserBlock, UUID> {
     /** The people who have blocked this user. The other direction of {@link #findBlockedByUserIds}. */
     @Query("SELECT b.blocker.id FROM UserBlock b WHERE b.blocked.id = :userId")
     List<UUID> findBlockersOfUserIds(@Param("userId") UUID userId);
+
+    /** Every block between one of these people and one of those, whoever made it: rows of [blocker, blocked]. */
+    @Query("""
+        SELECT b.blocker.id, b.blocked.id FROM UserBlock b
+        WHERE (b.blocker.id IN :these AND b.blocked.id IN :those)
+           OR (b.blocker.id IN :those AND b.blocked.id IN :these)
+        """)
+    List<Object[]> findBetween(@Param("these") java.util.Collection<UUID> these,
+                               @Param("those") java.util.Collection<UUID> those);
 }

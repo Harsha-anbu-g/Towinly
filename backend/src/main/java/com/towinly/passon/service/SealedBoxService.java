@@ -2,8 +2,10 @@ package com.towinly.passon.service;
 
 import com.towinly.common.entity.User;
 import com.towinly.common.enums.PassOnOpenKind;
+import com.towinly.common.enums.SealedKind;
 import com.towinly.common.repository.UserRepository;
 import com.towinly.common.service.DisplayNameResolver;
+import com.towinly.common.words.ServerWords;
 import com.towinly.passon.dto.PassOnArmRequest;
 import com.towinly.passon.dto.PassOnSetupResponse;
 import com.towinly.passon.dto.PassOnSheetResponse;
@@ -20,6 +22,8 @@ import com.towinly.passon.repository.SealedItemRepository;
 import com.towinly.passon.security.SealedRevealRateLimiter;
 import com.towinly.passon.service.SealedCryptoService.OpenContents;
 import com.towinly.passon.service.SealedCryptoService.SealedContents;
+import com.towinly.profile.repository.ElderProfileRepository;
+import com.towinly.profile.repository.HelperProfileRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -33,7 +37,9 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
  * The Sealed box: what the elder puts in it, what it takes to get one thing back out, and
@@ -106,9 +112,9 @@ public class SealedBoxService {
      * rather than in the screen's own copy file.
      *
      * What is stored against her name is a hash of the wording she was shown. For that record
-     * to mean anything years later there must be exactly one copy of each sentence in the
-     * product: the screen renders these, sends them back, and this class hashes what it
-     * received after checking it is still what it publishes. A second copy in the frontend
+     * to mean anything years later each sentence is kept on the server alone, its French and
+     * Tamil in words/refusals.json. The screen renders the one in her language and sends it
+     * back, and this class hashes what it received after checking it is still what it publishes. A second copy in the frontend
      * would drift, and the drift would be invisible — the hash would go on being written, of
      * a sentence nobody could look up any more.
      */
@@ -118,6 +124,8 @@ public class SealedBoxService {
             "I understand that Towinly holds the key, so someone here could open my box — and "
                     + "that means I can never be shut out of it either. If I forget my password I "
                     + "reset it as usual.";
+
+    private static final int SAME_ITEM_MINUTES = 15;
 
     static final String TICK_BOTH = "Please tick both boxes to finish.";
 
@@ -166,6 +174,8 @@ public class SealedBoxService {
     private final PassOnSettingsRepository settings;
     private final PassOnOpenRepository opens;
     private final UserRepository users;
+    private final ElderProfileRepository elderProfiles;
+    private final HelperProfileRepository helperProfiles;
     private final SealedCryptoService crypto;
     private final PasswordEncoder passwordEncoder;
     private final SealedRevealRateLimiter revealLimiter;
@@ -225,7 +235,10 @@ public class SealedBoxService {
             throw new IllegalArgumentException(ReleaseGate.boxCannotBeOpened(releaseContact.email()));
         }
 
-        User owner = getUser(ownerId);
+        User owner = users.findByIdForUpdate(ownerId)
+                .orElseThrow(() -> new IllegalArgumentException(USER_NOT_FOUND));
+        // Again, now that guesses sent at the same time have been counted.
+        revealLimiter.checkNotLocked(ownerId);
         requireOwnPassword(owner);
 
         LocalDateTime frozenUntil = frozenUntil(owner);
@@ -283,7 +296,7 @@ public class SealedBoxService {
         PassOnSettings row = settings.findById(ownerId).orElse(null);
 
         return new PassOnSheetResponse(
-                DisplayNameResolver.fromUser(owner),
+                nameOf(owner),
                 LocalDateTime.now(clock),
                 row != null && row.getArmedAt() != null,
                 row == null ? null : row.getApprovalsNeeded(),
@@ -319,14 +332,23 @@ public class SealedBoxService {
     public SealedItemSummary add(UUID ownerId, SealedItemRequest request) {
         requireNotReleased(ownerId);
         requireCryptoAvailable();
+        users.findByIdForUpdate(ownerId);
         User owner = getUser(ownerId);
 
         String label = request.getLabel().trim();
+        String body = request.getBody().trim();
+        Optional<SealedItem> already = justPutIn(ownerId, request.getKindHint(), label, body);
+        if (already.isPresent()) {
+            SealedItem same = already.get();
+            return new SealedItemSummary(same.getId(), label, same.getKindHint(),
+                    same.getByteSize(), same.getCreatedAt());
+        }
+
         // The id is decided here, not by the database: it is bound into the ciphertext as
         // additional authenticated data, which is what stops a blob being moved onto another
         // row. It cannot be left until after the insert.
         UUID itemId = UUID.randomUUID();
-        SealedContents sealed = crypto.seal(ownerId, itemId, label, request.getBody().trim());
+        SealedContents sealed = crypto.seal(ownerId, itemId, label, body);
 
         SealedItem saved = sealedItems.save(SealedItem.builder()
                 .id(itemId)
@@ -376,6 +398,9 @@ public class SealedBoxService {
      * question about her death, and the card she is shown afterwards — "we have written to
      * Sarah, David and Ruth" — has to become true at the moment it appears.
      *
+     * <p>The list is the full list. Anybody standing whom she left out loses their key, as
+     * quietly as {@code KeyholderService.remove}.
+     *
      * <h3>Arming starts the cooling-off week</h3>
      * That week is the only real defence against somebody sitting beside an elder and tapping
      * through the whole thing in one visit, so it is stamped at the moment of arming and not
@@ -401,7 +426,7 @@ public class SealedBoxService {
         // The same person picked twice is one person, and would otherwise inflate the pool
         // the quorum is measured against.
         List<UUID> people = request.getPersonIds() == null ? List.of()
-                : request.getPersonIds().stream().distinct().toList();
+                : request.getPersonIds().stream().filter(java.util.Objects::nonNull).distinct().toList();
         int approvalsNeeded = request.getApprovalsNeeded() == null ? 0 : request.getApprovalsNeeded();
         requireWorkableNumbers(people.size(), approvalsNeeded);
 
@@ -409,6 +434,8 @@ public class SealedBoxService {
         String notAWillHash = hashOfExactly(request.getNotAWillAck(), NOT_A_WILL_ACK);
         String keyTruthHash = hashOfExactly(request.getKeyTruthAck(), KEY_TRUTH_ACK);
 
+        keyholders.holdPeople(ownerId, people);
+        keyholders.removeEveryoneBut(ownerId, people);
         keyholders.inviteAll(ownerId, people);
 
         LocalDateTime now = LocalDateTime.now(clock);
@@ -438,7 +465,7 @@ public class SealedBoxService {
      * three people and ticked two boxes.
      */
     @Transactional(readOnly = true)
-    public PassOnSetupResponse setup(UUID ownerId) {
+    public PassOnSetupResponse setup(UUID ownerId, String language) {
         User owner = getUser(ownerId);
         PassOnSettings row = settings.findById(ownerId).orElse(null);
 
@@ -452,8 +479,8 @@ public class SealedBoxService {
                 row == null ? null : row.getKeyholderTarget(),
                 owner.isEmailVerified(),
                 owner.getPasswordHash() != null,
-                NOT_A_WILL_ACK,
-                KEY_TRUTH_ACK,
+                ServerWords.in(language, NOT_A_WILL_ACK),
+                ServerWords.in(language, KEY_TRUTH_ACK),
                 releaseContact.email());
     }
 
@@ -607,8 +634,9 @@ public class SealedBoxService {
      */
     private static String hashOfExactly(String given, String published) {
         if (given == null || given.isBlank()) throw new IllegalArgumentException(TICK_BOTH);
-        if (!given.equals(published)) throw new IllegalArgumentException(WORDING_CHANGED);
-        return sha256Hex(published);
+        boolean oneOfOurs = Stream.of("en", "fr", "ta").map(in -> ServerWords.in(in, published)).anyMatch(given::equals);
+        if (!oneOfOurs) throw new IllegalArgumentException(WORDING_CHANGED);
+        return sha256Hex(given);
     }
 
     /** 64 hex characters, which is exactly what the CHAR(64) ack columns hold. */
@@ -647,9 +675,25 @@ public class SealedBoxService {
     }
 
     /** A name as it stood at the time, never a user id, and never longer than the column. */
-    private static String actorLabel(User owner) {
-        String name = DisplayNameResolver.fromUser(owner);
+    private String actorLabel(User owner) {
+        String name = nameOf(owner);
         return name.length() <= ACTOR_LABEL_MAX ? name : name.substring(0, ACTOR_LABEL_MAX);
+    }
+
+    private String nameOf(User user) {
+        return DisplayNameResolver.resolve(elderProfiles, helperProfiles, user);
+    }
+
+    /**
+     * The same thing, put in a moment ago. When an answer is lost on the way she is told to try
+     * again, and the box is kept out of the saved answers on purpose (see IdempotencyFilter).
+     */
+    private Optional<SealedItem> justPutIn(UUID ownerId, SealedKind kind, String label, String body) {
+        LocalDateTime since = LocalDateTime.now().minusMinutes(SAME_ITEM_MINUTES);
+        return sealedItems.findByOwnerIdOrderBySortOrderAscCreatedAtAsc(ownerId).stream()
+                .filter(item -> item.getKindHint() == kind && item.getCreatedAt().isAfter(since))
+                .filter(item -> crypto.open(ownerId, item.getId(), contentsOf(item)).equals(new OpenContents(label, body)))
+                .findFirst();
     }
 
     private static SealedContents contentsOf(SealedItem item) {

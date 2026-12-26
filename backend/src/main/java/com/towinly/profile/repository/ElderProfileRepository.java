@@ -1,5 +1,6 @@
 package com.towinly.profile.repository;
 
+import com.towinly.common.enums.UserRole;
 import com.towinly.profile.entity.ElderProfile;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -13,18 +14,22 @@ public interface ElderProfileRepository extends JpaRepository<ElderProfile, UUID
 
     // JOIN FETCH: the user is read for every row (location, trust score), so load
     // it in the same query instead of one lazy select per profile (N+1).
-    @Query("SELECT p FROM ElderProfile p JOIN FETCH p.user u WHERE u.isActive = true AND u.locationLat IS NOT NULL AND u.id != :excludeUserId")
-    List<ElderProfile> findAllActiveWithLocation(@org.springframework.data.repository.query.Param("excludeUserId") UUID excludeUserId);
+    // The roles are a parameter because Postgres refuses them as literals (UserRepository.findInactiveElders).
+    @Query("SELECT p FROM ElderProfile p JOIN FETCH p.user u WHERE u.role IN :roles AND u.isActive = true AND u.locationLat IS NOT NULL AND u.id != :excludeUserId")
+    List<ElderProfile> findAllActiveWithLocation(
+            @org.springframework.data.repository.query.Param("excludeUserId") UUID excludeUserId,
+            @org.springframework.data.repository.query.Param("roles") java.util.Collection<UserRole> roles);
 
     // SEC-07 completion: the bounded variant discovery actually pages from. The box
     // encloses the search radius, so the in-memory distance sort and radius cut see
     // every row they used to — the database just stops shipping the whole directory.
     // (A row with only half a coordinate fails the BETWEEN and drops out, exactly as
     // the service's own hasStoredCell filter dropped it.)
-    @Query("SELECT p FROM ElderProfile p JOIN FETCH p.user u WHERE u.isActive = true AND u.id != :excludeUserId "
+    @Query("SELECT p FROM ElderProfile p JOIN FETCH p.user u WHERE u.role IN :roles AND u.isActive = true AND u.id != :excludeUserId "
             + "AND u.locationLat BETWEEN :minLat AND :maxLat AND u.locationLng BETWEEN :minLng AND :maxLng")
     List<ElderProfile> findAllActiveWithLocationInBox(
             @org.springframework.data.repository.query.Param("excludeUserId") UUID excludeUserId,
+            @org.springframework.data.repository.query.Param("roles") java.util.Collection<UserRole> roles,
             @org.springframework.data.repository.query.Param("minLat") java.math.BigDecimal minLat,
             @org.springframework.data.repository.query.Param("maxLat") java.math.BigDecimal maxLat,
             @org.springframework.data.repository.query.Param("minLng") java.math.BigDecimal minLng,

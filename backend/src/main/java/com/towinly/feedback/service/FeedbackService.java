@@ -5,7 +5,7 @@ import com.towinly.feedback.dto.FeedbackResponse;
 import com.towinly.feedback.entity.Feedback;
 import com.towinly.feedback.repository.FeedbackRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,8 +35,8 @@ public class FeedbackService {
     }
 
     @Transactional(readOnly = true)
-    public List<FeedbackResponse> getAll() {
-        return feedbackRepository.findAll(Sort.by(Sort.Direction.DESC, "createdAt"))
+    public List<FeedbackResponse> getAll(Pageable pageable) {
+        return feedbackRepository.findAll(pageable)
             .stream()
             .map(this::toResponse)
             .toList();

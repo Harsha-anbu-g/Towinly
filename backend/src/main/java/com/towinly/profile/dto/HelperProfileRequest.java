@@ -1,6 +1,7 @@
 package com.towinly.profile.dto;
 
 import com.towinly.common.enums.Gender;
+import com.towinly.common.service.Ages;
 import jakarta.validation.constraints.*;
 import lombok.Data;
 
@@ -11,7 +12,7 @@ public class HelperProfileRequest {
     @Size(max = 100)
     private String name;
 
-    @NotNull @Min(18) @Max(80)
+    @NotNull @Min(value = 18, message = Ages.ADULTS_ONLY) @Max(150)
     private Integer age;
 
     @Size(max = 1000)
@@ -41,5 +42,15 @@ public class HelperProfileRequest {
     @AssertTrue(message = "Please check the date of birth.")
     public boolean isDateOfBirthPossible() {
         return dateOfBirth == null || dateOfBirth.getYear() >= 1900;
+    }
+
+    @AssertTrue(message = Ages.ADULTS_ONLY)
+    public boolean isDateOfBirthOfAnAdult() {
+        return !Ages.isUnder18(dateOfBirth);
+    }
+
+    @AssertTrue(message = ListEntries.TOO_LONG)
+    public boolean isEveryListEntryShort() {
+        return ListEntries.areShort(skillsOffered, languages, availabilityDays, availabilityTimes, hobbies);
     }
 }

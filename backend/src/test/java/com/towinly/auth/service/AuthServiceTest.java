@@ -35,6 +35,12 @@ class AuthServiceTest {
     @Mock EmailService emailService;
     @Mock PendingRegistrationRepository pendingRepository;
     @Mock PasswordPolicy passwordPolicy;
+    @Spy com.towinly.auth.security.MailPauseLimiter mailPauseLimiter = new com.towinly.auth.security.MailPauseLimiter();
+    @Spy com.towinly.common.service.OutsideCalls outsideCalls = new com.towinly.common.service.OutsideCalls(Runnable::run);
+    @Mock com.towinly.auth.security.OtpRateLimiter otpRateLimiter;
+    @Mock com.towinly.emergency.service.SosService sosService;
+    @Mock com.towinly.notification.service.ExpoPushService expoPushService;
+    @Mock com.towinly.notification.repository.PushTokenRepository pushTokenRepository;
     @InjectMocks AuthService authService;
 
     @Test
@@ -66,7 +72,7 @@ class AuthServiceTest {
         authService.register(req);
 
         verify(pendingRepository).save(any(PendingRegistration.class));
-        verify(emailService).sendVerificationEmail(any(), anyString());
+        verify(emailService).sendVerificationEmail(any(), any(), any(), anyString());
     }
 
     @Test
@@ -118,21 +124,97 @@ class AuthServiceTest {
     }
 
     @Test
-    void login_aLockedAccountRefusesEvenTheCorrectPassword() {
+    void login_aLockedAccountRefusesEvenTheCorrectPasswordAndSoundsLikeAWrongOne() {
         UUID userId = UUID.randomUUID();
         User user = User.builder().email("a@b.com").passwordHash("hashed").role(UserRole.ELDER).build();
         user.setId(userId);
         when(userRepository.findByEmail("a@b.com")).thenReturn(Optional.of(user));
-        doThrow(new com.towinly.common.exception.RateLimitException("locked"))
-                .when(loginRateLimiter).checkLocked("u:" + userId);
+        when(passwordEncoder.matches("right", "hashed")).thenReturn(true);
+        when(loginRateLimiter.isLocked("u:" + userId)).thenReturn(true);
 
         LoginRequest req = new LoginRequest();
         req.setIdentifier("a@b.com");
         req.setPassword("right");
 
         assertThatThrownBy(() -> authService.login(req))
-                .isInstanceOf(com.towinly.common.exception.RateLimitException.class);
+                .isInstanceOf(IllegalArgumentException.class).hasMessage("Invalid credentials");
         verify(jwtUtil, never()).generateToken(any(), any(), any(), anyInt());
+        verify(loginRateLimiter, never()).recordFailure("u:" + userId);
+    }
+
+    @Test
+    void changePassword_looksAtTheLockAgainOnceItIsItsTurn() {
+        UUID userId = UUID.randomUUID();
+        User user = User.builder().email("a@b.com").passwordHash("hashed").role(UserRole.ELDER).build();
+        user.setId(userId);
+        when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
+        // The fifth wrong guess is counted while this one waits for the row.
+        doNothing().doThrow(new com.towinly.common.exception.RateLimitException("locked"))
+                .when(loginRateLimiter).checkLocked("pw:" + userId);
+        com.towinly.auth.dto.ChangePasswordRequest req = new com.towinly.auth.dto.ChangePasswordRequest();
+        req.setCurrentPassword("guess");
+        req.setNewPassword("slow tortoise walks 41");
+
+        assertThatThrownBy(() -> authService.changePassword(userId, req))
+                .isInstanceOf(com.towinly.common.exception.RateLimitException.class);
+        verify(passwordEncoder, never()).matches(any(), any());
+    }
+
+    @Test
+    void mailsAndTextsWaitForTheSaveAndLeaveTheRequest() {
+        java.util.List<Runnable> waiting = new java.util.ArrayList<>();
+        org.springframework.test.util.ReflectionTestUtils.setField(authService, "outsideCalls",
+                new com.towinly.common.service.OutsideCalls(waiting::add));
+        User member = User.builder().username("rose").email("known@member.com").phone("+14165550123").role(UserRole.ELDER).build();
+        member.setId(UUID.randomUUID());
+        lenient().when(userRepository.existsByEmailIgnoreCase("known@member.com")).thenReturn(true);
+        lenient().when(userRepository.findByEmail("known@member.com")).thenReturn(Optional.of(member));
+        lenient().when(userRepository.findByIdForUpdate(member.getId())).thenReturn(Optional.of(member));
+        lenient().when(userRepository.findByPasswordResetToken("link")).thenReturn(Optional.of(member));
+        PendingRegistration signUp = PendingRegistration.builder().username("tom").email("tom@new.com").role("HELPER").token("t").build();
+        lenient().when(pendingRepository.findFirstByEmailIgnoreCaseOrderByCreatedAtDesc("tom@new.com")).thenReturn(Optional.of(signUp));
+        RegisterRequest known = registerRequest();
+        known.setEmail("known@member.com");
+
+        authService.register(registerRequest());
+        authService.register(known);
+        authService.resendVerification("tom@new.com");
+        org.springframework.test.util.ReflectionTestUtils.setField(authService, "mailPauseLimiter",
+                new com.towinly.auth.security.MailPauseLimiter());
+        authService.forgotPassword("known@member.com");
+        authService.requestPhoneOtp(member.getId());
+        authService.setPassword(member.getId(), "slow tortoise walks 41");
+        member.setPasswordResetExpiresAt(java.time.LocalDateTime.now().plusMinutes(5));
+        authService.resetPassword("link", "slow tortoise walks 42");
+
+        assertThat(waiting).hasSize(7);
+        verifyNoInteractions(emailService, sosService);
+        waiting.forEach(Runnable::run);
+        verify(emailService, times(2)).sendVerificationEmail(any(), any(), any(), any());
+        verify(emailService).sendAlreadyRegisteredEmail(any(), any());
+        verify(emailService).sendPasswordResetEmail(any(), any());
+        verify(emailService, times(2)).sendPasswordChangedEmail(any(), any());
+        verify(sosService).sendSmsPublic(eq("+14165550123"), anyString());
+    }
+
+    @Test
+    void noCodeIsTextedWhenItIsNotNeededOrCannotBeUsed() {
+        User user = User.builder().phone("+14165550123").phoneVerified(true).role(UserRole.HELPER).build();
+        user.setId(UUID.randomUUID());
+        when(userRepository.findByIdForUpdate(user.getId())).thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() -> authService.requestPhoneOtp(user.getId()))
+                .isInstanceOf(IllegalStateException.class).hasMessage("This phone number is already confirmed.");
+        user.setPhoneVerified(false);
+        user.setPhoneOtpLockedAt(java.time.LocalDateTime.now().minusMinutes(14));
+        assertThatThrownBy(() -> authService.requestPhoneOtp(user.getId()))
+                .isInstanceOf(IllegalArgumentException.class).hasMessage("Too many attempts. Try again in 15 minutes.");
+        verifyNoInteractions(sosService, otpRateLimiter);
+
+        user.setPhoneOtpLockedAt(java.time.LocalDateTime.now().minusMinutes(16));
+        authService.requestPhoneOtp(user.getId());
+        verify(otpRateLimiter).checkDay(user.getId(), "+14165550123");
+        verify(sosService).sendSmsPublic(eq("+14165550123"), anyString());
     }
 
     @Test
@@ -144,7 +226,7 @@ class AuthServiceTest {
 
         assertThatThrownBy(() -> authService.login(req)).isInstanceOf(IllegalArgumentException.class);
         verify(passwordEncoder).matches(eq("guess"), anyString());
-        verify(loginRateLimiter).recordFailure("i:nobody@x.com");
+        verify(loginRateLimiter).recordFailure("i:nobody@x.com", null);
     }
 
     @Test
@@ -196,7 +278,7 @@ class AuthServiceTest {
         User user = User.builder().email("g@email.com").passwordHash(null).role(UserRole.HELPER).build();
         user.setId(userId);
 
-        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
         when(passwordEncoder.encode("newpassword1")).thenReturn("hashed-new");
 
         authService.setPassword(userId, "newpassword1");
@@ -213,7 +295,7 @@ class AuthServiceTest {
         User user = User.builder().email("g@email.com").passwordHash("existing").role(UserRole.HELPER).build();
         user.setId(userId);
 
-        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
 
         assertThatThrownBy(() -> authService.setPassword(userId, "newpassword1"))
             .isInstanceOf(IllegalArgumentException.class)
@@ -238,7 +320,7 @@ class AuthServiceTest {
         // address. The owner does get a separate note, covered by the next test.
         verify(userRepository, never()).save(any());
         verify(pendingRepository, never()).save(any(PendingRegistration.class));
-        verify(emailService, never()).sendVerificationEmail(any(), anyString());
+        verify(emailService, never()).sendVerificationEmail(any(), any(), any(), anyString());
     }
 
     // The caller is told nothing, so without this note a person who simply forgot

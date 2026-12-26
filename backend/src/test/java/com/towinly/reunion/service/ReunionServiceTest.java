@@ -87,7 +87,8 @@ class ReunionServiceTest {
         service = new ReunionService(reunionRepository, guestRepository, userRepository,
                 connectionRepository, familyLinkRepository, elderProfileRepository,
                 helperProfileRepository, sosService, expoPushService,
-                new ReunionOrganiserAccess(reunionRepository, connectionRepository, familyLinkRepository, blockRepository),
+                new ReunionOrganiserAccess(reunionRepository, connectionRepository, familyLinkRepository, blockRepository,
+                        userRepository, elderProfileRepository, helperProfileRepository, expoPushService),
                 s3Service);
 
         margaret = user("margaret", "Margaret", UserRole.ELDER);
@@ -188,6 +189,15 @@ class ReunionServiceTest {
     }
 
     @Test
+    void candidates_leaveOutSomebodySuspendedAndKeepSomebodyWithNoMark() {
+        priya.setIsActive(false);
+        sarah.setIsActive(null);
+
+        assertThat(service.listOrganiserCandidates(margaret.getId(), reunion.getId()))
+                .extracting(OrganiserCandidateDto::getUserId).containsExactly(sarah.getId());
+    }
+
+    @Test
     void chooseOrganiser_movesToFindingAndTellsTheOrganiser() {
         ReunionResponse out = service.chooseOrganiser(margaret.getId(), reunion.getId(), sarah.getId());
 
@@ -240,14 +250,14 @@ class ReunionServiceTest {
         organisedBy(priya, ReunionStep.FINDING);
         guests(guest("Kumar", ReunionGuestState.REACHED));
 
-        assertThatThrownBy(() -> service.advance(margaret.getId(), reunion.getId(), null))
+        assertThatThrownBy(() -> service.advance(margaret.getId(), reunion.getId(), null, null, null))
                 .isInstanceOf(IllegalArgumentException.class);
 
         guests(guest("Kumar", ReunionGuestState.COMING));
-        assertThatThrownBy(() -> service.advance(priya.getId(), reunion.getId(), null))
+        assertThatThrownBy(() -> service.advance(priya.getId(), reunion.getId(), null, null, null))
                 .isInstanceOf(ForbiddenException.class);
 
-        ReunionResponse out = service.advance(margaret.getId(), reunion.getId(), null);
+        ReunionResponse out = service.advance(margaret.getId(), reunion.getId(), null, null, null);
         assertThat(out.getStep()).isEqualTo(ReunionStep.PLAN);
     }
 
@@ -258,7 +268,7 @@ class ReunionServiceTest {
         organisedBy(priya, ReunionStep.PLAN);
         guests(guest("Kumar", ReunionGuestState.COMING));
 
-        assertThatThrownBy(() -> service.advance(margaret.getId(), reunion.getId(), null))
+        assertThatThrownBy(() -> service.advance(margaret.getId(), reunion.getId(), null, null, null))
                 .isInstanceOf(IllegalArgumentException.class);
         verify(sosService, never()).notifyReunionPlanned(any(), any(), any());
 
@@ -268,7 +278,7 @@ class ReunionServiceTest {
         plan.setRides("Priya drives Kumar; the rest come with family");
         service.setPlan(priya.getId(), reunion.getId(), plan);
 
-        ReunionResponse out = service.advance(margaret.getId(), reunion.getId(), null);
+        ReunionResponse out = service.advance(margaret.getId(), reunion.getId(), null, null, null);
 
         assertThat(out.getStep()).isEqualTo(ReunionStep.DAY);
         verify(sosService).notifyReunionPlanned(margaret.getId(),
@@ -302,7 +312,7 @@ class ReunionServiceTest {
         assertThatThrownBy(() -> service.checkInGuest(priya.getId(), reunion.getId(), leela.getId()))
                 .isInstanceOf(IllegalArgumentException.class);
 
-        ReunionResponse out = service.advance(priya.getId(), reunion.getId(), null);
+        ReunionResponse out = service.advance(priya.getId(), reunion.getId(), null, null, null);
         assertThat(out.getStep()).isEqualTo(ReunionStep.SEND_OFF);
     }
 
@@ -407,7 +417,7 @@ class ReunionServiceTest {
         organisedBy(priya, ReunionStep.PLAN);
         guests(guest("Kumar", ReunionGuestState.COMING));
 
-        ReunionResponse out = service.advance(margaret.getId(), reunion.getId(), ReunionStep.FINDING);
+        ReunionResponse out = service.advance(margaret.getId(), reunion.getId(), ReunionStep.FINDING, null, null);
 
         assertThat(out.getStep()).isEqualTo(ReunionStep.PLAN);
         verify(sosService, never()).notifyReunionPlanned(any(), any(), any());

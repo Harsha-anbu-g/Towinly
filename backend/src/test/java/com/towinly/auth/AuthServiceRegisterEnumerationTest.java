@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -43,6 +44,8 @@ class AuthServiceRegisterEnumerationTest {
     @Mock EmailService emailService;
     @Mock PendingRegistrationRepository pendingRepository;
     @Mock PostHogService postHogService;
+    @Spy com.towinly.auth.security.MailPauseLimiter mailPauseLimiter = new com.towinly.auth.security.MailPauseLimiter();
+    @Spy com.towinly.common.service.OutsideCalls outsideCalls = new com.towinly.common.service.OutsideCalls(Runnable::run);
     @InjectMocks AuthService authService;
 
     private static final String KNOWN = "already@example.com";
@@ -81,7 +84,7 @@ class AuthServiceRegisterEnumerationTest {
         // Nothing is staged for a duplicate, and the caller is not sent a link they
         // could use to finish taking over an address that is not theirs.
         verify(pendingRepository, never()).save(any(PendingRegistration.class));
-        verify(emailService, never()).sendVerificationEmail(anyString(), anyString());
+        verify(emailService, never()).sendVerificationEmail(any(), any(), any(), any());
     }
 
     @Test
@@ -125,7 +128,7 @@ class AuthServiceRegisterEnumerationTest {
 
         verify(userRepository, never()).existsByEmailIgnoreCase(anyString());
         verify(pendingRepository, never()).save(any(PendingRegistration.class));
-        verify(emailService, never()).sendVerificationEmail(anyString(), anyString());
+        verify(emailService, never()).sendVerificationEmail(any(), any(), any(), any());
         verify(emailService, never()).sendAlreadyRegisteredEmail(anyString(), anyString());
     }
 

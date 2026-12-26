@@ -75,6 +75,7 @@ class KeyholderServiceTest {
     @Mock PassOnAlertService alerts;
     /** Nobody has died unless a test says so — every owner here is alive and unreleased. */
     @Mock ReleaseGate releases;
+    @Mock com.towinly.block.service.BlockService blocks;
 
     private Clock clock;
     private KeyholderService service;
@@ -87,7 +88,8 @@ class KeyholderServiceTest {
     void setUp() {
         clock = Clock.fixed(TODAY, ZoneOffset.UTC);
         service = new KeyholderService(keyholders, familyLinks, settings, opens, users,
-                elderProfiles, helperProfiles, alerts, releases, clock);
+                elderProfiles, helperProfiles, alerts, releases, blocks, clock,
+                org.mockito.Mockito.mock(com.towinly.reunion.service.ReunionOrganiserAccess.class));
 
         margaret = person("Margaret");
         sarah = person("Sarah");
@@ -165,7 +167,7 @@ class KeyholderServiceTest {
     @Test
     void onlyTheInvitedPersonCanAccept() {
         Keyholder asked = row(sarah, KeyholderStatus.INVITED);
-        when(keyholders.findById(asked.getId())).thenReturn(Optional.of(asked));
+        when(keyholders.findByIdForUpdate(asked.getId())).thenReturn(Optional.of(asked));
 
         // Margaret trying to say yes on Sarah's behalf is the whole thing this prevents.
         assertThatThrownBy(() -> service.respond(margaret.getId(), asked.getId(), true))
@@ -176,7 +178,7 @@ class KeyholderServiceTest {
     @Test
     void sayingYesMovesInvitedToActive() {
         Keyholder asked = row(sarah, KeyholderStatus.INVITED);
-        when(keyholders.findById(asked.getId())).thenReturn(Optional.of(asked));
+        when(keyholders.findByIdForUpdate(asked.getId())).thenReturn(Optional.of(asked));
 
         service.respond(sarah.getId(), asked.getId(), true);
 
@@ -187,7 +189,7 @@ class KeyholderServiceTest {
     @Test
     void sayingNoMovesInvitedToDeclined() {
         Keyholder asked = row(sarah, KeyholderStatus.INVITED);
-        when(keyholders.findById(asked.getId())).thenReturn(Optional.of(asked));
+        when(keyholders.findByIdForUpdate(asked.getId())).thenReturn(Optional.of(asked));
 
         service.respond(sarah.getId(), asked.getId(), false);
 
@@ -197,7 +199,7 @@ class KeyholderServiceTest {
     @Test
     void anAnsweredInviteCannotBeAnsweredAgain() {
         Keyholder alreadyIn = row(sarah, KeyholderStatus.ACTIVE);
-        when(keyholders.findById(alreadyIn.getId())).thenReturn(Optional.of(alreadyIn));
+        when(keyholders.findByIdForUpdate(alreadyIn.getId())).thenReturn(Optional.of(alreadyIn));
 
         assertThatThrownBy(() -> service.respond(sarah.getId(), alreadyIn.getId(), false))
                 .hasMessage(KeyholderService.ALREADY_ANSWERED);
@@ -206,7 +208,7 @@ class KeyholderServiceTest {
     @Test
     void sayingYesIsWrittenIntoTheElderSOwnRecord() {
         Keyholder asked = row(sarah, KeyholderStatus.INVITED);
-        when(keyholders.findById(asked.getId())).thenReturn(Optional.of(asked));
+        when(keyholders.findByIdForUpdate(asked.getId())).thenReturn(Optional.of(asked));
 
         service.respond(sarah.getId(), asked.getId(), true);
 
@@ -218,7 +220,7 @@ class KeyholderServiceTest {
     @Test
     void aKeyholderMayStepBackOutAtAnyTime() {
         Keyholder holding = row(sarah, KeyholderStatus.ACTIVE);
-        when(keyholders.findById(holding.getId())).thenReturn(Optional.of(holding));
+        when(keyholders.findByIdForUpdate(holding.getId())).thenReturn(Optional.of(holding));
 
         service.resign(sarah.getId(), holding.getId());
 

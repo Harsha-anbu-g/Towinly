@@ -312,18 +312,12 @@ class FamilyServiceTest {
         // evaluated before the target is resolved — no findByUsername stub, because the
         // resolve is never reached once the cap is hit.
         when(userRepository.findById(elder.getId())).thenReturn(Optional.of(elder));
-        when(familyLinkRepository.countByElderIdAndStatusIn(eq(elder.getId()), anyCollection()))
+        when(familyLinkRepository.countPlacesTaken(elder.getId(), FamilyLinkStatus.ACTIVE, FamilyLinkStatus.PENDING))
                 .thenReturn(5L);
 
         assertThatThrownBy(() -> familyService.createRequest(elder.getId(), request("sarah_daughter", "family")))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Family limit reached");
-
-        @SuppressWarnings("unchecked")
-        ArgumentCaptor<Collection<FamilyLinkStatus>> statuses = ArgumentCaptor.forClass(Collection.class);
-        verify(familyLinkRepository).countByElderIdAndStatusIn(eq(elder.getId()), statuses.capture());
-        assertThat(statuses.getValue())
-                .containsExactlyInAnyOrder(FamilyLinkStatus.PENDING, FamilyLinkStatus.ACTIVE);
     }
 
     @Test

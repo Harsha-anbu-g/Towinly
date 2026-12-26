@@ -84,6 +84,11 @@ public interface MessageRepository extends JpaRepository<Message, UUID> {
                                @Param("now") java.time.LocalDateTime now,
                                @Param("channel") com.towinly.common.enums.MessageChannel channel);
 
+    /** Two friendships of one pair become one: the messages go along. */
+    @Modifying(flushAutomatically = true)
+    @Query("UPDATE Message m SET m.connection = :to WHERE m.connection.id = :from")
+    int moveToConnection(@Param("from") UUID from, @Param("to") com.towinly.connection.entity.Connection to);
+
     @Modifying
     @Query("DELETE FROM Message m WHERE m.connection.id = :connectionId")
     void deleteByConnectionId(@Param("connectionId") UUID connectionId);

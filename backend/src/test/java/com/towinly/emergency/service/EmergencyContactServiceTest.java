@@ -142,4 +142,76 @@ class EmergencyContactServiceTest {
         assertThatThrownBy(() -> contactService.addContact(elder.getId(), req))
                 .hasMessageContaining("Add the country code");
     }
+
+    @Test
+    void saysWhichSavedNumbersNoTextCanReach() {
+        EmergencyContact unclear = EmergencyContact.builder().id(UUID.randomUUID()).elder(elder).name("Jane").phone("647 555 0123").build();
+        EmergencyContact full = EmergencyContact.builder().id(UUID.randomUUID()).elder(elder).name("Priya").phone("+16475550123").build();
+        elder.setPhone(null);
+        when(userRepository.findById(elder.getId())).thenReturn(Optional.of(elder));
+        when(contactRepository.findByElderId(elder.getId())).thenReturn(List.of(unclear, full));
+
+        assertThat(contactService.listContacts(elder.getId())).extracting(EmergencyContactResponse::isNeedsCountryCode)
+                .containsExactly(true, false);
+    }
+
+    @Test
+    void addingANumberAgainWithItsCountryCodeReplacesTheOneNoTextCouldReach() {
+        EmergencyContact unclear = EmergencyContact.builder().id(UUID.randomUUID()).elder(elder).name("Jane").phone("647 555 0123").build();
+        when(userRepository.findById(elder.getId())).thenReturn(Optional.of(elder));
+        when(contactRepository.findByElderId(elder.getId())).thenReturn(List.of(unclear));
+        when(contactRepository.save(any())).thenAnswer(call -> call.getArgument(0));
+        EmergencyContactRequest req = new EmergencyContactRequest();
+        req.setName("Jane");
+        req.setPhone("+1 647 555 0123");
+
+        assertThat(contactService.addContact(elder.getId(), req).getPhone()).isEqualTo("+16475550123");
+        verify(contactRepository).delete(unclear);
+    }
+
+    @Test
+    void aNumberWhoseCountryIsAGuessAsksForItsCodeAndCanBeAddedAgainWithIt() {
+        EmergencyContact guessed = EmergencyContact.builder().id(UUID.randomUUID()).elder(elder).name("Jane").phone("514 555 0123").build();
+        elder.setPhone(null);
+        when(userRepository.findById(elder.getId())).thenReturn(Optional.of(elder));
+        when(contactRepository.findByElderId(elder.getId())).thenReturn(List.of(guessed));
+        when(contactRepository.save(any())).thenAnswer(call -> call.getArgument(0));
+        EmergencyContactRequest req = new EmergencyContactRequest();
+        req.setName("Jane");
+        req.setPhone("+1 514 555 0123");
+
+        assertThat(contactService.listContacts(elder.getId()).get(0).isNeedsCountryCode()).isTrue();
+        assertThat(contactService.addContact(elder.getId(), req).getPhone()).isEqualTo("+15145550123");
+        verify(contactRepository).delete(guessed);
+    }
+
+    @Test
+    void aNewContactNeverRemovesAnotherOneWhoseCountryIsUnclear() {
+        EmergencyContact unclear = EmergencyContact.builder().id(UUID.randomUUID()).elder(elder).name("Jane").phone("647 555 0123").build();
+        when(userRepository.findById(elder.getId())).thenReturn(Optional.of(elder));
+        when(contactRepository.findByElderId(elder.getId())).thenReturn(List.of(unclear));
+        when(contactRepository.save(any())).thenAnswer(call -> call.getArgument(0));
+        EmergencyContactRequest req = new EmergencyContactRequest();
+        req.setName("Tom");
+        req.setPhone("+1 647 555 0124");
+
+        contactService.addContact(elder.getId(), req);
+
+        verify(contactRepository, never()).delete(any());
+    }
+
+    @Test
+    void aContactSavedWithoutAPlusIsSeenAsTheSameNumber() {
+        elder.setPhone("+15145550199");
+        EmergencyContact saved = EmergencyContact.builder().id(UUID.randomUUID()).elder(elder).name("Jane").phone("647 555 0123").build();
+        when(userRepository.findById(elder.getId())).thenReturn(Optional.of(elder));
+        when(contactRepository.findByElderId(elder.getId())).thenReturn(List.of(saved));
+        EmergencyContactRequest req = new EmergencyContactRequest();
+        req.setName("Jane");
+        req.setPhone("+1 647 555 0123");
+
+        assertThatThrownBy(() -> contactService.addContact(elder.getId(), req))
+                .hasMessage("That number is already one of your emergency contacts.");
+        verify(contactRepository, never()).save(any());
+    }
 }

@@ -7,8 +7,8 @@ import java.time.LocalDateTime;
  *
  * <h2>Why the two sentences travel with the state</h2>
  * The screen renders {@code notAWillAck} and {@code keyTruthAck} rather than holding its own
- * copies, and sends them back when she finishes. So there is exactly one copy of each
- * sentence in the whole product, the words she reads are the words that get hashed, and a
+ * copies, and sends them back when she finishes. So each sentence is
+ * kept on the server alone, in her language, the words she reads are the words that get hashed, and a
  * reworded checkbox cannot quietly become an acknowledgement of something she never saw.
  *
  * <h2>Why the refusals are answered before she starts</h2>

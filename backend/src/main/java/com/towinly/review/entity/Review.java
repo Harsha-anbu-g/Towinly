@@ -28,7 +28,7 @@ public class Review {
     @JoinColumn(name = "reviewee_id", nullable = false)
     private User reviewee;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "need_id")
     private Need need;
 

@@ -2,6 +2,7 @@ package com.towinly.profile.dto;
 
 import com.towinly.common.enums.Gender;
 import com.towinly.common.enums.LookingForType;
+import com.towinly.common.service.Ages;
 import jakarta.validation.constraints.*;
 import lombok.Data;
 import java.time.LocalDate;
@@ -13,7 +14,7 @@ public class ElderProfileRequest {
     @Size(max = 100)
     private String name;
 
-    @NotNull @Min(1) @Max(150)
+    @NotNull @Min(value = 18, message = Ages.ADULTS_ONLY) @Max(150)
     private Integer age;
 
     @Size(max = 1000)
@@ -38,5 +39,15 @@ public class ElderProfileRequest {
     @AssertTrue(message = "Please check the date of birth.")
     public boolean isDateOfBirthPossible() {
         return dateOfBirth == null || dateOfBirth.getYear() >= 1900;
+    }
+
+    @AssertTrue(message = Ages.ADULTS_ONLY)
+    public boolean isDateOfBirthOfAnAdult() {
+        return !Ages.isUnder18(dateOfBirth);
+    }
+
+    @AssertTrue(message = ListEntries.TOO_LONG)
+    public boolean isEveryListEntryShort() {
+        return ListEntries.areShort(interests, languages);
     }
 }

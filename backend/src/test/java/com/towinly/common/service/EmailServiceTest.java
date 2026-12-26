@@ -1,6 +1,7 @@
 package com.towinly.common.service;
 
 import com.sun.net.httpserver.HttpServer;
+import com.towinly.common.enums.UserRole;
 import com.towinly.common.seed.DemoDataSeeder;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -27,11 +28,13 @@ class EmailServiceTest {
     private static final class RecordingBrevo implements AutoCloseable {
         private final HttpServer server;
         private final AtomicInteger requests = new AtomicInteger();
+        private final java.util.concurrent.atomic.AtomicReference<String> lastBody = new java.util.concurrent.atomic.AtomicReference<>();
 
         private RecordingBrevo() throws IOException {
             server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
             server.createContext("/", exchange -> {
                 requests.incrementAndGet();
+                lastBody.set(new String(exchange.getRequestBody().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
                 exchange.sendResponseHeaders(201, -1);
                 exchange.close();
             });
@@ -101,7 +104,7 @@ class EmailServiceTest {
                     "http://127.0.0.1:" + stalledBrevo.getLocalPort());
 
             assertDoesNotThrow(() ->
-                    service.sendVerificationEmail("elder@towin.app", "https://towin.app/verify?t=abc"));
+                    service.sendVerificationEmail("elder@towin.app", "rose", UserRole.ELDER, "https://towin.app/verify?t=abc"));
         }
     }
 
@@ -128,7 +131,7 @@ class EmailServiceTest {
         try (RecordingBrevo brevo = RecordingBrevo.start()) {
             EmailService service = brevo.clientPointedAtMe();
 
-            service.sendVerificationEmail(DemoDataSeeder.ELDER_DEMO_EMAIL, "https://towin.app/verify?t=abc");
+            service.sendVerificationEmail(DemoDataSeeder.ELDER_DEMO_EMAIL, "rose", UserRole.ELDER, "https://towin.app/verify?t=abc");
             service.sendPasswordResetEmail(DemoDataSeeder.HELPER_DEMO_EMAIL, "https://towin.app/reset?t=abc");
 
             assertThat(brevo.requestCount()).isZero();
@@ -177,7 +180,30 @@ class EmailServiceTest {
         // No API key: the link is logged, nothing is sent, nothing is thrown.
         EmailService service = new EmailService("", "", "Towinly");
 
-        assertDoesNotThrow(() -> service.sendVerificationEmail("elder@towin.app", "https://towin.app/verify?t=abc"));
+        assertDoesNotThrow(() -> service.sendVerificationEmail("elder@towin.app", "rose", UserRole.ELDER, "https://towin.app/verify?t=abc"));
         assertDoesNotThrow(() -> service.sendPasswordResetEmail("elder@towin.app", "https://towin.app/reset?t=abc"));
+    }
+
+    @Test
+    void theConfirmationMailNamesTheUsernameAndWhoItIsFor() throws Exception {
+        try (RecordingBrevo brevo = RecordingBrevo.start()) {
+            EmailService service = brevo.clientPointedAtMe();
+
+            service.sendVerificationEmail("sarah@example.com", "sarah_t", UserRole.FAMILY, "https://towin.app/verify?t=abc");
+            assertThat(brevo.lastBody.get()).contains("sarah_t", "for family", "https://towin.app/verify?t=abc");
+
+            service.sendVerificationEmail("tom@example.com", "tom", UserRole.HELPER, "https://towin.app/verify?t=abc");
+            assertThat(brevo.lastBody.get()).contains("for a helper");
+        }
+    }
+
+    @Test
+    void thePasswordChangedMailSaysWhatToDo() throws Exception {
+        try (RecordingBrevo brevo = RecordingBrevo.start()) {
+            brevo.clientPointedAtMe().sendPasswordChangedEmail("rose@example.com", "https://towin.app/forgot-password");
+
+            assertThat(brevo.lastBody.get()).contains("was just changed", "Forgot password",
+                    "https://towin.app/forgot-password", "help@towinly.com");
+        }
     }
 }

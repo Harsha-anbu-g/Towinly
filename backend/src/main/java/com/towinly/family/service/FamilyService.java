@@ -3,6 +3,7 @@ package com.towinly.family.service;
 import com.towinly.common.entity.User;
 import com.towinly.common.enums.DelegatedPower;
 import com.towinly.common.enums.FamilyLinkStatus;
+import com.towinly.common.words.ServerWords;
 import com.towinly.common.enums.UserRole;
 import com.towinly.common.repository.UserRepository;
 import com.towinly.common.service.DisplayNameResolver;
@@ -36,6 +37,7 @@ public class FamilyService {
 
     /** Max family members per elder, counting PENDING + ACTIVE (user decision). */
     static final int MAX_FAMILY_PER_ELDER = 5;
+    private static final String THEIR_LIST_IS_FULL = "Their family list is full";
     /** Mirrors the connection-request daily cap. */
     static final int MAX_REQUESTS_PER_DAY = 10;
 
@@ -100,9 +102,11 @@ public class FamilyService {
             // Same words as "no such account", so role can't be told apart from absence.
             throw failedLookup(callerId);
         }
+        organiserAccess.holdPeople(List.of(callerId, target.getId()));
+        if (targetIsFamilySeat) requireElderUnderFamilyCap(callerId);
         // HARD-106: a block in either direction stops a family request too, with the
         // same sentence every other refused write uses (it names no block).
-        if (blockService.isHidden(callerId, target.getId())) {
+        if (userRepository.isSuspendedNow(target.getId()) || blockService.isHidden(callerId, target.getId())) {
             lookupRateLimiter.recordFailure(callerId);
             throw new IllegalStateException(BlockService.NOT_AVAILABLE);
         }
@@ -123,11 +127,9 @@ public class FamilyService {
             // Here the elder seat is the TARGET. A full elder is named as full — the
             // sender must know their request cannot land — and the answer, which
             // does confirm an account exists, burns lookup budget like any probe.
-            long taken = familyLinkRepository.countByElderIdAndStatusIn(
-                    elder.getId(), List.of(FamilyLinkStatus.PENDING, FamilyLinkStatus.ACTIVE));
-            if (taken >= MAX_FAMILY_PER_ELDER) {
+            if (placesTaken(elder.getId()) >= MAX_FAMILY_PER_ELDER) {
                 lookupRateLimiter.recordFailure(callerId);
-                throw new IllegalArgumentException("Family limit reached");
+                throw new IllegalArgumentException(THEIR_LIST_IS_FULL);
             }
         }
 
@@ -168,15 +170,18 @@ public class FamilyService {
     }
 
     private void requireElderUnderFamilyCap(UUID elderId) {
-        long taken = familyLinkRepository.countByElderIdAndStatusIn(
-                elderId, List.of(FamilyLinkStatus.PENDING, FamilyLinkStatus.ACTIVE));
-        if (taken >= MAX_FAMILY_PER_ELDER) {
+        if (placesTaken(elderId) >= MAX_FAMILY_PER_ELDER) {
             throw new IllegalArgumentException("Family limit reached");
         }
     }
 
+    private long placesTaken(UUID elderId) {
+        return familyLinkRepository.countPlacesTaken(elderId, FamilyLinkStatus.ACTIVE, FamilyLinkStatus.PENDING);
+    }
+
     @Transactional
     public FamilyLinkResponse respond(UUID callerId, UUID linkId, boolean accept) {
+        organiserAccess.holdPeople(familyLinkRepository.findPeopleIn(linkId));
         FamilyLink link = getLink(linkId);
         requireParticipant(link, callerId);
         if (link.getInitiatedBy().getId().equals(callerId)) {
@@ -184,6 +189,17 @@ public class FamilyService {
         }
         if (link.getStatus() != FamilyLinkStatus.PENDING) {
             throw new IllegalArgumentException("This family request is no longer pending");
+        }
+        // HARD-106: a yes across a block would make them family again. A no is always fine.
+        if (accept && (link.getInitiatedBy().isSuspended()
+                || blockService.isHidden(link.getElder().getId(), link.getFamilyUser().getId()))) {
+            throw new IllegalStateException(BlockService.NOT_AVAILABLE);
+        }
+        // A request that waited out its sender's suspension comes back after its place was given away.
+        if (accept && familyLinkRepository.countByElderIdAndStatusIn(
+                link.getElder().getId(), List.of(FamilyLinkStatus.ACTIVE)) >= MAX_FAMILY_PER_ELDER) {
+            throw new IllegalArgumentException(
+                    link.getElder().getId().equals(callerId) ? "Family limit reached" : THEIR_LIST_IS_FULL);
         }
 
         link.setStatus(accept ? FamilyLinkStatus.ACTIVE : FamilyLinkStatus.DECLINED);
@@ -239,6 +255,7 @@ public class FamilyService {
 
     @Transactional
     public FamilyLinkResponse setPrimary(UUID callerId, UUID linkId) {
+        organiserAccess.holdPeople(familyLinkRepository.findPeopleIn(linkId));
         FamilyLink link = getLink(linkId);
         if (!link.getElder().getId().equals(callerId)) {
             throw new IllegalArgumentException("Only the elder can choose the main contact");
@@ -272,14 +289,15 @@ public class FamilyService {
         return FamilyLinksResponse.builder()
                 .activeLinks(toResponses(active, callerId))
                 .incomingRequests(toResponses(pending.stream()
-                        .filter(l -> !l.getInitiatedBy().getId().equals(callerId)).toList(), callerId))
+                        .filter(l -> !l.getInitiatedBy().getId().equals(callerId)
+                                && !l.getInitiatedBy().isSuspended()).toList(), callerId))
                 .outgoingRequests(toResponses(pending.stream()
                         .filter(l -> l.getInitiatedBy().getId().equals(callerId)).toList(), callerId))
                 .build();
     }
 
     @Transactional(readOnly = true)
-    public FamilyAlertsResponse getAlerts(UUID callerId) {
+    public FamilyAlertsResponse getAlerts(UUID callerId, String language) {
         // An ACTIVE FamilyLink survives a block, so without this the SOS, inactivity
         // and Sealed-box alerts of an elder the caller has blocked (in either
         // direction) still streamed to that caller. Filter the ELDER side of the
@@ -298,20 +316,20 @@ public class FamilyService {
         }
         List<FamilyAlertResponse> alerts = familyAlertRepository
                 .findByElderIdInOrderByCreatedAtDesc(elderIds).stream()
-                .map(this::toAlertResponse)
+                .map(alert -> toAlertResponse(alert, language))
                 .toList();
         return FamilyAlertsResponse.builder().alerts(alerts).build();
     }
 
-    private FamilyAlertResponse toAlertResponse(FamilyAlert alert) {
+    private FamilyAlertResponse toAlertResponse(FamilyAlert alert, String language) {
         User elder = alert.getElder();
-        String elderName = DisplayNameResolver.fromUser(elder);
+        String elderName = displayName(elder);
         return FamilyAlertResponse.builder()
                 .id(alert.getId())
                 .elderId(elder.getId())
                 .elderName(elderName)
                 .type(alert.getType())
-                .body(alert.getBody())
+                .body(ServerWords.in(language, alert.getBody()))
                 .createdAt(alert.getCreatedAt())
                 .build();
     }

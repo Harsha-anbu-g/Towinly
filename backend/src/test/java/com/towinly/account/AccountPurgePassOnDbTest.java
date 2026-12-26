@@ -79,6 +79,8 @@ class AccountPurgePassOnDbTest {
     @MockitoBean com.towinly.common.service.TrustScoreService trustScoreService;
     @MockitoBean
     private S3Service s3Service;
+    @MockitoBean com.towinly.notification.service.ExpoPushService expoPushService;
+    @MockitoBean com.towinly.passon.service.KeyholderService keyholderService;
 
     @Autowired private AccountService accountService;
     @Autowired private PassOnItemRepository items;

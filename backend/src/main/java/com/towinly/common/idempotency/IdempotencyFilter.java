@@ -1,7 +1,7 @@
 package com.towinly.common.idempotency;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.towinly.common.dto.ErrorResponse;
+import com.towinly.common.words.Refusals;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ReadListener;
 import jakarta.servlet.ServletException;
@@ -16,6 +16,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.util.AntPathMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.UrlPathHelper;
 import org.springframework.web.util.ContentCachingResponseWrapper;
 
 import java.io.BufferedReader;
@@ -25,7 +26,6 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.time.LocalDateTime;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Set;
@@ -39,7 +39,7 @@ import java.util.regex.Pattern;
  * DELETE gets exactly one execution per key: a retry with the same key and the same
  * request receives the first attempt's answer (with {@code Idempotent-Replayed: true})
  * instead of running again. This is what stops a lost reply from turning one message,
- * one help request, one review or one SOS into two.
+ * one help request or one review into two.
  *
  * Requests without the header behave exactly as before, so app builds already on
  * people's phones keep working. Only successful answers (2xx) are kept: a request
@@ -61,13 +61,15 @@ public class IdempotencyFilter extends OncePerRequestFilter {
     /**
      * Never stored, whatever the client sends. Sign-in answers carry tokens; the
      * Sealed box answers carry decrypted letters, which must never sit in a second
-     * table in the clear; the assistant is open to signed-out visitors.
+     * table in the clear; the assistant is open to signed-out visitors. A second SOS must
+     * never be answered with the first one's result: SosRateLimiter stops doubles itself.
      */
     private static final List<String> EXCLUDED = List.of(
             "/api/auth/**",
             "/oauth2/**",
             "/login/oauth2/**",
             "/api/passon/sealed/**",
+            "/api/emergency/sos",
             "/api/assistant/**");
 
     private static final AntPathMatcher PATHS = new AntPathMatcher();
@@ -83,7 +85,7 @@ public class IdempotencyFilter extends OncePerRequestFilter {
         String contentType = request.getContentType();
         if (contentType != null && contentType.toLowerCase().startsWith("multipart/")) return true;
         if (request.getContentLengthLong() > MAX_BODY_BYTES) return true;
-        String path = request.getRequestURI();
+        String path = UrlPathHelper.defaultInstance.getPathWithinApplication(request);
         return EXCLUDED.stream().anyMatch(p -> PATHS.match(p, path));
     }
 
@@ -97,7 +99,7 @@ public class IdempotencyFilter extends OncePerRequestFilter {
         }
         String key = request.getHeader(HEADER).trim();
         if (!KEY_FORMAT.matcher(key).matches()) {
-            writeError(response, 400, "That request had an invalid Idempotency-Key.");
+            Refusals.write(objectMapper, request, response, 400, Refusals.SOMETHING_WENT_WRONG);
             return;
         }
 
@@ -113,11 +115,11 @@ public class IdempotencyFilter extends OncePerRequestFilter {
             return;
         }
         if (claim instanceof IdempotencyStore.InProgress) {
-            writeError(response, 409, "That request is still being processed. Please try again in a moment.");
+            Refusals.write(objectMapper, request, response, 409, "That request is still being processed. Please try again in a moment.");
             return;
         }
         if (claim instanceof IdempotencyStore.Mismatch) {
-            writeError(response, 422, "That Idempotency-Key was already used for a different request.");
+            Refusals.write(objectMapper, request, response, 422, Refusals.SOMETHING_WENT_WRONG);
             return;
         }
 
@@ -173,13 +175,6 @@ public class IdempotencyFilter extends OncePerRequestFilter {
         } catch (NoSuchAlgorithmException impossible) {
             throw new IllegalStateException("SHA-256 is always available", impossible);
         }
-    }
-
-    private void writeError(HttpServletResponse response, int status, String message) throws IOException {
-        response.setStatus(status);
-        response.setContentType("application/json");
-        objectMapper.writeValue(response.getOutputStream(),
-                new ErrorResponse(message, status, LocalDateTime.now()));
     }
 
     /** Reads the body once so it can be both fingerprinted and handed to the controller. */

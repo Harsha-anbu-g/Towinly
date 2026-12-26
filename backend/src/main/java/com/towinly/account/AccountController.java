@@ -1,5 +1,6 @@
 package com.towinly.account;
 
+import com.towinly.common.words.ServerWords;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -19,11 +20,16 @@ public class AccountController {
 
     private final AccountService accountService;
 
-    /** GDPR Article 15 — download everything we hold about you. */
+    /** GDPR Article 15 — a copy of your own data. The copy itself says what it leaves out. */
     @GetMapping("/export")
-    public ResponseEntity<Map<String, Object>> exportData(Authentication auth) {
+    public ResponseEntity<Map<String, Object>> exportData(Authentication auth,
+            @RequestHeader(name = "Accept-Language", required = false) String acceptLanguage) {
         UUID userId = UUID.fromString(auth.getName());
-        return ResponseEntity.ok(accountService.exportUserData(userId));
+        String language = ServerWords.languageOf(acceptLanguage);
+        Map<String, Object> copy = accountService.exportUserData(userId);
+        copy.put("aboutThisFile", AccountService.ABOUT_THIS_FILE.stream()
+                .map(line -> ServerWords.in(language, line)).toList());
+        return ResponseEntity.ok(copy);
     }
 
     /**

@@ -1,32 +1,40 @@
 package com.towinly.profile.service;
 
 import com.towinly.common.entity.User;
-import com.towinly.common.persistence.AfterCommit;
+import com.towinly.common.exception.RateLimitException;
 import com.towinly.common.repository.UserRepository;
 import com.towinly.common.service.S3Service;
 import com.towinly.common.service.TrustScoreService;
 import com.towinly.profile.dto.*;
 import com.towinly.profile.entity.*;
 import com.towinly.profile.repository.*;
+import com.towinly.common.service.Ages;
 import com.towinly.common.service.CoarseLocation;
 import com.towinly.common.service.PhoneNumbers;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import com.towinly.common.enums.ConnectionStatus;
 import com.towinly.common.enums.ConnectionType;
 import com.towinly.common.enums.TrustLevel;
 import com.towinly.common.enums.UserRole;
+import com.towinly.common.enums.VerificationStatus;
 import com.towinly.block.service.BlockService;
 import java.math.BigDecimal;
 import java.util.UUID;
 
 import com.towinly.embedding.EmbeddingIndex;
 import com.towinly.embedding.EmbeddingText;
+import com.towinly.geocoding.PlaceSearchUnavailableException;
 
 @Service
 @RequiredArgsConstructor
 public class ProfileService {
+
+    /** For people who help. Family members save their profile the same way and have no such limit. */
+    private static final int MAX_HELPER_AGE = 80;
 
     private final UserRepository userRepository;
     private final ElderProfileRepository elderProfileRepository;
@@ -43,6 +51,7 @@ public class ProfileService {
     // A refused change reveals the number is a member's, so changes are capped per user.
     private final com.towinly.profile.security.PhoneChangeRateLimiter phoneChangeRateLimiter;
     private final EmbeddingIndex embeddingIndex;
+    private final PlatformTransactionManager transactionManager;
 
     @Transactional
     public ProfileResponse createOrUpdateElderProfile(UUID userId, ElderProfileRequest request) {
@@ -69,6 +78,9 @@ public class ProfileService {
             user.setDateOfBirth(request.getDateOfBirth());
             userRepository.save(user);
         }
+        if (user.getRole() == UserRole.BOTH) {
+            helperProfileRepository.findByUserId(userId).ifPresent(other -> other.setName(request.getName()));
+        }
         if (user.getRole() == UserRole.FAMILY) {
             helperProfileRepository.findByUserId(userId).ifPresent(other -> {
                 profile.setPhotoUrl(onePhoto(userId, profile.getPhotoUrl(), other.getPhotoUrl()));
@@ -87,6 +99,11 @@ public class ProfileService {
         oneSaveAtATime(userId);
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        boolean tooOld = request.getAge() > MAX_HELPER_AGE || request.getDateOfBirth() != null
+                && java.time.Period.between(request.getDateOfBirth(), java.time.LocalDate.now()).getYears() > MAX_HELPER_AGE;
+        if (helpsPeople(user) && tooOld) {
+            throw new IllegalArgumentException("Please use " + MAX_HELPER_AGE + " or less.");
+        }
 
         HelperProfile profile = helperProfileRepository.findByUserId(userId)
                 .orElseGet(() -> HelperProfile.builder().user(user).photoUrl(takeAccountPhoto(user)).build());
@@ -108,6 +125,9 @@ public class ProfileService {
             user.setDateOfBirth(request.getDateOfBirth());
             userRepository.save(user);
         }
+        if (user.getRole() == UserRole.BOTH) {
+            elderProfileRepository.findByUserId(userId).ifPresent(other -> other.setName(request.getName()));
+        }
         if (user.getRole() == UserRole.FAMILY) {
             elderProfileRepository.findByUserId(userId).ifPresent(other -> {
                 profile.setPhotoUrl(onePhoto(userId, profile.getPhotoUrl(), other.getPhotoUrl()));
@@ -121,7 +141,7 @@ public class ProfileService {
         return buildProfileResponse(user, null, profile);
     }
 
-    @Transactional
+    /** Not one transaction: the town is looked up first, so no database connection waits for the map company. */
     @org.springframework.cache.annotation.CacheEvict(cacheNames = {"discovery-elders", "discovery-helpers"}, allEntries = true)
     public void updateLocation(UUID userId, Double lat, Double lng, String cityHint) {
         // SEC-01: snap to the 0.02 degree cell before storing. The phone already
@@ -134,19 +154,34 @@ public class ProfileService {
         BigDecimal snappedLng = CoarseLocation.snapLng(lng);
         boolean hasPoint = snappedLat != null && snappedLng != null;
         // Only the snapped point leaves for the geocoder: it is an outside service.
-        String city = hasPoint
-                ? geocodingService.reverseGeocode(snappedLat.doubleValue(), snappedLng.doubleValue())
-                : null;
-        if (city == null && cityHint != null && !cityHint.isBlank()) city = cityHint.trim();
+        String found = hasPoint ? townAt(userId, snappedLat, snappedLng) : null;
+        String city = found == null && cityHint != null && !cityHint.isBlank() ? cityHint.trim() : found;
 
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
-        if (hasPoint) {
-            user.setLocationLat(snappedLat);
-            user.setLocationLng(snappedLng);
+        new TransactionTemplate(transactionManager).executeWithoutResult(saving -> {
+            User user = userRepository.findById(userId)
+                    .orElseThrow(() -> new IllegalArgumentException("User not found"));
+            // The old town must not name a place the person has left.
+            if (city != null || (hasPoint && moves(user, snappedLat, snappedLng))) user.setCity(city);
+            if (hasPoint) {
+                user.setLocationLat(snappedLat);
+                user.setLocationLng(snappedLng);
+            }
+            userRepository.save(user);
+        });
+    }
+
+    /** The town at a point, or null when nobody can say. The point is saved either way. */
+    private String townAt(UUID userId, BigDecimal lat, BigDecimal lng) {
+        try {
+            return geocodingService.reverseGeocode(userId, lat.doubleValue(), lng.doubleValue());
+        } catch (PlaceSearchUnavailableException | RateLimitException noAnswer) {
+            return null;
         }
-        if (city != null) user.setCity(city);
-        userRepository.save(user);
+    }
+
+    private static boolean moves(User user, BigDecimal lat, BigDecimal lng) {
+        return user.getLocationLat() != null && user.getLocationLng() != null
+                && (user.getLocationLat().compareTo(lat) != 0 || user.getLocationLng().compareTo(lng) != 0);
     }
 
     /** Show or hide this person's town on what other people see. Distances stay. */
@@ -174,12 +209,19 @@ public class ProfileService {
             helper.setPhotoUrl(photoUrl);
             helperProfileRepository.save(helper);
         }
-        if (elder != null || helper != null) return;
+        if (elder != null || helper != null) {
+            trustScoreService.recalculate(userId);
+            return;
+        }
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
         deleteOldPhoto(userId, user.getPhotoUrl());
         user.setPhotoUrl(photoUrl);
         userRepository.save(user);
+    }
+
+    private static boolean helpsPeople(User user) {
+        return user.getRole() == UserRole.HELPER || user.getRole() == UserRole.BOTH;
     }
 
     /** A save writes every field back, so a photo that arrived meanwhile would be put back to the old one. */
@@ -188,7 +230,7 @@ public class ProfileService {
     }
 
     private void deleteOldPhoto(UUID userId, String oldUrl) {
-        if (oldUrl != null) AfterCommit.run(() -> s3Service.deleteFile(userId, oldUrl));
+        if (oldUrl != null) s3Service.deleteFile(userId, oldUrl);
     }
 
     /**
@@ -229,6 +271,7 @@ public class ProfileService {
         user.setPhoneOtpFor(null);
         user.setPhoneOtpExpiresAt(null);
         userRepository.save(user);
+        trustScoreService.recalculate(userId);
         return buildProfileResponse(user, null, null);
     }
 
@@ -325,9 +368,11 @@ public class ProfileService {
 
     private ProfileResponse buildProfileResponse(User user, ElderProfile elder, HelperProfile helper,
                                                  boolean isSelf, boolean socialsVisible) {
+        boolean idVerified = user.getVerificationStatus() == VerificationStatus.VERIFIED;
         int score = user.getTrustScore() != null ? (int) Math.round(user.getTrustScore()) : 0;
-        // Email, phone, date of birth, and sign-in metadata are the owner's
-        // business only — other users get the public fields (name, bio, trust).
+        // Email, phone, date of birth, sign-in metadata and an ID check that is
+        // waiting or refused are the owner's business only — other users get the
+        // public fields (name, bio, trust).
         ProfileResponse.ProfileResponseBuilder builder = ProfileResponse.builder()
                 .userId(user.getId())
                 .username(user.getUsername())
@@ -340,7 +385,8 @@ public class ProfileService {
                 .role(user.getRole().name())
                 .trustScore(score)
                 .trustTier(TrustScoreService.tierFor(score))
-                .verificationStatus(user.getVerificationStatus().name())
+                .verificationStatus((isSelf || idVerified ? user.getVerificationStatus() : VerificationStatus.NONE).name())
+                .idVerified(idVerified)
                 .phoneVerified(user.isPhoneVerified())
                 .phone(isSelf ? user.getPhone() : null)
                 .city(isSelf ? user.getCity() : user.cityForOthers())
@@ -349,7 +395,7 @@ public class ProfileService {
 
         if (elder != null) {
             builder.name(elder.getName())
-                    .age(elder.getAge())
+                    .age(Ages.shown(user, elder.getAge()))
                     .photoUrl(s3Service.presignedUrl(elder.getPhotoUrl()))
                     .bio(elder.getBio())
                     .interests(elder.getInterests())
@@ -362,8 +408,9 @@ public class ProfileService {
         }
 
         if (helper != null) {
-            builder.name(helper.getName())
-                    .age(helper.getAge())
+            // The elder profile's name comes first, as in DisplayNameResolver.
+            if (elder == null || elder.getName() == null || elder.getName().isBlank()) builder.name(helper.getName());
+            builder.age(Ages.shown(user, helper.getAge()))
                     .photoUrl(s3Service.presignedUrl(helper.getPhotoUrl()))
                     .bio(helper.getBio())
                     .languages(helper.getLanguages())

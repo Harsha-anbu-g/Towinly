@@ -46,7 +46,7 @@ public class AssistantController {
         rateLimiter.check(userId, http.getRemoteAddr());
         // The site sends the language the person picked (English, French or Tamil),
         // so the tortoise answers in it.
-        String language = AssistantService.languageOf(http.getHeader("Accept-Language"));
+        String language = com.towinly.common.words.ServerWords.languageOf(http.getHeader("Accept-Language"));
         AssistantService.Answer answer = assistantService.answerWithAction(request, userId, language);
         return ResponseEntity.ok(new ChatResponse(answer.reply(), answer.action()));
     }

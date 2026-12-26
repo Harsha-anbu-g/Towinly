@@ -1,12 +1,16 @@
 package com.towinly.feedback.controller;
 
 import com.towinly.auth.security.IpRateLimiter;
+import com.towinly.admin.AdminService;
 import com.towinly.feedback.dto.FeedbackRequest;
 import com.towinly.feedback.dto.FeedbackResponse;
 import com.towinly.feedback.service.FeedbackService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -28,7 +32,8 @@ public class FeedbackController {
     }
 
     @GetMapping("/api/admin/feedback")
-    public ResponseEntity<List<FeedbackResponse>> getAll() {
-        return ResponseEntity.ok(feedbackService.getAll());
+    public ResponseEntity<List<FeedbackResponse>> getAll(
+            @PageableDefault(size = AdminService.DEFAULT_PAGE_SIZE, sort = {"createdAt", "id"}, direction = Sort.Direction.DESC) Pageable pageable) {
+        return ResponseEntity.ok(feedbackService.getAll(pageable));
     }
 }

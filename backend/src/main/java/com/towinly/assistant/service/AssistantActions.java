@@ -10,6 +10,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * Turns a proposal tool call into the one thing the app may ask the person to
@@ -29,6 +30,23 @@ final class AssistantActions {
     private static final int MAX_TITLE = 200;
     private static final int MAX_DESCRIPTION = 2000;
 
+    /** A street and its postcode leave two marks side by side; one set of words is enough. */
+    private static final Pattern MARK = Pattern.compile("(?i)\\[(address|number|email)](?:[\\s,]*\\[\\1])*");
+
+    private static final Map<String, Map<String, String>> LEFT_OUT = Map.of(
+            "en", Map.of(
+                    "address", "an address I will share in the chat",
+                    "number", "a number I will share in the chat",
+                    "email", "an email I will share in the chat"),
+            "fr", Map.of(
+                    "address", "une adresse que je donnerai dans la discussion",
+                    "number", "un numéro que je donnerai dans la discussion",
+                    "email", "un courriel que je donnerai dans la discussion"),
+            "ta", Map.of(
+                    "address", "உரையாடலில் நான் பகிரும் முகவரி",
+                    "number", "உரையாடலில் நான் பகிரும் எண்",
+                    "email", "உரையாடலில் நான் பகிரும் மின்னஞ்சல்"));
+
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private AssistantActions() {}
@@ -38,21 +56,21 @@ final class AssistantActions {
     }
 
     /** The app action for a proposal call, or empty for a read tool or an unusable proposal. */
-    static Optional<AssistantService.Action> toAction(LlmReply.ToolCall call) {
+    static Optional<AssistantService.Action> toAction(LlmReply.ToolCall call, String language) {
         return switch (call.name()) {
             case PROPOSE_CHECK_IN -> Optional.of(new AssistantService.Action("checkInToday", Map.of()));
-            case PROPOSE_HELP_REQUEST -> helpRequest(call.arguments());
+            case PROPOSE_HELP_REQUEST -> helpRequest(call.arguments(), language);
             default -> Optional.empty();
         };
     }
 
-    private static Optional<AssistantService.Action> helpRequest(String json) {
+    private static Optional<AssistantService.Action> helpRequest(String json, String language) {
         Map<String, Object> raw = parse(json);
-        String title = text(raw.get("title"), MAX_TITLE);
+        String title = text(raw.get("title"), MAX_TITLE, language);
         if (title.isBlank()) return Optional.empty();
         Map<String, Object> args = new LinkedHashMap<>();
         args.put("title", title);
-        String description = text(raw.get("description"), MAX_DESCRIPTION);
+        String description = text(raw.get("description"), MAX_DESCRIPTION, language);
         args.put("description", description.isBlank() ? null : description);
         args.put("category", oneOf(raw.get("category"), NeedCategory.class, NeedCategory.OTHER).name());
         args.put("urgency", oneOf(raw.get("urgency"), NeedUrgency.class, NeedUrgency.NORMAL).name());
@@ -68,9 +86,16 @@ final class AssistantActions {
         }
     }
 
-    private static String text(Object value, int max) {
+    private static String text(Object value, int max, String language) {
         if (value == null) return "";
-        return PromptSanitizer.clean(value.toString(), max).replace('\n', ' ').replace('\r', ' ').trim();
+        return PromptSanitizer.clean(inWords(value.toString(), language), max).replace('\n', ' ').replace('\r', ' ').trim();
+    }
+
+    /** The marks PiiGuard left where it took something out, as the words the person would use. */
+    private static String inWords(String text, String language) {
+        Map<String, String> words = LEFT_OUT.getOrDefault(language, LEFT_OUT.get("en"));
+        String out = MARK.matcher(text).replaceAll(m -> " " + words.get(m.group(1).toLowerCase(Locale.ROOT)) + " ");
+        return out.equals(text) ? text : out.replaceAll(" {2,}", " ").replaceAll(" ([.,;:!?)])", "$1").trim();
     }
 
     private static <E extends Enum<E>> E oneOf(Object value, Class<E> type, E fallback) {

@@ -7,6 +7,8 @@ import com.towinly.common.service.DisplayNameResolver;
 import com.towinly.family.entity.FamilyAlert;
 import com.towinly.family.repository.FamilyAlertRepository;
 import com.towinly.family.repository.FamilyLinkRepository;
+import com.towinly.profile.repository.ElderProfileRepository;
+import com.towinly.profile.repository.HelperProfileRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -48,6 +50,8 @@ public class PassOnAlertService {
 
     private final FamilyAlertRepository familyAlerts;
     private final FamilyLinkRepository familyLinks;
+    private final ElderProfileRepository elderProfiles;
+    private final HelperProfileRepository helperProfiles;
 
     /**
      * "Margaret has asked Sarah to hold a key to her Sealed box."
@@ -96,7 +100,7 @@ public class PassOnAlertService {
                 .build());
     }
 
-    private static String name(User user) {
-        return DisplayNameResolver.fromUser(user);
+    private String name(User user) {
+        return DisplayNameResolver.resolve(elderProfiles, helperProfiles, user);
     }
 }

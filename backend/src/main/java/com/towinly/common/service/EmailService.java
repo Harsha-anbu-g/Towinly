@@ -1,5 +1,6 @@
 package com.towinly.common.service;
 
+import com.towinly.common.enums.UserRole;
 import com.towinly.common.seed.DemoDataSeeder;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,9 +27,9 @@ import java.util.stream.Collectors;
 @Service
 public class EmailService {
 
-    // Bounded timeouts, as in LlmClient and GeocodingService: a send happens
-    // inside the signup request, so a hung Brevo call would park a Tomcat thread
-    // indefinitely. Read is roomier than geocoding's 3s (mail is not latency
+    // Bounded timeouts, as in LlmClient and GeocodingService: a send runs on one
+    // of the few OutsideCalls threads, so a hung Brevo call would hold up every
+    // other mail and text. Read is roomier than geocoding's 3s (mail is not latency
     // critical) but still far short of holding a thread open.
     private static final int CONNECT_TIMEOUT_MS = 5000;
     private static final int READ_TIMEOUT_MS = 10000;
@@ -67,12 +68,24 @@ public class EmailService {
                 && fromEmail != null && !fromEmail.isBlank();
     }
 
-    public void sendVerificationEmail(String to, String verifyLink) {
+    /** Names the username and who it is for, because each link makes the account its own form asked for. */
+    public void sendVerificationEmail(String to, String username, UserRole role, String verifyLink) {
         send(to, "Verify your Towinly email",
                 "Welcome to Towinly!\n\n" +
+                "This link makes the account with the username " + username + ", for " + whoItIsFor(role) + ".\n\n" +
                 "Please confirm your email by opening this link:\n" +
                 verifyLink + "\n\n" +
-                "This link expires in 24 hours. If you didn't sign up, you can ignore this email.");
+                "This link expires in 24 hours. If this is not the username you chose, or you didn't sign up, " +
+                "please do not open it. You can ignore this email.");
+    }
+
+    private static String whoItIsFor(UserRole role) {
+        return switch (role) {
+            case HELPER -> "a helper";
+            case FAMILY -> "family";
+            case BOTH -> "an elder who also helps";
+            default -> "an elder";
+        };
     }
 
     /**
@@ -103,6 +116,17 @@ public class EmailService {
                 "Your Towinly account is now linked to Google.\n\n" +
                 whatHappened +
                 "If this was not you, please set a new password now and write to us.");
+    }
+
+    /** Sent whenever a password was set, changed or reset, so the owner can stop somebody else who did it. */
+    public void sendPasswordChangedEmail(String to, String forgotPasswordLink) {
+        send(to, "Your Towinly password was changed",
+                "The password for your Towinly account was just changed.\n\n" +
+                "If this was you, there is nothing more to do.\n\n" +
+                "If this was not you:\n" +
+                "1. Use \"Forgot password\" at once to choose a new password:\n" +
+                forgotPasswordLink + "\n" +
+                "2. Then write to help@towinly.com.");
     }
 
     public void sendPasswordResetEmail(String to, String resetLink) {
@@ -154,7 +178,7 @@ public class EmailService {
         } catch (Exception e) {
             // A mail outage must never fail the signup — the account is created and
             // the user can request a fresh link later via "resend". Log and move on.
-            log.error("Failed to send \"{}\": {}", subject, e.getMessage());
+            log.error("Failed to send \"{}\": {}", subject, e.getClass().getSimpleName());
             return false;
         }
     }

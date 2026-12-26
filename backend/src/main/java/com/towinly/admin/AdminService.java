@@ -3,10 +3,10 @@ package com.towinly.admin;
 import com.towinly.account.AccountService;
 import com.towinly.admin.dto.*;
 import com.towinly.common.entity.User;
-import com.towinly.common.persistence.AfterCommit;
 import com.towinly.common.enums.VerificationStatus;
 import com.towinly.common.repository.UserRepository;
 import com.towinly.common.seed.DemoDataSeeder;
+import com.towinly.common.service.ProfilePhotoResolver;
 import com.towinly.common.service.S3Service;
 import com.towinly.common.service.TrustScoreService;
 import com.towinly.connection.repository.ConnectionRepository;
@@ -20,6 +20,7 @@ import com.towinly.review.repository.ReviewRepository;
 import com.towinly.trust.repository.TrustProgressionLogRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -53,18 +54,20 @@ public class AdminService {
     private final TrustScoreService trustScoreService;
     private final AccountService accountService;
     private final com.towinly.reunion.service.ReunionOrganiserAccess organiserAccess;
+    private final com.towinly.notification.repository.PushTokenRepository pushTokenRepository;
     // ObjectProvider because the seeder bean only exists when app.demo.seed-enabled=true.
     private final ObjectProvider<DemoDataSeeder> demoDataSeeder;
 
     /** Newest first, one bounded page — the default the panel gets when it asks for no page. */
     private static Pageable defaultPage() {
-        return PageRequest.of(0, DEFAULT_PAGE_SIZE, Sort.by(Sort.Direction.DESC, "createdAt"));
+        return PageRequest.of(0, DEFAULT_PAGE_SIZE, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
     }
 
     public List<AdminUserResponse> getAllUsers() {
         return getAllUsers(defaultPage());
     }
 
+    @Transactional(readOnly = true)
     public List<AdminUserResponse> getAllUsers(Pageable pageable) {
         return userRepository.findAll(pageable).getContent().stream()
                 .map(u -> AdminUserResponse.builder()
@@ -77,35 +80,32 @@ public class AdminService {
                         .isActive(u.getIsActive())
                         .verificationStatus(u.getVerificationStatus().name())
                         .phoneVerified(u.isPhoneVerified())
-                        .photoUrl(getPhotoUrl(u.getId()))
+                        .photoUrl(s3Service.presignedUrl(
+                                ProfilePhotoResolver.resolve(elderProfileRepository, helperProfileRepository, u)))
                         .createdAt(u.getCreatedAt())
                         .build())
                 .collect(Collectors.toList());
     }
 
-    private String getPhotoUrl(UUID userId) {
-        var elder = elderProfileRepository.findByUserId(userId).orElse(null);
-        if (elder != null) return s3Service.presignedUrl(elder.getPhotoUrl());
-        var helper = helperProfileRepository.findByUserId(userId).orElse(null);
-        if (helper != null) return s3Service.presignedUrl(helper.getPhotoUrl());
-        return null;
-    }
-
     @Transactional
+    @CacheEvict(cacheNames = {"discovery-elders", "discovery-helpers"}, allEntries = true)
     public void suspendUser(UUID userId) {
+        organiserAccess.holdPeople(List.of(userId));
         User user = getUser(userId);
-        // Admins must never be suspendable: a suspended account can still log in but is
-        // blocked from every admin API call, so suspending an admin locks it out of the
-        // very panel needed to reverse it. Mirror the delete guard, which already
+        // Admins must never be suspendable: a suspended account cannot log in, so suspending
+        // an admin locks it out of the very panel needed to reverse it. Mirror the delete guard, which already
         // protects admin accounts.
         if (user.getRole() == com.towinly.common.enums.UserRole.ADMIN) {
             throw new IllegalArgumentException("Cannot suspend an admin account");
         }
         user.setIsActive(false);
         userRepository.save(user);
+        pushTokenRepository.deleteByUserId(userId);
+        organiserAccess.releaseEverywhere(userId);
     }
 
     @Transactional
+    @CacheEvict(cacheNames = {"discovery-elders", "discovery-helpers"}, allEntries = true)
     public void unsuspendUser(UUID userId) {
         User user = getUser(userId);
         user.setIsActive(true);
@@ -113,29 +113,33 @@ public class AdminService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = {"discovery-elders", "discovery-helpers"}, allEntries = true)
     public void deleteUserPhoto(UUID userId) {
+        // Waits for a profile save in progress, which would write the removed photo back.
+        connectionRepository.lockUntilCommit(com.towinly.common.persistence.AdvisoryLocking.key("profile", userId));
         var elder = elderProfileRepository.findByUserId(userId).orElse(null);
         if (elder != null && elder.getPhotoUrl() != null) {
-            deleteAfterCommit(userId, elder.getPhotoUrl());
+            deleteStoredFile(userId, elder.getPhotoUrl());
             elder.setPhotoUrl(null);
             elderProfileRepository.save(elder);
         }
         var helper = helperProfileRepository.findByUserId(userId).orElse(null);
         if (helper != null && helper.getPhotoUrl() != null) {
-            deleteAfterCommit(userId, helper.getPhotoUrl());
+            deleteStoredFile(userId, helper.getPhotoUrl());
             helper.setPhotoUrl(null);
             helperProfileRepository.save(helper);
         }
         User user = userRepository.findById(userId).orElse(null);
         if (user != null && user.getPhotoUrl() != null) {
-            deleteAfterCommit(userId, user.getPhotoUrl());
+            deleteStoredFile(userId, user.getPhotoUrl());
             user.setPhotoUrl(null);
             userRepository.save(user);
         }
+        if (user != null) trustScoreService.recalculate(userId);
     }
 
-    private void deleteAfterCommit(UUID ownerId, String url) {
-        AfterCommit.run(() -> s3Service.deleteFile(ownerId, url));
+    private void deleteStoredFile(UUID ownerId, String url) {
+        s3Service.deleteFile(ownerId, url);
     }
 
     /**
@@ -151,6 +155,7 @@ public class AdminService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = {"discovery-elders", "discovery-helpers"}, allEntries = true)
     public void deleteUser(UUID adminId, UUID userId) {
         if (adminId.equals(userId)) {
             throw new IllegalArgumentException("Cannot delete your own admin account");
@@ -168,6 +173,7 @@ public class AdminService {
         return getPendingVerifications(defaultPage());
     }
 
+    @Transactional(readOnly = true)
     public List<AdminVerificationResponse> getPendingVerifications(Pageable pageable) {
         return userRepository.findByVerificationStatus(VerificationStatus.PENDING, pageable)
                 .stream()
@@ -184,6 +190,7 @@ public class AdminService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = {"discovery-elders", "discovery-helpers"}, allEntries = true)
     public void approveVerification(UUID userId) {
         User user = getUserForUpdate(userId);
         user.setVerificationStatus(VerificationStatus.VERIFIED);
@@ -192,20 +199,23 @@ public class AdminService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = {"discovery-elders", "discovery-helpers"}, allEntries = true)
     public void rejectVerification(UUID userId) {
         User user = getUserForUpdate(userId);
         if (user.getIdDocumentUrl() != null) {
-            deleteAfterCommit(userId, user.getIdDocumentUrl());
+            deleteStoredFile(userId, user.getIdDocumentUrl());
             user.setIdDocumentUrl(null);
         }
         user.setVerificationStatus(VerificationStatus.REJECTED);
         userRepository.save(user);
+        trustScoreService.recalculate(userId);
     }
 
     public List<AdminReportResponse> getAllReports() {
         return getAllReports(defaultPage());
     }
 
+    @Transactional(readOnly = true)
     public List<AdminReportResponse> getAllReports(Pageable pageable) {
         return reportRepository.findAllWithUsers(pageable).stream()
                 .map(r -> AdminReportResponse.builder()
@@ -233,6 +243,7 @@ public class AdminService {
         return getAllReviews(safetyConcernOnly, defaultPage());
     }
 
+    @Transactional(readOnly = true)
     public List<AdminReviewResponse> getAllReviews(boolean safetyConcernOnly, Pageable pageable) {
         var reviews = safetyConcernOnly
                 ? reviewRepository.findBySafetyConcernTrue(pageable)
@@ -264,6 +275,7 @@ public class AdminService {
         return getAllConnections(defaultPage());
     }
 
+    @Transactional(readOnly = true)
     public List<AdminConnectionResponse> getAllConnections(Pageable pageable) {
         return connectionRepository.findAll(pageable).getContent().stream()
                 .map(c -> AdminConnectionResponse.builder()
@@ -283,18 +295,16 @@ public class AdminService {
         organiserAccess.holdPeople(people);
         trustProgressionLogRepository.deleteByConnectionId(connectionId);
         messageRepository.deleteByConnectionId(connectionId);
-        connectionRepository.findById(connectionId).ifPresent(connection -> {
-            connectionRepository.delete(connection);
-            trustScoreService.recalculate(connection.getUserA().getId());
-            trustScoreService.recalculate(connection.getUserB().getId());
-        });
+        connectionRepository.findById(connectionId).ifPresent(connectionRepository::delete);
         if (people.size() == 2) organiserAccess.releaseIfNoLongerAllowed(people.get(0), people.get(1));
+        trustScoreService.recalculateAll(people.toArray(UUID[]::new));
     }
 
     public List<AdminNeedResponse> getAllNeeds() {
         return getAllNeeds(defaultPage());
     }
 
+    @Transactional(readOnly = true)
     public List<AdminNeedResponse> getAllNeeds(Pageable pageable) {
         return needRepository.findAll(pageable).getContent().stream()
                 .map(n -> AdminNeedResponse.builder()
@@ -314,10 +324,12 @@ public class AdminService {
         needRepository.deleteById(needId);
     }
 
+    @Transactional(readOnly = true)
     public List<AdminMessageResponse> getAllMessages() {
         return getAllMessages(defaultPage());
     }
 
+    @Transactional(readOnly = true)
     public List<AdminMessageResponse> getAllMessages(Pageable pageable) {
         return messageRepository.findAll(pageable).getContent().stream()
                 .map(m -> AdminMessageResponse.builder()

@@ -117,8 +117,10 @@ class PassOnControllerSheetTest {
     void setUp() {
         Clock clock = Clock.fixed(TODAY, ZoneOffset.UTC);
         KeyholderService keyholders = new KeyholderService(keyholderRepository, familyLinks,
-                settings, opens, users, elderProfiles, helperProfiles, alerts, new ReleaseGate(settings), clock);
-        SealedBoxService sealedBox = new SealedBoxService(sealedItems, settings, opens, users,
+                settings, opens, users, elderProfiles, helperProfiles, alerts, new ReleaseGate(settings),
+                org.mockito.Mockito.mock(com.towinly.block.service.BlockService.class), clock,
+                org.mockito.Mockito.mock(com.towinly.reunion.service.ReunionOrganiserAccess.class));
+        SealedBoxService sealedBox = new SealedBoxService(sealedItems, settings, opens, users, elderProfiles, helperProfiles,
                 crypto, passwordEncoder, new SealedRevealRateLimiter(clock), alerts, keyholders,
                 new ReleaseContact(RELEASE_CONTACT_EMAIL), new ReleaseGate(settings), clock);
 

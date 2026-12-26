@@ -53,6 +53,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -65,6 +67,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.TemporalAdjusters;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -180,6 +183,7 @@ public class DemoDataSeeder implements ApplicationRunner {
     private final SealedBoxService sealedBoxService;
     private final KeyholderService keyholderService;
     private final SealedCryptoService sealedCryptoService;
+    private final ApplicationEventPublisher events;
 
     // When true (default), wipe content accumulated on the public demo accounts
     // on each boot before re-seeding, so the demo always shows a clean, minimal
@@ -187,7 +191,11 @@ public class DemoDataSeeder implements ApplicationRunner {
     @Value("${app.demo.reset-enabled:true}")
     private boolean resetEnabled;
 
+    /** The demo accounts are back at their baseline. One that was deleted has a new id now. */
+    record DemoWasReset() {}
+
     @Override
+    @CacheEvict(cacheNames = {"discovery-elders", "discovery-helpers"}, allEntries = true)
     public void run(ApplicationArguments args) {
         // The transaction lives INSIDE this try via TransactionTemplate, not on
         // run() itself. If run() were @Transactional, a caught seeding error would
@@ -210,9 +218,11 @@ public class DemoDataSeeder implements ApplicationRunner {
      * in its own transaction; exceptions propagate to the caller, which logs and
      * swallows them so a failed reset never disrupts the running app.
      */
+    @CacheEvict(cacheNames = {"discovery-elders", "discovery-helpers"}, allEntries = true)
     public void resetDemo() {
         if (!resetEnabled) return;
         new TransactionTemplate(transactionManager).executeWithoutResult(status -> seed());
+        events.publishEvent(new DemoWasReset());
     }
 
     /** Whether {@link #resetDemo()} will actually restore the baseline, or
@@ -737,7 +747,7 @@ public class DemoDataSeeder implements ApplicationRunner {
         seedTamilNaduElderBoxes(lakshmi, meena, karthik, arjun);
         seedReunions(margaret, sarah, grace, james);
 
-        for (User u : demoUsers) {
+        for (User u : demoUsers.stream().sorted(Comparator.comparing(User::getId)).toList()) {
             try {
                 trustScoreService.recalculate(u.getId());
             } catch (Exception e) {
@@ -750,7 +760,7 @@ public class DemoDataSeeder implements ApplicationRunner {
     /**
      * Delete all content owned by or involving a demo user, while keeping the
      * account and profile so the persona stays stable across resets. Deletion
-     * order respects foreign keys: messages → (per owned need) applications +
+     * order respects foreign keys: blocks → messages → (per owned need) applications +
      * reviews → applications/reviews/reports by user → needs → trust logs →
      * family alerts/delegated powers/links → connections → emergency contacts →
      * streak. Reviews and applications that
@@ -760,7 +770,7 @@ public class DemoDataSeeder implements ApplicationRunner {
      */
     private void purgeDemoContent(User u) {
         UUID id = u.getId();
-        userBlockRepository.deleteAllByBlockerId(id);
+        userBlockRepository.deleteAllTouching(id);
         messageRepository.deleteByConnectionUserIdOrSenderId(id);
         needRepository.findByElderIdOrderByCreatedAtDesc(id, Pageable.unpaged())
                 .forEach(n -> {
@@ -821,10 +831,9 @@ public class DemoDataSeeder implements ApplicationRunner {
             // from the trust ladder, and the seeder used to plant reviews that way.
             if (!demoIds.contains(r.getReviewer().getId()) || !demoIds.contains(r.getReviewee().getId())) continue;
             boolean fullyTrusted = connectionRepository
-                    .findBetweenUsers(r.getReviewer().getId(), r.getReviewee().getId())
-                    .filter(c -> c.getStatus() == ConnectionStatus.ACTIVE
-                            && c.getCurrentTrustLevel() == TrustLevel.TRUSTED)
-                    .isPresent();
+                    .findAllBetweenUsers(r.getReviewer().getId(), r.getReviewee().getId()).stream()
+                    .anyMatch(c -> c.getStatus() == ConnectionStatus.ACTIVE
+                            && c.getCurrentTrustLevel() == TrustLevel.TRUSTED);
             if (!fullyTrusted) {
                 log.info("Retiring pre-gate demo review {} → {}",
                         r.getReviewer().getEmail(), r.getReviewee().getEmail());
@@ -865,16 +874,16 @@ public class DemoDataSeeder implements ApplicationRunner {
     /** See the call site: clears the pre-swap Tom family story out of additive-mode
      *  DBs (old shared flag, old family notes, stale Sarah → Tom request). */
     private void retireTomFamilyStory(User margaret, User tom, User sarah) {
-        connectionRepository.findBetweenUsers(margaret.getId(), tom.getId()).ifPresent(c -> {
+        connectionRepository.findAllBetweenUsers(margaret.getId(), tom.getId()).forEach(c -> {
             if (Boolean.TRUE.equals(c.getSharedWithFamily())) {
                 c.setSharedWithFamily(false);
                 connectionRepository.save(c);
             }
             messageRepository.deleteByConnectionIdAndChannel(c.getId(), MessageChannel.FAMILY_UPDATES);
         });
-        connectionRepository.findBetweenUsers(sarah.getId(), tom.getId())
+        connectionRepository.findAllBetweenUsers(sarah.getId(), tom.getId()).stream()
                 .filter(c -> c.getType() == ConnectionType.FAMILY && c.getStatus() == ConnectionStatus.PENDING)
-                .ifPresent(connectionRepository::delete);
+                .forEach(connectionRepository::delete);
     }
 
     /** See the call site: clears the pre-swap Harsha family story out of
@@ -884,7 +893,7 @@ public class DemoDataSeeder implements ApplicationRunner {
      *  between the two public accounts. The derived Sarah ↔ Harsha family chat
      *  and the stale first-meeting alert naming Harsha go with it. */
     private void retireHarshaFamilyStory(User margaret, User harsha, User sarah) {
-        connectionRepository.findBetweenUsers(margaret.getId(), harsha.getId()).ifPresent(c -> {
+        connectionRepository.findAllBetweenUsers(margaret.getId(), harsha.getId()).forEach(c -> {
             messageRepository.deleteByConnectionId(c.getId());
             connectionRepository.delete(c);
         });
@@ -1517,6 +1526,7 @@ public class DemoDataSeeder implements ApplicationRunner {
                 if (u.getPasswordHash() == null || !passwordEncoder.matches(rawPassword, u.getPasswordHash())) {
                     u.setPasswordHash(passwordEncoder.encode(rawPassword));
                 }
+                u.setCredentialChangedAt(null);
                 dirty = true;
             }
             return dirty ? userRepository.save(u) : u;

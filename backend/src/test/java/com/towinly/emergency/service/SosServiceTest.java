@@ -5,6 +5,7 @@ import com.towinly.common.exception.RateLimitException;
 import com.towinly.emergency.entity.EmergencyContact;
 import com.towinly.emergency.security.SosRateLimiter;
 import com.twilio.Twilio;
+import com.twilio.exception.ApiException;
 import com.twilio.rest.api.v2010.account.Message;
 import com.twilio.rest.api.v2010.account.MessageCreator;
 import com.twilio.type.PhoneNumber;
@@ -44,6 +45,9 @@ class SosServiceTest {
     @Mock com.towinly.block.service.BlockService blockService;
 
     @org.mockito.Spy com.towinly.emergency.security.NoticeTextLimiter noticeTextLimiter = new com.towinly.emergency.security.NoticeTextLimiter();
+    @org.mockito.Spy com.towinly.common.service.OutsideCalls outsideCalls = new com.towinly.common.service.OutsideCalls(Runnable::run);
+    @Mock com.towinly.profile.repository.ElderProfileRepository elderProfileRepository;
+    @Mock com.towinly.profile.repository.HelperProfileRepository helperProfileRepository;
     @InjectMocks SosService sosService;
 
     UUID elderId = UUID.randomUUID();
@@ -51,6 +55,7 @@ class SosServiceTest {
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
+        ReflectionTestUtils.setField(sosService, "textThreads", (java.util.concurrent.Executor) Runnable::run);
         // @Value fields are never injected in a plain unit test; default to "not configured"
         // (blank, exactly what Spring injects when the properties are absent).
         twilioUnconfigured();
@@ -168,7 +173,7 @@ class SosServiceTest {
             assertThat(outcome.contactsTexted()).isEqualTo(1);
             assertThat(outcome.contactsTotal()).isEqualTo(2);
             assertThat(outcome.reachedAnyone()).isTrue();
-            verify(sosRateLimiter, never()).forgetCooldown(any());
+            verify(sosRateLimiter, never()).reachedNoOne(any());
         }
     }
 
@@ -184,7 +189,7 @@ class SosServiceTest {
         assertThat(outcome.contactsTotal()).isZero();
         assertThat(outcome.reachedAnyone()).isFalse();
         // Nobody was told, so the next press must not be answered "already sent".
-        verify(sosRateLimiter).forgetCooldown(elderId);
+        verify(sosRateLimiter).reachedNoOne(elderId);
     }
 
     @Test
@@ -197,7 +202,7 @@ class SosServiceTest {
         assertThat(outcome.contactsTexted()).isZero();
         assertThat(outcome.contactsTotal()).isEqualTo(1);
         assertThat(outcome.reachedAnyone()).isFalse();
-        verify(sosRateLimiter).forgetCooldown(elderId);
+        verify(sosRateLimiter).reachedNoOne(elderId);
     }
 
     @Test
@@ -215,7 +220,7 @@ class SosServiceTest {
             assertThat(outcome.contactsTexted()).isZero();
             assertThat(outcome.contactsTotal()).isEqualTo(2);
             assertThat(outcome.reachedAnyone()).isFalse();
-            verify(sosRateLimiter).forgetCooldown(elderId);
+            verify(sosRateLimiter).reachedNoOne(elderId);
         }
     }
 
@@ -372,7 +377,74 @@ class SosServiceTest {
 
             assertThatThrownBy(() -> sosService.sendSmsPublic("+15551110001", "hello"))
                     .isInstanceOf(RuntimeException.class)
-                    .hasMessageContaining("Could not send verification code");
+                    .hasMessage("Could not send verification code").hasNoCause();
         }
+    }
+
+    @Test
+    @org.junit.jupiter.api.extension.ExtendWith(org.springframework.boot.test.system.OutputCaptureExtension.class)
+    void thePhoneNumberInTheProvidersErrorNeverReachesTheLog(org.springframework.boot.test.system.CapturedOutput log) {
+        twilioConfigured();
+        try (MockedStatic<Twilio> twilio = mockStatic(Twilio.class);
+             MockedStatic<Message> message = mockStatic(Message.class)) {
+            MessageCreator creator = stubCreator(message);
+            when(creator.create()).thenThrow(new com.twilio.exception.ApiException(
+                    "The 'To' number +15551110001 is not a valid phone number.", 21211, null, 400, null));
+
+            assertThatThrownBy(() -> sosService.sendSmsPublic("+15551110001", "hello")).isInstanceOf(RuntimeException.class);
+        }
+        assertThat(log.getAll()).contains("21211").doesNotContain("5551110001");
+    }
+
+    @Test
+    void neverTextsANumberWhoseCountryIsUnclear() {
+        twilioConfigured();
+        contacts(contact("647 555 0123"));
+
+        try (MockedStatic<Twilio> twilio = mockStatic(Twilio.class);
+             MockedStatic<Message> message = mockStatic(Message.class)) {
+
+            sosService.triggerSos(elderId);
+
+            message.verifyNoInteractions();
+        }
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.MethodSource("brokenSends")
+    void onlyATextThatMayHaveLeftCountsAsPerhapsArrived(RuntimeException broken, boolean mayHaveArrived) {
+        twilioConfigured();
+        contacts(contact("+15551110001"));
+
+        try (MockedStatic<Twilio> twilio = mockStatic(Twilio.class);
+             MockedStatic<Message> message = mockStatic(Message.class)) {
+            MessageCreator creator = stubCreator(message);
+            when(creator.create()).thenThrow(broken);
+
+            SosService.SosOutcome outcome = sosService.triggerSos(elderId);
+
+            assertThat(outcome.contactsTexted()).isZero();
+            assertThat(outcome.unsure()).isEqualTo(mayHaveArrived);
+            verify(sosRateLimiter, times(mayHaveArrived ? 1 : 0)).mayHaveArrived(elderId);
+            verify(sosRateLimiter, times(mayHaveArrived ? 0 : 1)).reachedNoOne(elderId);
+        }
+    }
+
+    static java.util.stream.Stream<org.junit.jupiter.params.provider.Arguments> brokenSends() {
+        return java.util.stream.Stream.of(
+                sending(new ApiException("Read timed out", new java.net.SocketTimeoutException()), true),
+                sending(new ApiException("reset", new java.net.SocketException("Connection reset")), true),
+                sending(new com.twilio.exception.ApiConnectionException("no answer"), true),
+                sending(new ApiException("Gateway timeout", 504), true),
+                sending(new ApiException("Not a mobile number", 400), false),
+                sending(new ApiException("Out of order", 503), false),
+                sending(new ApiException("refused", new java.net.ConnectException()), false),
+                sending(new ApiException("no such host", new java.net.UnknownHostException()), false),
+                sending(new ApiException("slow", new org.apache.http.conn.ConnectTimeoutException()), false),
+                sending(new IllegalStateException("a fault of ours"), false));
+    }
+
+    private static org.junit.jupiter.params.provider.Arguments sending(RuntimeException broken, boolean mayHaveArrived) {
+        return org.junit.jupiter.params.provider.Arguments.of(broken, mayHaveArrived);
     }
 }

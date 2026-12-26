@@ -67,6 +67,9 @@ class SosServiceFamilyAlertsTest {
     @Mock BlockService blockService;
 
     @org.mockito.Spy com.towinly.emergency.security.NoticeTextLimiter noticeTextLimiter = new com.towinly.emergency.security.NoticeTextLimiter();
+    @org.mockito.Spy com.towinly.common.service.OutsideCalls outsideCalls = new com.towinly.common.service.OutsideCalls(Runnable::run);
+    @Mock com.towinly.profile.repository.ElderProfileRepository elderProfileRepository;
+    @Mock com.towinly.profile.repository.HelperProfileRepository helperProfileRepository;
     @InjectMocks SosService sosService;
 
     UUID elderId = UUID.randomUUID();
@@ -76,6 +79,7 @@ class SosServiceFamilyAlertsTest {
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
+        ReflectionTestUtils.setField(sosService, "textThreads", (java.util.concurrent.Executor) Runnable::run);
         ReflectionTestUtils.setField(sosService, "accountSid", "");
         ReflectionTestUtils.setField(sosService, "authToken", "");
         ReflectionTestUtils.setField(sosService, "fromNumber", "");
@@ -140,7 +144,7 @@ class SosServiceFamilyAlertsTest {
         assertThat(outcome.familyAlerted()).isTrue();
         assertThat(outcome.contactsTexted()).isZero();
         assertThat(outcome.reachedAnyone()).isTrue();
-        verify(sosRateLimiter, never()).forgetCooldown(any());
+        verify(sosRateLimiter, never()).reachedNoOne(any());
     }
 
     // ── an SOS also rings the family's phones ───────────────────────────────
@@ -173,8 +177,8 @@ class SosServiceFamilyAlertsTest {
 
     @Test
     void triggerSos_whenNoFamilyMemberCanSeeTheAlert_doesNotCountAsReachingAnyone() {
-        // The row is still written (an ACTIVE link exists), but the only family
-        // member is behind a block, and FamilyService.getAlerts hides it from them.
+        // The only family member is behind a block, and FamilyService.getAlerts hides
+        // the alert from them, so no row is written that would turn up later.
         activeLinks(1);
         when(blockService.hiddenFor(elderId)).thenReturn(Set.copyOf(familyIds));
 
@@ -182,8 +186,9 @@ class SosServiceFamilyAlertsTest {
 
         assertThat(outcome.familyAlerted()).isFalse();
         assertThat(outcome.reachedAnyone()).isFalse();
+        verify(familyAlertRepository, never()).save(any());
         verify(expoPushService, never()).sendToUser(any(), any(), any(), any());
-        verify(sosRateLimiter).forgetCooldown(elderId);
+        verify(sosRateLimiter).reachedNoOne(elderId);
     }
 
     @Test
@@ -242,6 +247,20 @@ class SosServiceFamilyAlertsTest {
         FamilyAlert alert = savedAlert();
         assertThat(alert.getType()).isEqualTo("FIRST_MEET");
         assertThat(alert.getBody()).contains("Henry Helper");
+    }
+
+    @Test
+    void notifyFirstMeet_usesTheProfileName_neverTheLogInName() {
+        activeLinks(1);
+        Connection shared = connection(true);
+        UUID helperId = shared.getOtherUser(elderId).getId();
+        when(connectionRepository.findById(shared.getId())).thenReturn(Optional.of(shared));
+        when(helperProfileRepository.findByUserId(helperId)).thenReturn(Optional.of(
+                com.towinly.profile.entity.HelperProfile.builder().name("Hugo Petit").build()));
+
+        sosService.notifyFirstMeet(elderId, shared.getId());
+
+        assertThat(savedAlert().getBody()).isEqualTo("Planned a first in-person meeting with Hugo Petit.");
     }
 
     @Test

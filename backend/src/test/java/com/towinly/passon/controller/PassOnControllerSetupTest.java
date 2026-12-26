@@ -103,8 +103,10 @@ class PassOnControllerSetupTest {
     void setUp() {
         Clock clock = Clock.fixed(TODAY, ZoneOffset.UTC);
         KeyholderService keyholders = new KeyholderService(keyholderRepository, familyLinks,
-                settings, opens, users, elderProfiles, helperProfiles, alerts, new ReleaseGate(settings), clock);
-        SealedBoxService sealedBox = new SealedBoxService(sealedItems, settings, opens, users,
+                settings, opens, users, elderProfiles, helperProfiles, alerts, new ReleaseGate(settings),
+                org.mockito.Mockito.mock(com.towinly.block.service.BlockService.class), clock,
+                org.mockito.Mockito.mock(com.towinly.reunion.service.ReunionOrganiserAccess.class));
+        SealedBoxService sealedBox = new SealedBoxService(sealedItems, settings, opens, users, elderProfiles, helperProfiles,
                 crypto, passwordEncoder, new SealedRevealRateLimiter(clock), alerts, keyholders,
                 new ReleaseContact(RELEASE_CONTACT_EMAIL), new ReleaseGate(settings), clock);
 
@@ -175,6 +177,30 @@ class PassOnControllerSetupTest {
         verify(alerts).keyholderAsked(margaret, "David");
         verify(alerts).keyholderAsked(margaret, "Ruth");
         verify(alerts).settingsChanged(margaret);
+    }
+
+    @Test
+    void whatSheAgreedToInFrenchIsAcceptedAndWrittenDownInFrench() throws Exception {
+        when(settings.findById(margaret.getId())).thenReturn(Optional.empty());
+        when(keyholderRepository.findByOwnerIdAndKeyholderId(any(), any())).thenReturn(Optional.empty());
+        when(keyholderRepository.findByOwnerIdOrderByInvitedAtAsc(margaret.getId())).thenReturn(List.of());
+
+        String setup = mockMvc.perform(get("/api/passon/setup").principal(margaretsSession)
+                        .header("Accept-Language", "fr-CA,fr;q=0.9").accept(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.notAWillAck").value("Je comprends que ceci n'est pas un testament."))
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        String notAWill = com.jayway.jsonpath.JsonPath.read(setup, "$.notAWillAck");
+        String keyTruth = com.jayway.jsonpath.JsonPath.read(setup, "$.keyTruthAck");
+
+        mockMvc.perform(post("/api/passon/arm").principal(margaretsSession)
+                        .contentType(MediaType.APPLICATION_JSON).content(armBody(notAWill, keyTruth)))
+                .andExpect(status().isNoContent());
+
+        org.mockito.ArgumentCaptor<PassOnSettings> saved = org.mockito.ArgumentCaptor.forClass(PassOnSettings.class);
+        verify(settings, org.mockito.Mockito.atLeastOnce()).save(saved.capture());
+        String hash = java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                .digest(notAWill.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        org.assertj.core.api.Assertions.assertThat(saved.getValue().getNotAWillAckHash()).isEqualTo(hash);
     }
 
     @Test

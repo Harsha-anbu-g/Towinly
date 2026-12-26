@@ -42,7 +42,7 @@ public class AssistantSpend {
      * @param elapsedMs wall time of the model call
      */
     public void record(LlmReply reply, String language, UUID userId, long elapsedMs) {
-        rateLimiter.charge(reply.totalTokens());
+        rateLimiter.charge(reply.totalTokens(), userId);
         boolean signedIn = userId != null;
         log.info("Ask AI: answered lang={} signedIn={} promptTokens={} completionTokens={} cachedTokens={} ms={}",
                 language, signedIn, reply.promptTokens(), reply.completionTokens(), reply.cachedTokens(), elapsedMs);
@@ -53,5 +53,11 @@ public class AssistantSpend {
                 "completion_tokens", reply.completionTokens(),
                 "cached_tokens", reply.cachedTokens(),
                 "ms", elapsedMs));
+    }
+
+    /** Charges a call that ended without an answer, so a slow day at OpenAI is counted too. */
+    public void recordUnanswered(int tokens, UUID userId) {
+        rateLimiter.charge(tokens, userId);
+        log.info("Ask AI: no answer in time signedIn={} tokens={}", userId != null, tokens);
     }
 }

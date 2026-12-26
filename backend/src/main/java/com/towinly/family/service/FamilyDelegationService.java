@@ -40,6 +40,8 @@ public class FamilyDelegationService {
     private final FamilyLinkRepository familyLinkRepository;
     private final FamilyPowerRequestRepository requestRepository;
     private final BlockService blockService;
+    private final com.towinly.common.repository.UserRepository userRepository;
+    private final com.towinly.reunion.service.ReunionOrganiserAccess organiserAccess;
 
     /** How long a family member waits to re-ask after ANY answered request —
      *  declines throttle nagging, and approve-then-revoke is throttled too. */
@@ -60,6 +62,8 @@ public class FamilyDelegationService {
      */
     @Transactional
     public Set<DelegatedPower> setPowers(UUID callerId, UUID linkId, Set<DelegatedPower> desired) {
+        // The link can end at this very moment, and then it must hold no powers.
+        organiserAccess.holdPeople(familyLinkRepository.findPeopleIn(linkId));
         FamilyLink link = familyLinkRepository.findById(linkId)
                 .orElseThrow(() -> new IllegalArgumentException("Family link not found"));
         if (!link.getElder().getId().equals(callerId)) {
@@ -101,14 +105,15 @@ public class FamilyDelegationService {
         return want;
     }
 
-    /** True if the caller currently holds this power for this elder (ACTIVE link + granted). */
+    /** True if the caller currently holds this power for this elder (ACTIVE link + granted, elder not suspended). */
     @Transactional(readOnly = true)
     public boolean hasPower(UUID callerId, UUID elderId, DelegatedPower power) {
         boolean linked = familyLinkRepository.findByElderIdAndFamilyUserId(elderId, callerId)
                 .filter(l -> l.getStatus() == FamilyLinkStatus.ACTIVE)
                 .isPresent();
         return linked && powerRepository.existsByElderIdAndFamilyUserIdAndPower(elderId, callerId, power)
-                && !blockService.isHidden(callerId, elderId);
+                && !blockService.isHidden(callerId, elderId)
+                && !userRepository.isSuspendedNow(elderId);
     }
 
     /** The gate every delegated action calls. Throws 403 if the caller may not act. */
@@ -175,6 +180,7 @@ public class FamilyDelegationService {
      */
     @Transactional
     public FamilyPowerRequest requestPower(UUID callerId, UUID linkId, DelegatedPower power) {
+        organiserAccess.holdPeople(familyLinkRepository.findPeopleIn(linkId));
         FamilyLink link = familyLinkRepository.findById(linkId)
                 .orElseThrow(() -> new IllegalArgumentException("Family link not found"));
         if (!link.getFamilyUser().getId().equals(callerId)) {
@@ -184,6 +190,9 @@ public class FamilyDelegationService {
             throw new IllegalStateException("This family link isn't active any more");
         }
         UUID elderId = link.getElder().getId();
+        if (blockService.isHidden(callerId, elderId)) {
+            throw new IllegalStateException(BlockService.NOT_AVAILABLE);
+        }
         if (powerRepository.existsByElderIdAndFamilyUserIdAndPower(elderId, callerId, power)) {
             throw new IllegalArgumentException("They already let you do this");
         }
@@ -215,6 +224,7 @@ public class FamilyDelegationService {
      */
     @Transactional
     public void respondToRequest(UUID callerId, UUID requestId, boolean accept) {
+        organiserAccess.holdPeople(requestRepository.findPeopleIn(requestId));
         FamilyPowerRequest request = requestRepository.findById(requestId)
                 .orElseThrow(() -> new IllegalArgumentException("Request not found"));
         if (!request.getElder().getId().equals(callerId)) {
@@ -229,6 +239,9 @@ public class FamilyDelegationService {
                 .isPresent();
         if (!linked) {
             throw new IllegalStateException("This person is no longer linked to you");
+        }
+        if (accept && blockService.isHidden(callerId, request.getFamilyUser().getId())) {
+            throw new IllegalStateException(BlockService.NOT_AVAILABLE);
         }
         request.setStatus(accept ? PowerRequestStatus.APPROVED : PowerRequestStatus.DECLINED);
         request.setRespondedAt(LocalDateTime.now());

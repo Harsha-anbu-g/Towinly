@@ -14,9 +14,18 @@ public final class AfterCommit {
             return;
         }
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            private boolean started;
+
             @Override
             public void afterCommit() {
+                started = true;
                 work.run();
+            }
+
+            /** Work added by other after-commit work comes too late for afterCommit, but not for this. */
+            @Override
+            public void afterCompletion(int status) {
+                if (!started && status == STATUS_COMMITTED) work.run();
             }
         });
     }

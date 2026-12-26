@@ -13,6 +13,7 @@ spring:
       data-source-properties:
         logServerErrorDetail: false
   jpa:
+    open-in-view: false
     hibernate:
       ddl-auto: validate
     show-sql: false

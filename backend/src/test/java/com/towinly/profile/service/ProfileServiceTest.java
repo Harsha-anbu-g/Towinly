@@ -41,6 +41,8 @@ class ProfileServiceTest {
     @Mock BlockService blockService;
     @Mock com.towinly.profile.security.PhoneChangeRateLimiter phoneChangeRateLimiter;
     @Mock com.towinly.embedding.EmbeddingIndex embeddingIndex;
+    @Mock org.springframework.transaction.PlatformTransactionManager transactionManager;
+    @Spy com.towinly.common.service.OutsideCalls outsideCalls = new com.towinly.common.service.OutsideCalls(Runnable::run);
     @InjectMocks ProfileService profileService;
 
     @Test
@@ -77,7 +79,7 @@ class ProfileServiceTest {
         User user = User.builder().id(userId).isActive(true).build();
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
         when(userRepository.save(any(User.class))).thenAnswer(i -> i.getArgument(0));
-        when(geocodingService.reverseGeocode(43.66, -79.38)).thenReturn("Toronto");
+        when(geocodingService.reverseGeocode(userId, 43.66, -79.38)).thenReturn("Toronto");
 
         profileService.updateLocation(userId, 43.65, -79.38, null);
 
@@ -142,7 +144,7 @@ class ProfileServiceTest {
         User user = User.builder().id(userId).isActive(true).build();
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
         when(userRepository.save(any(User.class))).thenAnswer(i -> i.getArgument(0));
-        when(geocodingService.reverseGeocode(anyDouble(), anyDouble())).thenReturn("Montreal");
+        when(geocodingService.reverseGeocode(any(), anyDouble(), anyDouble())).thenReturn("Montreal");
 
         profileService.updateLocation(userId, 45.47651234, -73.61279876, null);
 
@@ -158,7 +160,7 @@ class ProfileServiceTest {
         User user = User.builder().id(userId).city("OldCity").isActive(true).build();
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
         when(userRepository.save(any(User.class))).thenAnswer(i -> i.getArgument(0));
-        when(geocodingService.reverseGeocode(anyDouble(), anyDouble())).thenReturn(null);
+        when(geocodingService.reverseGeocode(any(), anyDouble(), anyDouble())).thenReturn(null);
 
         profileService.updateLocation(userId, 1.0, 2.0, null);
 

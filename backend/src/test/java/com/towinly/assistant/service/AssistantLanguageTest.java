@@ -3,7 +3,7 @@ package com.towinly.assistant.service;
 import com.towinly.assistant.dto.ChatRequest;
 import com.towinly.assistant.guide.GuideRetriever;
 import com.towinly.common.service.TrustScoreService;
-import com.towinly.connection.repository.ConnectionRepository;
+import com.towinly.connection.service.ConnectionService;
 import com.towinly.need.repository.NeedRepository;
 import com.towinly.profile.service.ProfileService;
 import com.towinly.streak.service.StreakService;
@@ -41,7 +41,7 @@ class AssistantLanguageTest {
                 llm,
                 mock(ProfileService.class),
                 mock(StreakService.class),
-                mock(ConnectionRepository.class),
+                mock(ConnectionService.class),
                 mock(NeedRepository.class),
                 mock(TrustScoreService.class),
                 mock(AssistantSpend.class),
@@ -65,12 +65,12 @@ class AssistantLanguageTest {
 
     @Test
     void readsTheChosenLanguageFromAcceptLanguage() {
-        assertThat(AssistantService.languageOf("fr")).isEqualTo("fr");
-        assertThat(AssistantService.languageOf("fr-CA,fr;q=0.9,en;q=0.8")).isEqualTo("fr");
-        assertThat(AssistantService.languageOf("ta")).isEqualTo("ta");
-        assertThat(AssistantService.languageOf("en-US")).isEqualTo("en");
-        assertThat(AssistantService.languageOf("de-DE")).isEqualTo("en");
-        assertThat(AssistantService.languageOf(null)).isEqualTo("en");
+        assertThat(com.towinly.common.words.ServerWords.languageOf("fr")).isEqualTo("fr");
+        assertThat(com.towinly.common.words.ServerWords.languageOf("fr-CA,fr;q=0.9,en;q=0.8")).isEqualTo("fr");
+        assertThat(com.towinly.common.words.ServerWords.languageOf("ta")).isEqualTo("ta");
+        assertThat(com.towinly.common.words.ServerWords.languageOf("en-US")).isEqualTo("en");
+        assertThat(com.towinly.common.words.ServerWords.languageOf("de-DE")).isEqualTo("en");
+        assertThat(com.towinly.common.words.ServerWords.languageOf(null)).isEqualTo("en");
     }
 
     @Test

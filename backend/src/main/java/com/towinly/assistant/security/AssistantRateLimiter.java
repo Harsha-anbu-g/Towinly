@@ -1,8 +1,10 @@
 package com.towinly.assistant.security;
 
 import com.towinly.common.exception.RateLimitException;
+import com.towinly.common.repository.UserRepository;
 import com.towinly.common.security.ExpiringKeyStore;
 import com.towinly.common.security.SweepableRateLimiter;
+import com.towinly.common.seed.DemoDataSeeder;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -10,11 +12,14 @@ import org.springframework.stereotype.Component;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 /**
  * Throttles the "Ask AI" help chat, which is public and spends real money per
- * call. Three limits, because each stops a different attack.
+ * call. Four limits, because each stops a different attack.
  *
  * <p><b>Per-identity, per-minute</b> stops a tight loop from one client.
  * <b>Per-identity, per-hour</b> stops a slow drip that stays under the minute
@@ -29,6 +34,10 @@ import java.util.UUID;
  * that way. It is a spend cap, not a fairness rule — once the day's budget is
  * gone the assistant goes quiet for everyone until the window rolls, which is the
  * correct failure: a silent tortoise costs nothing, an unbounded bill does.
+ *
+ * <p><b>A quarter of that day for visitors.</b> Signed-out visitors and the public
+ * demo accounts can be anybody, so together they may use a quarter of the day. When
+ * it is spent only they are refused, and members keep the rest.
  *
  * <p>Signed-in callers are keyed by user id rather than IP, so a household or care
  * home behind one address does not throttle itself — and so an attacker cannot
@@ -50,10 +59,16 @@ public class AssistantRateLimiter implements SweepableRateLimiter {
 
     private static final long DAY_SECONDS = 86_400;
 
-    /** Said when either daily ceiling is spent: a silent tortoise costs nothing. */
+    /** Said when a daily ceiling is spent: a silent tortoise costs nothing. */
     private static final String RESTING =
             "The helper is resting just now and can't answer any more questions today. "
             + "Please try again tomorrow, or use the Feedback button and the Towinly team will help.";
+
+    /** Tells the clients "until tomorrow" apart from "wait a moment"; both are a 429. */
+    static final String DAY_LIMIT_CODE = "ASK_AI_DAY_LIMIT";
+
+    /** Visitors and demo accounts together get one part in this many of the day. */
+    private static final int VISITOR_SHARE = 4;
 
     private static final class Window {
         int minuteCount;
@@ -75,30 +90,40 @@ public class AssistantRateLimiter implements SweepableRateLimiter {
      */
     private final long maxTokensPerDay;
 
+    /** Read again on every signed-in question; charging uses the last answer, so it can never fail. */
+    private final Supplier<? extends Collection<UUID>> demoAccounts;
+    private volatile Collection<UUID> demoIds = List.of();
+
     /** Guarded by {@code dayLock} — a burst of concurrent requests must not overspend. */
     private final Object dayLock = new Object();
     private int dayCount;
     private long dayTokens;
+    private int visitorCount;
+    private long visitorTokens;
     private Instant dayResetAt;
 
     // Explicit: the class has test-only constructors, and with more than one
     // candidate Spring falls back to looking for a no-arg constructor and fails to start.
     @Autowired
     public AssistantRateLimiter(@Value("${assistant.max-calls-per-day:2000}") int maxPerDay,
-                                @Value("${assistant.max-tokens-per-day:2000000}") long maxTokensPerDay) {
-        this(Clock.systemUTC(), ExpiringKeyStore.DEFAULT_MAX_ENTRIES, maxPerDay, maxTokensPerDay);
+                                @Value("${assistant.max-tokens-per-day:2000000}") long maxTokensPerDay,
+                                UserRepository userRepository) {
+        this(Clock.systemUTC(), ExpiringKeyStore.DEFAULT_MAX_ENTRIES, maxPerDay, maxTokensPerDay,
+                () -> userRepository.findIdsByEmailIn(DemoDataSeeder.DEMO_EMAILS));
     }
 
     /** For tests about the other limits: no token ceiling in the way. */
     AssistantRateLimiter(Clock clock, int maxEntries, int maxPerDay) {
-        this(clock, maxEntries, maxPerDay, Long.MAX_VALUE);
+        this(clock, maxEntries, maxPerDay, Long.MAX_VALUE, List::of);
     }
 
-    AssistantRateLimiter(Clock clock, int maxEntries, int maxPerDay, long maxTokensPerDay) {
+    AssistantRateLimiter(Clock clock, int maxEntries, int maxPerDay, long maxTokensPerDay,
+                         Supplier<? extends Collection<UUID>> demoAccounts) {
         this.clock = clock;
         this.windows = new ExpiringKeyStore<>(w -> w.hourResetAt, clock, maxEntries);
         this.maxPerDay = maxPerDay;
         this.maxTokensPerDay = maxTokensPerDay;
+        this.demoAccounts = demoAccounts;
         this.dayResetAt = clock.instant().plusSeconds(DAY_SECONDS);
     }
 
@@ -111,24 +136,36 @@ public class AssistantRateLimiter implements SweepableRateLimiter {
      */
     public void check(UUID userId, String clientIp) {
         checkIdentity(userId != null ? "u:" + userId : "ip:" + clientIp);
-        checkDailyBudget();
+        if (userId != null) demoIds = demoAccounts.get();
+        checkDailyBudget(isVisitor(userId));
+    }
+
+    private boolean isVisitor(UUID userId) {
+        return userId == null || demoIds.contains(userId);
     }
 
     /**
      * The un-dodgeable ceiling. Counted only after the caller's own limits passed, so
      * one refused client cannot use up everybody's day.
      */
-    private void checkDailyBudget() {
+    private void checkDailyBudget(boolean visitor) {
         Instant now = clock.instant();
         synchronized (dayLock) {
             rollDayIfOver(now);
             if (dayCount >= maxPerDay) {
                 log.warn("Ask AI daily budget of {} calls is spent; refusing until {}", maxPerDay, dayResetAt);
-                throw new RateLimitException(RESTING);
+                throw new RateLimitException(RESTING, DAY_LIMIT_CODE);
             }
             if (dayTokens >= maxTokensPerDay) {
                 log.warn("Ask AI daily budget of {} tokens is spent; refusing until {}", maxTokensPerDay, dayResetAt);
-                throw new RateLimitException(RESTING);
+                throw new RateLimitException(RESTING, DAY_LIMIT_CODE);
+            }
+            if (visitor) {
+                if (visitorCount >= maxPerDay / VISITOR_SHARE || visitorTokens >= maxTokensPerDay / VISITOR_SHARE) {
+                    log.warn("Ask AI daily share for visitors and demo accounts is spent; refusing them until {}", dayResetAt);
+                    throw new RateLimitException(RESTING, DAY_LIMIT_CODE);
+                }
+                visitorCount++;
             }
             dayCount++;
         }
@@ -139,19 +176,23 @@ public class AssistantRateLimiter implements SweepableRateLimiter {
      * back, because that is when the count is known; the ceiling can therefore
      * overshoot by one answer, never more.
      */
-    public void charge(int tokens) {
+    public void charge(int tokens, UUID userId) {
         if (tokens <= 0) return;
+        boolean visitor = isVisitor(userId);
         synchronized (dayLock) {
             rollDayIfOver(clock.instant());
             dayTokens += tokens;
+            if (visitor) visitorTokens += tokens;
         }
     }
 
-    /** Both daily counters share one window. Call with {@code dayLock} held. */
+    /** All daily counters share one window. Call with {@code dayLock} held. */
     private void rollDayIfOver(Instant now) {
         if (dayResetAt.isBefore(now)) {
             dayCount = 0;
             dayTokens = 0;
+            visitorCount = 0;
+            visitorTokens = 0;
             dayResetAt = now.plusSeconds(DAY_SECONDS);
         }
     }

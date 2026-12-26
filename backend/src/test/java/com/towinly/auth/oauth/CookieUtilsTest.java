@@ -137,4 +137,12 @@ class CookieUtilsTest {
             detonated = true;
         }
     }
+
+    @Test
+    void aDamagedSignInCookieCountsAsNone() {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setCookies(new Cookie(HttpCookieOAuth2AuthorizationRequestRepository.COOKIE_NAME, "garbage"));
+
+        assertThat(new HttpCookieOAuth2AuthorizationRequestRepository().loadAuthorizationRequest(request)).isNull();
+    }
 }

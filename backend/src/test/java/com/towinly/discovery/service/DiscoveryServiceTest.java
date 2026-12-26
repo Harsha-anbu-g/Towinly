@@ -39,6 +39,7 @@ class DiscoveryServiceTest {
     @Mock MutualFriendsService mutualFriendsService;
     @Mock com.towinly.embedding.EmbeddingIndex embeddingIndex;
     @Mock com.towinly.review.repository.ReviewRepository reviewRepository;
+    @Mock com.towinly.connection.repository.ConnectionRepository connectionRepository;
 
     @InjectMocks DiscoveryService discoveryService;
 
@@ -313,7 +314,7 @@ class DiscoveryServiceTest {
         // The service filters as well, but a row we can never place should not leave the
         // database at all - the method is called findAllActiveWithLocation, so let it mean it.
         String jpql = HelperProfileRepository.class
-                .getMethod("findAllActiveWithLocation", UUID.class)
+                .getMethod("findAllActiveWithLocation", UUID.class, java.util.Collection.class)
                 .getAnnotation(org.springframework.data.jpa.repository.Query.class)
                 .value();
 
@@ -403,7 +404,7 @@ class DiscoveryServiceTest {
 
     // SEC-07: size arrives straight from the query string. Uncapped it read
     // "?size=100000" and handed back the whole member directory in one response.
-    // No client has ever sent size at all — the two dashboards use the default 20 —
+    // No client has ever sent size at all — the two dashboards use the default —
     // so the cap costs a real screen nothing.
     @Test
     void discoverElders_clampsAnOversizedPageToTheServerMaximum() {
@@ -441,7 +442,7 @@ class DiscoveryServiceTest {
         DiscoveryFilter filter = new DiscoveryFilter();
 
         // What every real caller sends today: nothing at all, so the defaults stand.
-        assertThat(filter.getSize()).isEqualTo(20);
+        assertThat(filter.getSize()).isEqualTo(DiscoveryFilter.MAX_PAGE_SIZE);
         assertThat(filter.getRadiusKm()).isEqualTo(10.0);
 
         // And the largest values the radius selector actually offers still pass through.
@@ -472,9 +473,9 @@ class DiscoveryServiceTest {
     // applies its own radius and coordinate filters either way, so every
     // exclusion test below still proves what it always proved.
     private void elders(ElderProfile... profiles) {
-        when(elderProfileRepository.findAllActiveWithLocation(requesterId)).thenReturn(List.of(profiles));
+        when(elderProfileRepository.findAllActiveWithLocation(eq(requesterId), any())).thenReturn(List.of(profiles));
         when(elderProfileRepository.findAllActiveWithLocationInBox(
-                eq(requesterId), any(), any(), any(), any())).thenReturn(List.of(profiles));
+                eq(requesterId), any(), any(), any(), any(), any())).thenReturn(List.of(profiles));
     }
 
     // ── semantic matching (AI step 6) ────────────────────────────────────────
@@ -551,9 +552,9 @@ class DiscoveryServiceTest {
     }
 
     private void helpers(HelperProfile... profiles) {
-        when(helperProfileRepository.findAllActiveWithLocation(requesterId)).thenReturn(List.of(profiles));
+        when(helperProfileRepository.findAllActiveWithLocation(eq(requesterId), any())).thenReturn(List.of(profiles));
         when(helperProfileRepository.findAllActiveWithLocationInBox(
-                eq(requesterId), any(), any(), any(), any())).thenReturn(List.of(profiles));
+                eq(requesterId), any(), any(), any(), any(), any())).thenReturn(List.of(profiles));
     }
 
     private User userAt(UUID id, double lat, double lng) {

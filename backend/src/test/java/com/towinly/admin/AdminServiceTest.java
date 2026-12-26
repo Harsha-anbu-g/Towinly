@@ -32,6 +32,8 @@ class AdminServiceTest {
     @Mock com.towinly.common.service.S3Service s3Service;
     @Mock ObjectProvider<DemoDataSeeder> demoDataSeederProvider;
     @Mock DemoDataSeeder demoDataSeeder;
+    @Mock com.towinly.reunion.service.ReunionOrganiserAccess organiserAccess;
+    @Mock com.towinly.notification.repository.PushTokenRepository pushTokenRepository;
     @InjectMocks AdminService adminService;
 
     @Test

@@ -45,7 +45,7 @@ class SosRateLimiterTest {
 
     @Test
     void secondSosRightAway_isBlockedWithReassuringMessage() {
-        limiter.check(elderId);
+        alertGoesOut();
 
         assertThatThrownBy(() -> limiter.check(elderId))
                 .isInstanceOf(RateLimitException.class)
@@ -54,7 +54,7 @@ class SosRateLimiterTest {
 
     @Test
     void theAlreadySentMessage_promisesNothingItCannotKnow() {
-        limiter.check(elderId);
+        alertGoesOut();
 
         // The server knows an alert went out. It does not know anyone is coming.
         assertThatThrownBy(() -> limiter.check(elderId))
@@ -64,34 +64,55 @@ class SosRateLimiterTest {
 
     @Test
     void afterAnAlertThatReachedNoOne_theNextPressGoesThrough() {
-        limiter.check(elderId);
-        limiter.forgetCooldown(elderId);
+        alertGoesOut();
+        limiter.reachedNoOne(elderId);
 
         assertThatCode(() -> limiter.check(elderId)).doesNotThrowAnyException();
     }
 
     @Test
-    void forgettingTheCooldown_stillCountsThePressTowardTheHourlyCap() {
-        for (int i = 0; i < 5; i++) {
+    void pressesThatReachedNoOne_neverUseUpTheHour() {
+        for (int i = 0; i < 12; i++) {
             limiter.check(elderId);
-            limiter.forgetCooldown(elderId);
+            limiter.reachedNoOne(elderId);
         }
 
+        alertGoesOut();
+        assertThatThrownBy(() -> limiter.check(elderId)).hasMessageContaining("already sent");
+    }
+
+    @Test
+    void aPressRefusedForTheHour_isNeverCalledAlreadySent() {
+        for (int i = 0; i < 5; i++) {
+            alertGoesOut();
+            clock.advanceSeconds(61);
+        }
+        for (int i = 0; i < 3; i++) {
+            assertThatThrownBy(() -> limiter.check(elderId)).hasMessageContaining("several alerts this hour");
+        }
+    }
+
+    @Test
+    void aPressWhileTheFirstIsStillTrying_isNotCalledAlreadySent() {
+        limiter.check(elderId);
+
         assertThatThrownBy(() -> limiter.check(elderId))
-                .isInstanceOf(RateLimitException.class)
-                .hasMessageContaining("call");
+                .isInstanceOf(RateLimitException.class).hasMessageContaining("still being sent");
+
+        limiter.reachedNoOne(elderId);
+        assertThatCode(() -> limiter.check(elderId)).doesNotThrowAnyException();
     }
 
     @Test
     void forgettingTheCooldownOfSomeoneNeverSeen_tracksNothing() {
-        limiter.forgetCooldown(UUID.randomUUID());
+        limiter.reachedNoOne(UUID.randomUUID());
 
         assertThat(limiter.trackedKeys()).isZero();
     }
 
     @Test
     void sosAfterCooldownPasses_isAllowed() {
-        limiter.check(elderId);
+        alertGoesOut();
         clock.advanceSeconds(61);
 
         assertThatCode(() -> limiter.check(elderId)).doesNotThrowAnyException();
@@ -100,7 +121,7 @@ class SosRateLimiterTest {
     @Test
     void sixthSosWithinAnHour_isBlocked() {
         for (int i = 0; i < 5; i++) {
-            limiter.check(elderId);
+            alertGoesOut();
             clock.advanceSeconds(61); // clear the cooldown but stay inside the hour
         }
 
@@ -112,7 +133,7 @@ class SosRateLimiterTest {
     @Test
     void sosInAFreshHourWindow_isAllowedAgain() {
         for (int i = 0; i < 5; i++) {
-            limiter.check(elderId);
+            alertGoesOut();
             clock.advanceSeconds(61);
         }
         clock.advanceSeconds(Duration.ofHours(1).toSeconds());
@@ -123,7 +144,7 @@ class SosRateLimiterTest {
     @Test
     void oneUsersCooldown_doesNotBlockAnotherUser() {
         UUID otherElder = UUID.randomUUID();
-        limiter.check(elderId);
+        alertGoesOut();
 
         assertThatCode(() -> limiter.check(otherElder)).doesNotThrowAnyException();
     }
@@ -145,7 +166,7 @@ class SosRateLimiterTest {
 
     @Test
     void aLiveWindowSurvivesTheSweep() {
-        limiter.check(elderId);
+        alertGoesOut();
 
         limiter.sweepExpired();
 
@@ -161,5 +182,67 @@ class SosRateLimiterTest {
         }
 
         assertThat(capped.trackedKeys()).isEqualTo(100);
+    }
+
+    private void alertGoesOut() {
+        limiter.check(elderId);
+        limiter.sent(elderId);
+    }
+
+    @Test
+    void afterTwentyPressesThatReachedNoOne_theNextOneIsSentToTheEmergencyNumber() {
+        for (int i = 0; i < 20; i++) {
+            limiter.check(elderId);
+            limiter.reachedNoOne(elderId);
+        }
+
+        assertThatThrownBy(() -> limiter.check(elderId)).isInstanceOf(RateLimitException.class)
+                .hasMessage("You have pressed SOS many times. Please call your local emergency number.");
+        clock.advanceSeconds(Duration.ofHours(1).toSeconds() + 1);
+        assertThatCode(() -> limiter.check(elderId)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void anAlertThatMayHaveArrived_letsTheNextPressThroughButCountsTowardsTheHour() {
+        for (int i = 0; i < 5; i++) {
+            limiter.check(elderId);
+            limiter.mayHaveArrived(elderId);
+        }
+
+        assertThatThrownBy(() -> limiter.check(elderId)).hasMessageContaining("several alerts this hour");
+    }
+
+    @Test
+    void aPressStillBeingSentKeepsOthersOut_alsoWhenANewHourStarts() {
+        alertGoesOut();
+        clock.advanceSeconds(3590);
+        limiter.check(elderId);
+        clock.advanceSeconds(20);
+        limiter.sweepExpired();
+
+        assertThatThrownBy(() -> limiter.check(elderId)).hasMessageContaining("still being sent");
+        limiter.reachedNoOne(elderId);
+        assertThatCode(() -> limiter.check(elderId)).doesNotThrowAnyException();
+        assertThatThrownBy(() -> limiter.check(elderId)).hasMessageContaining("still being sent");
+    }
+
+    @Test
+    void anAlertJustBeforeANewHour_stillKeepsTheNextPressOutForAMinute() {
+        alertGoesOut();
+        clock.advanceSeconds(3590);
+        alertGoesOut();
+        clock.advanceSeconds(20);
+
+        assertThatThrownBy(() -> limiter.check(elderId)).hasMessageContaining("already sent");
+        clock.advanceSeconds(41);
+        assertThatCode(() -> limiter.check(elderId)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void aSendThatNeverReportedBack_doesNotLockTheElderOut() {
+        limiter.check(elderId);
+        clock.advanceSeconds(301);
+
+        assertThatCode(() -> limiter.check(elderId)).doesNotThrowAnyException();
     }
 }

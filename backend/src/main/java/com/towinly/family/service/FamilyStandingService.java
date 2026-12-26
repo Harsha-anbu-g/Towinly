@@ -29,6 +29,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -59,6 +60,8 @@ public class FamilyStandingService {
     private final HelperProfileRepository helperProfileRepository;
     private final S3Service s3Service;
     private final BlockService blockService;
+    private final com.towinly.connection.service.PairRows pairs;
+    private final com.towinly.reunion.service.ReunionOrganiserAccess organiserAccess;
 
     @Transactional(readOnly = true)
     public FamilyStandingsResponse standingsFor(UUID familyUserId) {
@@ -82,11 +85,14 @@ public class FamilyStandingService {
      */
     @Transactional(readOnly = true)
     public FamilyBehindResponse familyBehind(UUID helperUserId) {
+        Set<UUID> hidden = blockService.hiddenFor(helperUserId);
         List<FamilyBehindResponse.Entry> entries = new ArrayList<>();
         for (Connection c : connectionRepository.findByUserAndStatus(helperUserId, ConnectionStatus.ACTIVE)) {
             if (!ConnectionType.earnsTrust(c.getType())) continue;
             User elder = c.getOtherUser(helperUserId);
+            if (hidden.contains(elder.getId())) continue;
             for (FamilyLink link : familyLinkRepository.findByElderIdAndStatus(elder.getId(), FamilyLinkStatus.ACTIVE)) {
+                if (hidden.contains(link.getFamilyUser().getId())) continue;
                 Standing standing = toStanding(link.getFamilyUser().getId(), elder, c);
                 if (standing == null) continue;
                 entries.add(FamilyBehindResponse.Entry.builder()
@@ -187,12 +193,18 @@ public class FamilyStandingService {
         // connection, so it refuses a block in its own right rather than leaning on
         // the derivation below returning null. Same words as every other refused
         // write, so the blocked person is never named and never told.
+        // Everybody is held first and read afterwards, so nobody here can be leaving meanwhile.
+        List<UUID> people = new ArrayList<>(connectionRepository.findPeopleIn(standingConnectionId));
+        people.add(familyUserId);
+        organiserAccess.holdPeople(people);
         Connection elderConnection = connectionRepository.findById(standingConnectionId).orElse(null);
         UUID blockElderId = elderConnection == null ? null : elderIdFor(familyUserId, elderConnection);
-        if (blockElderId != null
-                && blockService.isHidden(familyUserId, elderConnection.getOtherUser(blockElderId).getId())) {
+        UUID helperId = blockElderId == null ? null : elderConnection.getOtherUser(blockElderId).getId();
+        if (helperId != null && blockService.isHidden(familyUserId, helperId)) {
             throw new IllegalStateException(BlockService.NOT_AVAILABLE);
         }
+        people.forEach(this::getUser);
+        List<Connection> pairRows = helperId == null ? List.of() : pairs.hold(familyUserId, helperId);
 
         Standing standing = standingFor(familyUserId, standingConnectionId);
         if (standing == null) {
@@ -201,39 +213,7 @@ public class FamilyStandingService {
         if (standing.isPaused()) {
             throw new IllegalStateException("You paused this chat. Resume it to send messages again");
         }
-        if (standing.getChatConnectionId() != null) return standing.getChatConnectionId();
-
-        User familyUser = userRepository.findById(familyUserId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
-        User helper = userRepository.findById(standing.getHelperUserId())
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
-
-        // If the two already share a LIVE non-FAMILY connection (they connected on
-        // their own), that is a real relationship — never overwrite it into a
-        // coordination chat. Just hand back the conversation they already have.
-        // A terminal row (declined/ended) falls through and is reopened as the
-        // FAMILY chat, so the Message button never dead-ends on a dead connection.
-        List<Connection> pairRows = connectionRepository.findAllBetweenUsers(familyUserId, helper.getId());
-        Connection liveOwn = openFriendship(pairRows);
-        if (liveOwn != null) {
-            return liveOwn.getId();
-        }
-        Connection existing = reusableRow(pairRows);
-        // A previous revoke may have left an ENDED FAMILY row (or a terminal
-        // non-FAMILY row) — reopen it instead of violating the one-row-per-pair
-        // shape the rest of the app assumes. Only a row that never earned a rung
-        // restarts at the bottom; a real friendship that ended keeps its ladder.
-        boolean resetRung = resurrectsANeverActiveRow(existing);
-        Connection chat = existing != null ? existing : Connection.builder()
-                .userA(familyUser)
-                .userB(helper)
-                .initiatedBy(familyUser)
-                .requestMessage("Family of " + standing.getElderName())
-                .build();
-        chat.setType(ConnectionType.FAMILY);
-        chat.setStatus(ConnectionStatus.ACTIVE);
-        if (resetRung || chat.getCurrentTrustLevel() == null) chat.setCurrentTrustLevel(TrustLevel.DISCOVERED);
-        return connectionRepository.save(chat).getId();
+        return openChat(pairRows, getUser(familyUserId), getUser(helperId), "Family of " + standing.getElderName());
     }
 
     /**
@@ -246,6 +226,9 @@ public class FamilyStandingService {
      */
     @Transactional
     public UUID openFamilyMemberChat(UUID callerId, UUID otherUserId) {
+        organiserAccess.holdPeople(List.of(callerId, otherUserId));
+        User caller = getUser(callerId);
+        User other = getUser(otherUserId);
         if (callerId.equals(otherUserId) || !familyLinkExists(callerId, otherUserId)) {
             throw new IllegalStateException("You can only message someone in your family here.");
         }
@@ -254,55 +237,69 @@ public class FamilyStandingService {
         if (blockService.isHidden(callerId, otherUserId)) {
             throw new IllegalStateException(BlockService.NOT_AVAILABLE);
         }
-        User caller = userRepository.findById(callerId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
-        User other = userRepository.findById(otherUserId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        return openChat(pairs.hold(callerId, otherUserId), caller, other, null);
+    }
 
-        // A live non-FAMILY connection between the two (unusual for elder↔family, but
-        // safe to honour) is handed back rather than duplicated.
-        List<Connection> pairRows = connectionRepository.findAllBetweenUsers(callerId, otherUserId);
-        Connection liveOwn = openFriendship(pairRows);
-        if (liveOwn != null) {
-            return liveOwn.getId();
+    /** The pair's one chat, opened, reopened or begun. A friend request still waiting for an answer is left waiting. */
+    private UUID openChat(List<Connection> pairRows, User opener, User other, String note) {
+        // If the two already share a LIVE non-FAMILY connection (they connected on
+        // their own), that is a real relationship — never overwrite it into a
+        // coordination chat. Just hand back the conversation they already have.
+        // A terminal row (declined/ended) falls through and is reopened as the
+        // FAMILY chat, so the Message button never dead-ends on a dead connection.
+        Connection open = com.towinly.connection.service.PairRows.chat(pairRows).orElse(null);
+        if (open != null && open.getType() != ConnectionType.FAMILY) {
+            pairs.keepChat(open, pairRows);
+            return open.getId();
         }
-        Connection existing = reusableRow(pairRows);
+        // A previous revoke may have left an ENDED FAMILY row (or a terminal
+        // non-FAMILY row) — reopen it instead of violating the one-row-per-pair
+        // shape the rest of the app assumes. Only a row that never earned a rung
+        // restarts at the bottom; a real friendship that ended keeps its ladder.
+        Connection existing = open != null ? open : reusableRow(pairRows);
         boolean resetRung = resurrectsANeverActiveRow(existing);
-        Connection chat = existing != null ? existing : Connection.builder()
-                .userA(caller)
-                .userB(other)
-                .initiatedBy(caller)
-                .build();
+        Connection chat = existing != null ? existing : newRow(pairRows, opener, other).build();
+        if (open == null) {
+            // It starts again as a family chat: not shared, and without the words of an old request.
+            chat.setSharedWithFamily(false);
+            chat.setRequestMessage(note);
+            chat.resetConfirmations();
+        }
         chat.setType(ConnectionType.FAMILY);
         chat.setStatus(ConnectionStatus.ACTIVE);
+        chat.setIsPausedBy(null);
         if (resetRung || chat.getCurrentTrustLevel() == null) chat.setCurrentTrustLevel(TrustLevel.DISCOVERED);
-        return connectionRepository.save(chat).getId();
+        Connection saved = connectionRepository.save(chat);
+        pairs.keepChat(chat, pairRows);
+        return saved.getId();
+    }
+
+    private User getUser(UUID userId) {
+        return userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
     }
 
     /**
-     * The pair's own live friendship, when they can already write in it. One that is still
-     * waiting for its first trust step becomes the family chat instead.
-     */
-    private Connection openFriendship(List<Connection> pairRows) {
-        return pairRows.stream()
-                .filter(c -> c.getType() != ConnectionType.FAMILY
-                        && c.getStatus() == ConnectionStatus.ACTIVE)
-                .filter(c -> !ConnectionType.earnsTrust(c.getType())
-                        || c.getCurrentTrustLevel().getValue() >= TrustLevel.MESSAGING.getValue())
-                .findFirst()
-                .orElse(null);
-    }
-
-    /**
-     * The one row of a (possibly doubled — see ConnectionRepository.findAllBetweenUsers)
+     * The one finished row of a (possibly doubled — see ConnectionRepository.findAllBetweenUsers)
      * pair to reopen as the FAMILY chat: an existing FAMILY row first, so a reopened
-     * chat keeps its own history, else any terminal row, else null (create fresh).
+     * chat keeps its own rung, else any finished row, else null (create fresh).
      */
     private Connection reusableRow(List<Connection> pairRows) {
         return pairRows.stream()
                 .filter(c -> c.getType() == ConnectionType.FAMILY)
                 .findFirst()
-                .orElseGet(() -> pairRows.isEmpty() ? null : pairRows.get(0));
+                .orElseGet(() -> pairRows.stream()
+                        .filter(c -> c.getStatus() != ConnectionStatus.PENDING)
+                        .findFirst().orElse(null));
+    }
+
+    /** A new row for the pair. The table allows one per direction, so it takes the free one. */
+    private Connection.ConnectionBuilder newRow(List<Connection> pairRows, User opener, User other) {
+        boolean taken = pairRows.stream().anyMatch(c -> c.getUserA().getId().equals(opener.getId()));
+        return Connection.builder()
+                .userA(taken ? other : opener)
+                .userB(taken ? opener : other)
+                .initiatedBy(opener);
     }
 
     /**
@@ -337,6 +334,9 @@ public class FamilyStandingService {
     /** Pause or revoke (family side); state == null resumes a paused standing. */
     @Transactional
     public void setControl(UUID familyUserId, UUID standingConnectionId, FamilyStandingState state) {
+        List<UUID> people = new ArrayList<>(connectionRepository.findPeopleIn(standingConnectionId));
+        people.add(familyUserId);
+        organiserAccess.holdPeople(people);
         Connection elderConnection = connectionRepository.findById(standingConnectionId)
                 .orElseThrow(() -> new IllegalArgumentException("Connection not found"));
         if (standingFor(familyUserId, standingConnectionId) == null
@@ -364,7 +364,7 @@ public class FamilyStandingService {
                 User helper = elderConnection.getOtherUser(elderId);
                 // Every FAMILY row of the pair, so a doubled pair neither 500s the
                 // revoke nor leaves a second chat door open.
-                connectionRepository.findAllBetweenUsers(familyUserId, helper.getId()).stream()
+                pairs.hold(familyUserId, helper.getId()).stream()
                         .filter(fc -> fc.getType() == ConnectionType.FAMILY)
                         .forEach(fc -> {
                             fc.setStatus(ConnectionStatus.ENDED);
@@ -395,6 +395,31 @@ public class FamilyStandingService {
         }
         return bridgeExists(familyConnection.getUserA(), familyConnection.getUserB())
                 || bridgeExists(familyConnection.getUserB(), familyConnection.getUserA());
+    }
+
+    /** Family may write to each other in their own friendship before its first trust step. */
+    @Transactional(readOnly = true)
+    public boolean familyMayWrite(Connection friendship) {
+        return familyLinkExists(friendship.getUserA().getId(), friendship.getUserB().getId())
+                || chatAllowed(friendship);
+    }
+
+    /** The friendships among these in which familyMayWrite holds. A pair without a family member is settled in one question. */
+    @Transactional(readOnly = true)
+    public Set<UUID> familyMayWriteIn(Collection<Connection> friendships) {
+        if (friendships.isEmpty()) return Set.of();
+        Set<UUID> people = new HashSet<>();
+        friendships.forEach(c -> {
+            people.add(c.getUserA().getId());
+            people.add(c.getUserB().getId());
+        });
+        Set<UUID> family = new HashSet<>(familyLinkRepository.findFamilyAmong(people, FamilyLinkStatus.ACTIVE));
+        Set<UUID> open = new HashSet<>();
+        for (Connection c : friendships) {
+            boolean oneIsFamily = family.contains(c.getUserA().getId()) || family.contains(c.getUserB().getId());
+            if (oneIsFamily && familyMayWrite(c)) open.add(c.getId());
+        }
+        return open;
     }
 
     /** Whether shared trust still joins these two, even while the family member has paused the chat. */
@@ -450,7 +475,7 @@ public class FamilyStandingService {
                 User other = c.getOtherUser(familyMember.getId());
                 chattingHelpers.add(other.getId());
                 rows.add(ElderTransparencyResponse.Row.builder()
-                        .familyMemberName(plainName(familyMember))
+                        .familyMemberName(displayName(familyMember))
                         .relationship(link.getRelationship())
                         .helperUserId(other.getId())
                         .helperName(displayName(other))
@@ -465,7 +490,7 @@ public class FamilyStandingService {
                 Standing s = toStanding(familyMember.getId(), link.getElder(), c);
                 if (s == null || chattingHelpers.contains(s.getHelperUserId())) continue;
                 rows.add(ElderTransparencyResponse.Row.builder()
-                        .familyMemberName(plainName(familyMember))
+                        .familyMemberName(displayName(familyMember))
                         .relationship(link.getRelationship())
                         .helperUserId(s.getHelperUserId())
                         .helperName(s.getHelperName())
@@ -474,10 +499,6 @@ public class FamilyStandingService {
             }
         }
         return ElderTransparencyResponse.builder().connections(rows).build();
-    }
-
-    private String plainName(User user) {
-        return DisplayNameResolver.fromUser(user);
     }
 
     /** The exact ladder words the elder sees (frontend TrustJourney stages). */

@@ -15,7 +15,7 @@ import java.util.UUID;
  * Nobody is conscripted into a duty about a death without being asked.
  *
  * A Keyholder counts toward the threshold only while ACTIVE <em>and</em> a matching ACTIVE
- * family link still exists — re-derived on every read by {@code KeyholderService}, never
+ * family link still exists and neither of the two has blocked the other — re-derived on every read by {@code KeyholderService}, never
  * snapshotted, so a link that ends stops counting immediately.
  */
 @Entity

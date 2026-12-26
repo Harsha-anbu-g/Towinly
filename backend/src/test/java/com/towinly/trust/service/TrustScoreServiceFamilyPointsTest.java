@@ -57,6 +57,8 @@ class TrustScoreServiceFamilyPointsTest {
     @Mock ConnectionRepository connectionRepository;
     @Mock com.towinly.common.service.S3Service s3Service;
     @Mock FamilyLinkRepository familyLinkRepository;
+    @Mock com.towinly.block.service.BlockService blockService;
+    @Mock jakarta.persistence.EntityManager entityManager;
 
     @InjectMocks TrustScoreService trustScoreService;
 
@@ -76,8 +78,8 @@ class TrustScoreServiceFamilyPointsTest {
                 .trustScore(0.0)
                 .build();
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
-        when(connectionRepository.findByUserAndStatus(userId, ConnectionStatus.ACTIVE)).thenReturn(List.of());
-        when(reviewRepository.findByRevieweeIdOrderByCreatedAtDesc(userId)).thenReturn(List.of());
+        when(connectionRepository.findByStatusTouchingAny(List.of(userId), ConnectionStatus.ACTIVE)).thenReturn(List.of());
+        when(reviewRepository.findRatingsNewestFirst(userId)).thenReturn(List.of());
         when(helperProfileRepository.findByUserId(userId)).thenReturn(Optional.empty());
         when(elderProfileRepository.findByUserId(userId)).thenReturn(Optional.empty());
     }
@@ -110,7 +112,7 @@ class TrustScoreServiceFamilyPointsTest {
         activeLinks(3); // still just one flat point
         Connection c1 = connectionTo(TrustLevel.DISCOVERED);
         Connection c2 = connectionTo(TrustLevel.DISCOVERED);
-        when(connectionRepository.findByUserAndStatus(userId, ConnectionStatus.ACTIVE))
+        when(connectionRepository.findByStatusTouchingAny(List.of(userId), ConnectionStatus.ACTIVE))
                 .thenReturn(List.of(c1, c2));
 
         trustScoreService.recalculate(userId);
@@ -135,7 +137,7 @@ class TrustScoreServiceFamilyPointsTest {
                 .currentTrustLevel(TrustLevel.TRUSTED)
                 .type(com.towinly.common.enums.ConnectionType.FAMILY)
                 .build();
-        when(connectionRepository.findByUserAndStatus(userId, ConnectionStatus.ACTIVE))
+        when(connectionRepository.findByStatusTouchingAny(List.of(userId), ConnectionStatus.ACTIVE))
                 .thenReturn(List.of(famConn));
 
         trustScoreService.recalculate(userId);

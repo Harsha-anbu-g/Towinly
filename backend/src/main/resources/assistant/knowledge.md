@@ -27,7 +27,8 @@ app, the answer is Harsha.
 
 ## Getting started
 1. Create an account with your email on the Register page.
-2. Verify your email — Towinly sends a link to your inbox; open it to confirm.
+2. Verify your email — Towinly sends a link to your inbox. Your account is made
+   when you open that link, and not before. Then log in.
 3. Build your profile: your name, a little about you, and a photo help people
    trust you.
 4. Elders start each day on the check-in screen; from the dashboard you can post
@@ -182,22 +183,22 @@ members do not have a check-in. An Elder with no family linked can still check i
 
 **"I didn't get my verification email"**
 - Check your spam or junk folder first — that's the most common reason.
-- On the "check your email" screen (or the verify-pending screen after you log
-  in), there is a **Resend** button. Tap it and a new email is sent right away.
+- On the "Confirm your email" screen there is a **Resend email** button. Tap it
+  and a new email is sent right away.
+- The link works for 24 hours. After that, sign up again to get a new one.
 - Make sure you typed your email correctly when you registered.
 
 **"I can't log in"**
 - Double check your email and password are typed correctly.
+- If you just signed up, open the link in the email from Towinly first. Until you
+  do, there is no account yet, so logging in and "Forgot password" cannot work.
 - If you forgot your password, use **"Forgot password"** on the login page —
-  it emails you a link to set a new one.
-- You do NOT need to verify your email before logging in, but you will see a
-  "please verify your email" screen until you do — verifying just takes clicking
-  the link in that email.
-- If you signed up with "Continue with Google", log in with Google too — a
-  Google account does not have a separate Towinly password.
-- Too many wrong tries in a short time will briefly slow down further attempts,
-  as a safety measure. Waiting a minute and trying again (with the right
-  password) always works.
+  it emails you a link to set a new one. The link works for one hour.
+- If you signed up with Google, log in with Google too. A Google account has no
+  Towinly password until you set one from your profile.
+- After five wrong passwords, logging in is closed for 15 minutes, as a safety
+  measure. Even the right password does not work in that time. Wait 15 minutes,
+  or use "Forgot password" to set a new one and log in straight away.
 
 **"How do I delete my account?"** or **"How do I get a copy of my data?"**
 - In the phone app, open **Profile** and tap **Account and data** near the bottom.
@@ -222,7 +223,8 @@ members do not have a check-in. An Elder with no family linked can still check i
 - The **"How it works"** guide walks through everything step by step.
 - The **Feedback** button sends a note straight to the Towinly team.
 - You can change your password from your profile, or use "Forgot password" on the
-  login page if you are locked out.
+  login page if you are locked out. A new password logs you out everywhere else,
+  and an Elder's Sealed box stays closed for seven days after it.
 
 ## What the tortoise helper can and cannot do
 If someone asks what you (the tortoise helper) can do, tell them plainly:
@@ -242,8 +244,9 @@ You CAN:
 
 You CANNOT:
 - See or share anyone else's information — only the person you are talking to.
-- Do things for them: you cannot post requests, send messages, accept
-  connections, or change their profile. You can only explain how they can.
+- Do things for them: you cannot send messages, accept connections, or change
+  their profile. You can only explain how they can. You can prepare a help
+  request or a check-in, and it happens only when they confirm it themselves.
 - Answer questions outside Towinly (news, weather, homework, other apps).
 - Give medical, legal, or money advice.
 - See their password. Nobody at Towinly can, and nobody should ever ask for it.

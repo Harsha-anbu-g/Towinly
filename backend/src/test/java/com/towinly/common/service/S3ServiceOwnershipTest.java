@@ -2,6 +2,7 @@ package com.towinly.common.service;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.util.ReflectionTestUtils;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
@@ -28,7 +29,8 @@ class S3ServiceOwnershipTest {
     private final S3Presigner presigner = S3Presigner.builder().region(Region.US_EAST_1)
             .credentialsProvider(StaticCredentialsProvider.create(AwsBasicCredentials.create("test", "test")))
             .build();
-    private final S3Service service = new S3Service(client, presigner);
+    private final S3Service service = new S3Service(client, presigner,
+            new OutsideCalls(Runnable::run), new StoredFileCleanUp(client, mock(JdbcTemplate.class)));
 
     @BeforeEach
     void setUp() {

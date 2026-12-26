@@ -89,6 +89,7 @@ public class BlockService {
     }
 
     /** The people this user has blocked, newest first. */
+    @Transactional(readOnly = true)
     public List<BlockResponse> listBlocked(UUID blockerId) {
         return blockRepository.findAllByBlockerIdOrderByCreatedAtDesc(blockerId).stream()
                 .map(this::toResponse)
@@ -104,6 +105,7 @@ public class BlockService {
     public List<BlockResponse> sync(UUID blockerId, Collection<UUID> blockedIds) {
         Set<UUID> wanted = new LinkedHashSet<>(blockedIds);
         wanted.remove(blockerId);
+        wanted.remove(null);
         List<UUID> people = new ArrayList<>(userRepository.findIdsIn(wanted));
         people.add(blockerId);
         organiserAccess.holdPeople(people);

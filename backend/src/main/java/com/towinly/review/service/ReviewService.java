@@ -1,7 +1,9 @@
 package com.towinly.review.service;
 
 import com.towinly.common.entity.User;
+import com.towinly.common.enums.ApplicationStatus;
 import com.towinly.common.enums.ConnectionStatus;
+import com.towinly.common.enums.NeedStatus;
 import com.towinly.common.enums.TrustLevel;
 import com.towinly.common.repository.UserRepository;
 import com.towinly.common.service.DisplayNameResolver;
@@ -25,8 +27,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Service
 @RequiredArgsConstructor
@@ -64,6 +69,10 @@ public class ReviewService {
             throw new IllegalArgumentException("You cannot review yourself");
         }
 
+        // Someone deleting their account waits for this review, or this waits for them.
+        java.util.stream.Stream.of(reviewerId, request.getRevieweeId())
+                .map(id -> com.towinly.common.persistence.AdvisoryLocking.key("person", id)).sorted()
+                .forEach(reviewRepository::lockUntilCommit);
         // Two taps on Submit must not both pass "already reviewed" and save twice.
         reviewRepository.lockUntilCommit(com.towinly.common.persistence.AdvisoryLocking.key(
                 "review", reviewerId, request.getRevieweeId()));
@@ -120,18 +129,21 @@ public class ReviewService {
         if (request.getNeedId() != null) {
             need = needRepository.findById(request.getNeedId())
                     .orElseThrow(() -> new IllegalArgumentException("Need not found"));
-            // The reviewer must have been on this need (the elder or an applying helper)...
+            // The reviewer must have been on this need (the elder or the helper who was chosen)...
             boolean reviewerIsElder = need.getElder().getId().equals(reviewerId);
-            boolean reviewerIsHelper = needApplicationRepository.existsByNeedIdAndHelperId(need.getId(), reviewerId);
+            boolean reviewerIsHelper = wasChosen(need, reviewerId);
             if (!reviewerIsElder && !reviewerIsHelper) {
                 throw new IllegalArgumentException("You can only review users from needs you participated in");
             }
             // ...and the person being reviewed must be the *other* party on that same need.
             boolean revieweeIsCounterparty = reviewerIsElder
-                    ? needApplicationRepository.existsByNeedIdAndHelperId(need.getId(), request.getRevieweeId())
+                    ? wasChosen(need, request.getRevieweeId())
                     : need.getElder().getId().equals(request.getRevieweeId());
             if (!revieweeIsCounterparty) {
                 throw new IllegalArgumentException("You can only review the other person from that need");
+            }
+            if (need.getStatus() != NeedStatus.COMPLETED) {
+                throw new IllegalStateException("You can review this help once it is done.");
             }
         }
 
@@ -155,29 +167,40 @@ public class ReviewService {
         Review saved = reviewRepository.save(review);
         trustScoreService.recalculate(reviewee.getId());
 
-        return toResponse(saved, true);
+        return toResponses(List.of(saved), true).get(0);
     }
 
+    @Transactional(readOnly = true)
     public List<ReviewResponse> getReviewsForUser(UUID userId) {
-        return reviewRepository.findByRevieweeIdOrderByCreatedAtDesc(userId)
-                .stream()
-                .map(r -> toResponse(r, false))
-                .collect(Collectors.toList());
+        // A safety report is for the team. Shown here, its words alone would say who wrote it.
+        return toResponses(reviewRepository.findByRevieweeIdOrderByCreatedAtDesc(userId).stream()
+                .filter(r -> !Boolean.TRUE.equals(r.getSafetyConcern()))
+                .toList(), false);
     }
 
+    @Transactional(readOnly = true)
     public List<ReviewResponse> getMyReviews(UUID userId) {
         return getReviewsForUser(userId);
     }
 
+    @Transactional(readOnly = true)
     public List<ReviewResponse> getReviewsGiven(UUID reviewerId) {
-        return reviewRepository.findByReviewerIdOrderByCreatedAtDesc(reviewerId)
-                .stream()
-                .map(r -> toResponse(r, true))
+        return toResponses(reviewRepository.findByReviewerIdOrderByCreatedAtDesc(reviewerId), true);
+    }
+
+    private List<ReviewResponse> toResponses(List<Review> reviews, boolean forItsAuthor) {
+        // Reviews are public — they sit on the helper's profile for anyone to
+        // read. This used to fall back to the reviewer's email address, which
+        // published it to strangers; the shared resolver knows better.
+        Map<UUID, String> names = DisplayNameResolver.resolveAll(elderProfileRepository, helperProfileRepository,
+                reviews.stream().flatMap(r -> Stream.of(r.getReviewer(), r.getActedBy())).filter(Objects::nonNull).toList());
+        return reviews.stream()
+                .map(r -> toResponse(r, forItsAuthor, names))
                 .collect(Collectors.toList());
     }
 
-    private ReviewResponse toResponse(Review review, boolean forItsAuthor) {
-        String reviewerName = resolveDisplayName(review.getReviewer());
+    private ReviewResponse toResponse(Review review, boolean forItsAuthor, Map<UUID, String> names) {
+        String reviewerName = names.get(review.getReviewer().getId());
         // anonymize if safety concern
         if (Boolean.TRUE.equals(review.getSafetyConcern())) {
             reviewerName = "Anonymous";
@@ -187,7 +210,7 @@ public class ReviewService {
         // safety report. Those are deliberately anonymous, and naming the daughter
         // who typed it would point straight back at the person it protects.
         String actedByName = review.getActedBy() != null && !Boolean.TRUE.equals(review.getSafetyConcern())
-                ? resolveDisplayName(review.getActedBy())
+                ? names.get(review.getActedBy().getId())
                 : null;
 
         return ReviewResponse.builder()
@@ -196,6 +219,7 @@ public class ReviewService {
                         ? null : review.getReviewer().getId())
                 .reviewerName(reviewerName)
                 .actedByName(actedByName)
+                .needId(forItsAuthor && review.getNeed() != null ? review.getNeed().getId() : null)
                 .rating(review.getRating())
                 .tags(review.getTags())
                 .comment(review.getComment())
@@ -204,11 +228,10 @@ public class ReviewService {
                 .build();
     }
 
-    private String resolveDisplayName(User user) {
-        // Reviews are public — they sit on the helper's profile for anyone to
-        // read. This used to fall back to the reviewer's email address, which
-        // published it to strangers; the shared resolver knows better.
-        return DisplayNameResolver.resolve(elderProfileRepository, helperProfileRepository, user);
+    private boolean wasChosen(Need need, UUID helperId) {
+        return needApplicationRepository.findByNeedIdAndHelperId(need.getId(), helperId)
+                .filter(offer -> offer.getStatus() == ApplicationStatus.ACCEPTED)
+                .isPresent();
     }
 
     private User getUser(UUID userId) {

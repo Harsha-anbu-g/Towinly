@@ -20,6 +20,7 @@ import com.towinly.common.web.PageLimits;
 import com.towinly.connection.entity.Connection;
 import com.towinly.common.enums.DelegatedPower;
 import com.towinly.connection.repository.ConnectionRepository;
+import com.towinly.connection.service.PairRows;
 import com.towinly.family.service.FamilyDelegationService;
 import com.towinly.need.dto.ApplicantDto;
 import com.towinly.need.dto.ApplyRequest;
@@ -32,6 +33,7 @@ import com.towinly.need.repository.NeedRepository;
 import com.towinly.notification.service.ExpoPushService;
 import com.towinly.profile.repository.ElderProfileRepository;
 import com.towinly.profile.repository.HelperProfileRepository;
+import com.towinly.reunion.service.ReunionOrganiserAccess;
 import com.towinly.block.service.BlockService;
 import com.towinly.common.service.CoarseLocation;
 import lombok.RequiredArgsConstructor;
@@ -45,10 +47,12 @@ import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import com.towinly.embedding.EmbeddingIndex;
 import com.towinly.review.repository.ReviewRepository;
@@ -62,6 +66,7 @@ public class NeedService {
     // Same bound as /needs/nearby: the open-needs feed is a browse list, not an archive.
     // SEC-07's numbers, so the three browse routes in this class cannot drift apart.
     public static final int DEFAULT_PAGE_SIZE = PageLimits.DEFAULT_PAGE_SIZE;
+    static final int MAX_OPEN_REQUESTS = 20;
 
     private final NeedRepository needRepository;
     private final NeedApplicationRepository applicationRepository;
@@ -78,6 +83,9 @@ public class NeedService {
     private final EmbeddingIndex embeddingIndex;
     private final ReviewRepository reviewRepository;
     private final com.towinly.connection.service.ConnectionTypes connectionTypes;
+    private final PairRows pairs;
+    private final ReunionOrganiserAccess organiserAccess;
+    private final OfferPushLimiter offerPushLimiter;
 
     @Transactional
     public NeedResponse postNeed(UUID callerId, NeedRequest request) {
@@ -88,6 +96,8 @@ public class NeedService {
         // member is simply named as the one who wrote it.
         User actedBy = null;
         UUID elderId = callerId;
+        organiserAccess.holdPeople(request.getOnBehalfOfElderId() == null
+                ? List.of(callerId) : List.of(callerId, request.getOnBehalfOfElderId()));
         if (request.getOnBehalfOfElderId() != null) {
             familyDelegationService.assertDelegated(
                     callerId, request.getOnBehalfOfElderId(), DelegatedPower.MANAGE_HELP_REQUESTS);
@@ -95,8 +105,12 @@ public class NeedService {
             actedBy = getUser(callerId);
         }
         User elder = getUser(elderId);
+        if (isSuspended(elder)) throw new IllegalStateException(BlockService.NOT_AVAILABLE);
         if (elder.getRole() != UserRole.ELDER && elder.getRole() != UserRole.BOTH) {
             throw new ForbiddenException("Only an elder can ask for help.");
+        }
+        if (needRepository.countByElderIdAndStatus(elderId, NeedStatus.OPEN) >= MAX_OPEN_REQUESTS) {
+            throw new IllegalStateException("There are already 20 open requests. Please cancel one first.");
         }
 
         // SEC-01: a request carries a place, so it is snapped to the same 0.02
@@ -109,13 +123,16 @@ public class NeedService {
         // phone's cell is not the parent's home, and the request is the parent's.
         // So an on-behalf post always uses the elder's stored position and the
         // body's coordinates are ignored.
-        boolean onBehalf = actedBy != null;
-        BigDecimal lat = (!onBehalf && request.getLocationLat() != null)
-                ? CoarseLocation.snap(request.getLocationLat())
-                : CoarseLocation.snap(elder.getLocationLat());
-        BigDecimal lng = (!onBehalf && request.getLocationLng() != null)
-                ? CoarseLocation.snapLng(request.getLocationLng())
-                : CoarseLocation.snapLng(elder.getLocationLng());
+        // Half a position is no position: it would name a place nobody is at.
+        BigDecimal lat = null;
+        BigDecimal lng = null;
+        if (actedBy == null && request.getLocationLat() != null && request.getLocationLng() != null) {
+            lat = CoarseLocation.snap(request.getLocationLat());
+            lng = CoarseLocation.snapLng(request.getLocationLng());
+        } else if (elder.getLocationLat() != null && elder.getLocationLng() != null) {
+            lat = CoarseLocation.snap(elder.getLocationLat());
+            lng = CoarseLocation.snapLng(elder.getLocationLng());
+        }
 
         Need need = Need.builder()
                 .elder(elder)
@@ -134,10 +151,12 @@ public class NeedService {
         return toResponse(saved, null);
     }
 
+    @Transactional(readOnly = true)
     public List<NeedResponse> getAllOpen(UUID helperId) {
         return getAllOpen(helperId, PageRequest.of(0, DEFAULT_PAGE_SIZE));
     }
 
+    @Transactional(readOnly = true)
     public List<NeedResponse> getAllOpen(UUID helperId, Pageable requested) {
         // SEC-07: how much of the feed one request may take is the server's decision.
         // Spring's own ceiling is 2000 rows, and every row carries an elder's name,
@@ -159,9 +178,9 @@ public class NeedService {
         List<Need> needs = hidden.isEmpty()
                 ? needRepository.findByStatusOrderByCreatedAtDesc(NeedStatus.OPEN, pageable)
                 : needRepository.findVisibleByStatus(NeedStatus.OPEN, hidden, pageable);
-        Map<UUID, String> elderNames = elderNameMap(needs);
+        Names names = namesFor(needs);
         return needs.stream()
-                .map(n -> toResponse(n, null, false, myApps.get(n.getId()), elderNames))
+                .map(n -> toResponse(n, null, null, myApps.get(n.getId()), names))
                 .collect(Collectors.toList());
     }
 
@@ -206,19 +225,24 @@ public class NeedService {
             visible = EmbeddingIndex.byMatch(visible, match, pair -> ((Need) pair[0]).getId(), pair -> (double) pair[1]);
         }
 
-        List<Object[]> pageSlice = visible.stream()
+        // A request without a place still reaches every helper, after the ones with a distance.
+        List<Object[]> withoutPlace = needRepository.findOpenNeedsWithoutLocation(NeedStatus.OPEN).stream()
+                .filter(n -> !hidden.contains(n.getElder().getId()))
+                .map(n -> new Object[]{n, null})
+                .toList();
+        List<Object[]> pageSlice = Stream.concat(visible.stream(), withoutPlace.stream())
                 .skip((long) page * size)
                 .limit(size)
                 .collect(Collectors.toList());
 
-        Map<UUID, String> elderNames = elderNameMap(pageSlice.stream()
+        Names names = namesFor(pageSlice.stream()
                 .map(pair -> (Need) pair[0])
                 .collect(Collectors.toList()));
 
         return pageSlice.stream()
                 .map(pair -> {
                     Need n = (Need) pair[0];
-                    return toResponse(n, (double) pair[1], false, myApps.get(n.getId()), elderNames);
+                    return toResponse(n, (Double) pair[1], null, myApps.get(n.getId()), names);
                 })
                 .collect(Collectors.toList());
     }
@@ -227,6 +251,7 @@ public class NeedService {
      * The helper's own offers and jobs, newest first: withdrawn ones gone, and nothing
      * belonging to anyone blocked in either direction.
      */
+    @Transactional(readOnly = true)
     public List<NeedResponse> getMyApplications(UUID helperId) {
         // SEC-04 by another route. Every row here carries the elder's title,
         // description, name and LIVE status - exactly what GET /needs/{id} now refuses
@@ -246,35 +271,44 @@ public class NeedService {
         Set<UUID> hidden = blockService.hiddenFor(helperId);
         List<NeedApplication> applications = applicationRepository.findByHelperId(helperId).stream()
                 .filter(a -> a.getStatus() != ApplicationStatus.WITHDRAWN)
-                .filter(a -> !hidden.contains(a.getNeed().getElder().getId()))
+                .filter(a -> !hidden.contains(a.getNeed().getElder().getId()) && !isSuspended(a.getNeed().getElder()))
                 .sorted((a, b) -> b.getCreatedAt().compareTo(a.getCreatedAt()))
                 .collect(Collectors.toList());
-        Map<UUID, String> elderNames = elderNameMap(applications.stream()
+        Names names = namesFor(applications.stream()
                 .map(NeedApplication::getNeed)
                 .collect(Collectors.toList()));
         return applications.stream()
-                .map(a -> toResponse(a.getNeed(), null, false, a.getStatus(), elderNames))
+                .map(a -> {
+                    NeedResponse response = toResponse(a.getNeed(), null, null, a.getStatus(), names);
+                    response.setMyApplicationUpdatedAt(a.getUpdatedAt());
+                    return response;
+                })
                 .collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
     public Page<NeedResponse> getMyNeeds(UUID elderId, int page, int size) {
         // SEC-07, and it also stops a 500: PageRequest.of throws on a negative page or
         // a zero size, so ?page=-1 used to be an error screen on the elder's own list.
         Page<Need> needs = needRepository.findByElderIdOrderByCreatedAtDesc(
                 elderId, PageRequest.of(PageLimits.page(page), PageLimits.size(size)));
-        Map<UUID, String> elderNames = elderNameMap(needs.getContent());
-        return needs.map(n -> toResponse(n, null, true, null, elderNames));
+        Names names = namesFor(needs.getContent());
+        Map<UUID, List<ApplicantDto>> offers = offersFor(needs.getContent());
+        return needs.map(n -> toResponse(n, null, offers.getOrDefault(n.getId(), List.of()), null, names));
     }
 
     @Transactional
     public void apply(UUID helperId, UUID needId, ApplyRequest request) {
+        needRepository.findElderId(needId)
+                .ifPresent(elder -> organiserAccess.holdPeople(List.of(elder, helperId)));
         needRepository.lockUntilCommit(com.towinly.common.persistence.AdvisoryLocking.key("need", needId));
         Need need = getNeed(needId);
         if (need.getStatus() != NeedStatus.OPEN) {
             throw new IllegalArgumentException("Need is not open for applications");
         }
-        // HARD-106: an offer across a block is refused without saying why.
-        if (blockService.isHidden(helperId, need.getElder().getId())) {
+        // HARD-106: an offer across a block is refused without saying why, and so is one
+        // to an elder who is suspended.
+        if (isSuspended(need.getElder()) || blockService.isHidden(helperId, need.getElder().getId())) {
             throw new IllegalStateException(BlockService.NOT_AVAILABLE);
         }
         // Guardian mode: the family member who looks after this parent's help
@@ -310,6 +344,7 @@ public class NeedService {
         // itself ("get to my dialysis appointment"), and a lock screen is not
         // a private place (2026-08-16 security review). The tap opens the
         // request, which is where the detail belongs.
+        if (!offerPushLimiter.allows(helperId, needId)) return;
         expoPushService.sendToUser(need.getElder().getId(),
                 DisplayNameResolver.resolve(elderProfileRepository, helperProfileRepository, helper),
                 "offered to help with your request.",
@@ -318,6 +353,9 @@ public class NeedService {
 
     @Transactional
     public NeedResponse acceptHelper(UUID callerId, UUID needId, UUID helperId) {
+        // Somebody deleting their account waits for this, or this waits for them.
+        needRepository.findElderId(needId)
+                .ifPresent(elder -> organiserAccess.holdPeople(List.of(elder, helperId)));
         // Two accepts at once must not both see the need OPEN and assign two helpers.
         needRepository.lockUntilCommit(com.towinly.common.persistence.AdvisoryLocking.key("need", needId));
         Need need = getNeed(needId);
@@ -350,6 +388,9 @@ public class NeedService {
 
         NeedApplication application = applicationRepository.findByNeedIdAndHelperId(needId, helperId)
                 .orElseThrow(() -> new IllegalArgumentException("Application not found"));
+        if (isSuspended(need.getElder()) || isSuspended(application.getHelper())) {
+            throw new IllegalStateException(BlockService.NOT_AVAILABLE);
+        }
 
         application.setStatus(ApplicationStatus.ACCEPTED);
         applicationRepository.save(application);
@@ -364,17 +405,11 @@ public class NeedService {
         need.setStatus(NeedStatus.ASSIGNED);
 
         User helper = application.getHelper();
-        // List read — a doubled pair (see ConnectionRepository.findAllBetweenUsers)
-        // must not 500 the accept. A live row is preferred; failing that, any row is
-        // reused, and the rung reset below treats it as the dead row it is.
-        connectionRepository.lockUntilCommit(
-                com.towinly.common.persistence.AdvisoryLocking.key("connection-pair", elderId, helperId));
-        List<Connection> pairRows = connectionRepository.findAllBetweenUsers(elderId, helper.getId());
+        // The row that holds their chat is preferred; failing that, any row is reused,
+        // and the rung reset below treats it as the dead row it is.
+        List<Connection> pairRows = pairs.hold(elderId, helperId);
         ConnectionType type = connectionTypes.between(need.getElder(), helper, ConnectionType.SERVICE);
-        Connection existing = pairRows.stream()
-                .filter(c -> c.getStatus() == ConnectionStatus.ACTIVE
-                        || c.getStatus() == ConnectionStatus.PAUSED)
-                .findFirst()
+        Connection existing = PairRows.chat(pairRows)
                 .orElseGet(() -> pairRows.isEmpty() ? null : pairRows.get(0));
         // A pause is the one non-live state that keeps its rung, because a pause is
         // reversible by design: TrustService.resumeProgression hands the same rung back
@@ -385,9 +420,7 @@ public class NeedService {
         // as an ordinary one, or it would stay a closed chat with no trust steps.
         boolean outgrown = existing != null
                 && !ConnectionType.earnsTrust(existing.getType()) && ConnectionType.earnsTrust(type);
-        boolean wasLive = existing != null && !outgrown
-                && (existing.getStatus() == ConnectionStatus.ACTIVE
-                        || existing.getStatus() == ConnectionStatus.PAUSED);
+        boolean wasLive = existing != null && !outgrown && PairRows.lasts(existing);
         Connection connection = existing != null ? existing : Connection.builder()
                 .userA(need.getElder())
                 .userB(helper)
@@ -411,12 +444,16 @@ public class NeedService {
         }
         // The points banked before the row died go with the rung: otherwise an ended
         // helper is handed the old trust score back the moment they are accepted again.
+        // Sharing with family and the old request message belonged to the old friendship too.
         if (!wasLive) {
             connection.setBankedTrustLevel(null);
             connection.setType(type);
+            connection.setSharedWithFamily(false);
+            connection.setRequestMessage(null);
             connection.resetConfirmations();
         }
         Connection savedConn = connectionRepository.save(connection);
+        pairs.keepOnly(connection, pairRows);
 
         connectionEventProducer.ifPresent(p -> p.send(ConnectionEvent.builder()
                 .type(ConnectionEvent.Type.REQUEST_ACCEPTED)
@@ -437,9 +474,12 @@ public class NeedService {
 
         Need saved = needRepository.save(need);
         embeddingIndex.refreshNeed(saved.getId(), EmbeddingText.forNeed(saved));
-        return toResponse(saved, null);
+        NeedResponse response = toResponse(saved, null);
+        trustScoreService.recalculateAll(elderId, helperId);
+        return response;
     }
 
+    @Transactional(readOnly = true)
     public NeedResponse getOne(UUID callerId, UUID needId) {
         Need need = getNeed(needId);
         // HARD-106: reading one request by its id is refused across a block, the same
@@ -511,20 +551,18 @@ public class NeedService {
      * left over from a ladder that was restarted, and must not outlive the restart.
      */
     private void bankTrustStep(UUID elderId, UUID helperId) {
-        connectionRepository.findAllBetweenUsers(elderId, helperId).stream()
+        List<Connection> pairRows = pairs.hold(elderId, helperId);
+        PairRows.chat(pairRows)
                 .filter(c -> ConnectionType.earnsTrust(c.getType()))
-                .filter(c -> c.getStatus() == ConnectionStatus.ACTIVE
-                        || c.getStatus() == ConnectionStatus.PAUSED)
-                .findFirst()
                 .ifPresent(c -> {
+                    pairs.keepChat(c, pairRows);
                     TrustLevel live = c.getCurrentTrustLevel();
                     if (c.getBankedTrustLevel() != live) {
                         c.setBankedTrustLevel(live);
                         connectionRepository.save(c);
                     }
                 });
-        trustScoreService.recalculate(helperId);
-        trustScoreService.recalculate(elderId);
+        trustScoreService.recalculateAll(helperId, elderId);
     }
 
     /**
@@ -549,6 +587,10 @@ public class NeedService {
         throw new IllegalArgumentException(refusal);
     }
 
+    private boolean isSuspended(User user) {
+        return Boolean.FALSE.equals(user.getIsActive());
+    }
+
     private boolean isDemoAccount(User user) {
         return user.getEmail() != null && DemoDataSeeder.DEMO_EMAILS.contains(user.getEmail());
     }
@@ -559,76 +601,83 @@ public class NeedService {
     }
 
     private NeedResponse toResponse(Need need, Double distanceKm) {
-        return toResponse(need, distanceKm, false, null);
+        return toResponse(need, distanceKm, false);
     }
 
     private NeedResponse toResponse(Need need, Double distanceKm, boolean includeApplicants) {
-        return toResponse(need, distanceKm, includeApplicants, null);
+        List<ApplicantDto> offers = includeApplicants
+                ? offersFor(List.of(need)).getOrDefault(need.getId(), List.of()) : null;
+        return toResponse(need, distanceKm, offers, null, namesFor(List.of(need)));
     }
 
-    /** Display names for every elder in the list, in one query — never one lookup per need. */
-    private Map<UUID, String> elderNameMap(Collection<Need> needs) {
+    private record Names(Map<UUID, String> elders, Map<UUID, String> actors) {}
+
+    /** Display names for everybody named in the list, a few queries for all of them — never one lookup per need. */
+    private Names namesFor(Collection<Need> needs) {
         Set<UUID> elderIds = needs.stream()
                 .map(n -> n.getElder().getId())
                 .collect(Collectors.toSet());
-        if (elderIds.isEmpty()) return Map.of();
-        return elderProfileRepository.findNamesByUserIds(elderIds).stream()
-                .collect(Collectors.toMap(row -> (UUID) row[0], row -> (String) row[1]));
+        Map<UUID, String> elders = elderIds.isEmpty() ? Map.of()
+                : elderProfileRepository.findNamesByUserIds(elderIds).stream()
+                        .collect(Collectors.toMap(row -> (UUID) row[0], row -> (String) row[1]));
+        return new Names(elders, DisplayNameResolver.resolveAll(elderProfileRepository, helperProfileRepository,
+                needs.stream().map(Need::getActedBy).filter(Objects::nonNull).toList()));
     }
 
-    private NeedResponse toResponse(Need need, Double distanceKm, boolean includeApplicants, ApplicationStatus myStatus) {
-        return toResponse(need, distanceKm, includeApplicants, myStatus, elderNameMap(List.of(need)));
+    /** The offers on each of these requests, for the elder who posted them. */
+    private Map<UUID, List<ApplicantDto>> offersFor(Collection<Need> needs) {
+        if (needs.isEmpty()) return Map.of();
+        // HARD-106: a blocked helper's application leaves the elder's own list
+        // (name, photo and message) the moment the block lands. A suspended helper's does too.
+        Map<UUID, Set<UUID>> hidden = needs.stream()
+                .map(n -> n.getElder().getId())
+                .distinct()
+                .collect(Collectors.toMap(id -> id, blockService::hiddenFor));
+        List<NeedApplication> apps = applicationRepository
+                .findByNeedIdIn(needs.stream().map(Need::getId).toList()).stream()
+                .filter(a -> !hidden.get(a.getNeed().getElder().getId()).contains(a.getHelper().getId()))
+                .filter(a -> !isSuspended(a.getHelper()))
+                .collect(Collectors.toList());
+        Set<UUID> helperIds = apps.stream()
+                .map(a -> a.getHelper().getId())
+                .collect(Collectors.toSet());
+        // One query for all applicant names/photos: rows of [userId, name, photoUrl]
+        Map<UUID, Object[]> helperInfo = helperIds.isEmpty() ? Map.of()
+                : helperProfileRepository.findNamesAndPhotosByUserIds(helperIds).stream()
+                        .collect(Collectors.toMap(row -> (UUID) row[0], row -> row));
+        Map<UUID, Object[]> ratings = helperIds.isEmpty() ? Map.of()
+                : reviewRepository.findRatingSummaries(helperIds).stream()
+                        .collect(Collectors.toMap(row -> (UUID) row[0], row -> row, (x, y) -> x));
+        return apps.stream().collect(Collectors.groupingBy(a -> a.getNeed().getId(),
+                Collectors.mapping(a -> toApplicant(a, helperInfo.get(a.getHelper().getId()),
+                        ratings.get(a.getHelper().getId())), Collectors.toList())));
     }
 
-    private NeedResponse toResponse(Need need, Double distanceKm, boolean includeApplicants,
-                                    ApplicationStatus myStatus, Map<UUID, String> elderNames) {
+    private ApplicantDto toApplicant(NeedApplication a, Object[] info, Object[] rating) {
+        User helperUser = a.getHelper();
+        return ApplicantDto.builder()
+                .averageRating(rating != null ? Math.round(((Number) rating[1]).doubleValue() * 10.0) / 10.0 : null)
+                .reviewCount(rating != null ? ((Number) rating[2]).intValue() : 0)
+                .idVerified(helperUser.getVerificationStatus() == VerificationStatus.VERIFIED)
+                .phoneVerified(helperUser.isPhoneVerified())
+                .memberSinceYear(helperUser.getCreatedAt() != null ? helperUser.getCreatedAt().getYear() : null)
+                .helperId(helperUser.getId())
+                .helperName(info != null ? (String) info[1] : DisplayNameResolver.fromUser(helperUser))
+                .helperPhotoUrl(info != null ? s3Service.presignedUrl((String) info[2]) : null)
+                .message(a.getMessage())
+                .status(a.getStatus())
+                .createdAt(a.getCreatedAt())
+                .build();
+    }
+
+    private NeedResponse toResponse(Need need, Double distanceKm, List<ApplicantDto> applications,
+                                    ApplicationStatus myStatus, Names names) {
         // Every help request carries the elder's name to whoever is browsing. The
         // batch lookup above only covers elders with a profile, and the fallback
         // used to be their email address — so an elder without a profile had their
         // email shown to every helper in the list.
-        String elderName = elderNames.getOrDefault(
+        String elderName = names.elders().getOrDefault(
                 need.getElder().getId(), DisplayNameResolver.fromUser(need.getElder()));
-
-        List<ApplicantDto> applications = null;
-        if (includeApplicants) {
-            // HARD-106: a blocked helper's application leaves the elder's own list
-            // (name, photo and message) the moment the block lands.
-            Set<UUID> hidden = blockService.hiddenFor(need.getElder().getId());
-            List<NeedApplication> apps = applicationRepository.findByNeedId(need.getId()).stream()
-                    .filter(a -> !hidden.contains(a.getHelper().getId()))
-                    .collect(Collectors.toList());
-            Set<UUID> helperIds = apps.stream()
-                    .map(a -> a.getHelper().getId())
-                    .collect(Collectors.toSet());
-            // One query for all applicant names/photos: rows of [userId, name, photoUrl]
-            Map<UUID, Object[]> helperInfo = helperIds.isEmpty() ? Map.of()
-                    : helperProfileRepository.findNamesAndPhotosByUserIds(helperIds).stream()
-                            .collect(Collectors.toMap(row -> (UUID) row[0], row -> row));
-            Map<UUID, Object[]> ratings = helperIds.isEmpty() ? Map.of()
-                    : reviewRepository.findRatingSummaries(helperIds).stream()
-                            .collect(Collectors.toMap(row -> (UUID) row[0], row -> row, (x, y) -> x));
-            applications = apps.stream()
-                    .map(a -> {
-                        Object[] info = helperInfo.get(a.getHelper().getId());
-                        String helperName = info != null ? (String) info[1] : DisplayNameResolver.fromUser(a.getHelper());
-                        String helperPhotoUrl = info != null ? s3Service.presignedUrl((String) info[2]) : null;
-                        User helperUser = a.getHelper();
-                        Object[] rating = ratings.get(helperUser.getId());
-                        return ApplicantDto.builder()
-                                .averageRating(rating != null ? Math.round(((Number) rating[1]).doubleValue() * 10.0) / 10.0 : null)
-                                .reviewCount(rating != null ? ((Number) rating[2]).intValue() : 0)
-                                .idVerified(helperUser.getVerificationStatus() == VerificationStatus.VERIFIED)
-                                .phoneVerified(helperUser.isPhoneVerified())
-                                .memberSinceYear(helperUser.getCreatedAt() != null ? helperUser.getCreatedAt().getYear() : null)
-                                .helperId(a.getHelper().getId())
-                                .helperName(helperName)
-                                .helperPhotoUrl(helperPhotoUrl)
-                                .message(a.getMessage())
-                                .status(a.getStatus())
-                                .build();
-                    })
-                    .collect(Collectors.toList());
-        }
 
         return NeedResponse.builder()
                 .id(need.getId())
@@ -648,13 +697,8 @@ public class NeedService {
                 // every response, so a delegated request can never reach a helper
                 // without the "who really wrote this" label attached. Only ever the
                 // writer — accepting or completing the request later never changes it.
-                .actedByName(need.getActedBy() == null ? null : actorName(need.getActedBy()))
+                .actedByName(need.getActedBy() == null ? null : names.actors().get(need.getActedBy().getId()))
                 .build();
-    }
-
-    /** The family member's own name, for the "Sarah, for Margaret" label. */
-    private String actorName(User actor) {
-        return DisplayNameResolver.resolve(elderProfileRepository, helperProfileRepository, actor);
     }
 
     private double haversineKm(double lat1, double lng1, double lat2, double lng2) {

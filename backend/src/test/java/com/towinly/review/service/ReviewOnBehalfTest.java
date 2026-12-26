@@ -12,7 +12,6 @@ import com.towinly.connection.repository.ConnectionRepository;
 import com.towinly.family.service.FamilyDelegationService;
 import com.towinly.need.repository.NeedApplicationRepository;
 import com.towinly.need.repository.NeedRepository;
-import com.towinly.profile.entity.ElderProfile;
 import com.towinly.profile.repository.ElderProfileRepository;
 import com.towinly.profile.repository.HelperProfileRepository;
 import com.towinly.review.dto.ReviewRequest;
@@ -108,10 +107,8 @@ class ReviewOnBehalfTest {
         when(userRepository.findById(margaret.getId())).thenReturn(Optional.of(margaret));
         when(userRepository.findById(helper.getId())).thenReturn(Optional.of(helper));
         trustedFriendship(margaret.getId(), helper.getId());
-        when(elderProfileRepository.findByUserId(margaret.getId()))
-                .thenReturn(Optional.of(ElderProfile.builder().name("Margaret").build()));
-        when(elderProfileRepository.findByUserId(sarah.getId()))
-                .thenReturn(Optional.of(ElderProfile.builder().name("Sarah").build()));
+        when(elderProfileRepository.findProfileCardsByUserIds(any())).thenReturn(java.util.List.of(
+                new Object[]{margaret.getId(), "Margaret", null, null}, new Object[]{sarah.getId(), "Sarah", null, null}));
         when(reviewRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         ReviewResponse response = reviewService.submitReview(
@@ -143,8 +140,8 @@ class ReviewOnBehalfTest {
         when(userRepository.findById(margaret.getId())).thenReturn(Optional.of(margaret));
         when(userRepository.findById(helper.getId())).thenReturn(Optional.of(helper));
         trustedFriendship(margaret.getId(), helper.getId());
-        when(elderProfileRepository.findByUserId(margaret.getId()))
-                .thenReturn(Optional.of(ElderProfile.builder().name("Margaret").build()));
+        when(elderProfileRepository.findProfileCardsByUserIds(any()))
+                .thenReturn(java.util.List.<Object[]>of(new Object[]{margaret.getId(), "Margaret", null, null}));
         when(reviewRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         // No onBehalfOfElderId: Margaret writing her own, exactly as before.
@@ -225,10 +222,10 @@ class ReviewOnBehalfTest {
                 .rating(1)
                 .safetyConcern(true)
                 .build();
-        when(reviewRepository.findByRevieweeIdOrderByCreatedAtDesc(helper.getId()))
+        when(reviewRepository.findByReviewerIdOrderByCreatedAtDesc(margaret.getId()))
                 .thenReturn(java.util.List.of(report));
 
-        ReviewResponse response = reviewService.getReviewsForUser(helper.getId()).get(0);
+        ReviewResponse response = reviewService.getReviewsGiven(margaret.getId()).get(0);
 
         assertThat(response.getReviewerName()).isEqualTo("Anonymous");
         assertThat(response.getActedByName()).isNull();

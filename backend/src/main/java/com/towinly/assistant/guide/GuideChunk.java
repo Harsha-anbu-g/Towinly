@@ -12,6 +12,11 @@ import java.util.List;
  */
 public record GuideChunk(String part, String chapter, String heading, List<String> roles, String text, String hash) {
 
+    /** The hash of the text as it is now, so a corrected passage is read again even if the file kept its old hash. */
+    GuideChunk withFreshHash() {
+        return new GuideChunk(part, chapter, heading, roles, text, sha256(text));
+    }
+
     public static String sha256(String text) {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8));

@@ -5,6 +5,7 @@ import com.towinly.common.support.MutableClock;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -16,6 +17,8 @@ class AssistantRateLimiterTest {
     private static final int MAX_TRACKED = 100;
     private static final int MAX_PER_DAY = 50;
     private static final String IP = "10.0.0.1";
+    private static final UUID MEMBER = UUID.randomUUID();
+    private static final UUID DEMO = UUID.randomUUID();
 
     /** Big enough to stay out of the way when a per-identity limit is what's under test. */
     private static final int UNLIMITED_DAY = 1_000_000;
@@ -36,7 +39,7 @@ class AssistantRateLimiterTest {
 
     /** A limiter whose daily token ceiling is the limit under test. */
     private AssistantRateLimiter withTokenBudget(long maxTokensPerDay) {
-        return new AssistantRateLimiter(clock, MAX_TRACKED, UNLIMITED_DAY, maxTokensPerDay);
+        return new AssistantRateLimiter(clock, MAX_TRACKED, UNLIMITED_DAY, maxTokensPerDay, () -> List.of(DEMO));
     }
 
     // --- per-identity, per-minute ---
@@ -94,7 +97,7 @@ class AssistantRateLimiterTest {
         // Every request comes from a brand-new address, so no per-identity window is
         // ever tripped. This is the attack the daily ceiling exists to stop.
         AssistantRateLimiter capped = withDailyBudget(MAX_PER_DAY);
-        for (int i = 0; i < MAX_PER_DAY; i++) {
+        for (int i = 0; i < MAX_PER_DAY / 4; i++) {
             capped.check(null, "10.9." + (i / 256) + "." + (i % 256));
         }
 
@@ -118,7 +121,7 @@ class AssistantRateLimiterTest {
     @Test
     void theDailyBudgetRefills_theNextDay() {
         AssistantRateLimiter capped = withDailyBudget(MAX_PER_DAY);
-        for (int i = 0; i < MAX_PER_DAY; i++) capped.check(null, "10.9.0." + i);
+        for (int i = 0; i < MAX_PER_DAY; i++) capped.check(UUID.randomUUID(), IP);
         clock.advanceSeconds(86_401);
 
         assertThatCode(() -> capped.check(null, IP)).doesNotThrowAnyException();
@@ -183,8 +186,8 @@ class AssistantRateLimiterTest {
     @Test
     void chargedTokens_addUp() {
         AssistantRateLimiter capped = withTokenBudget(10_000);
-        capped.charge(4_000);
-        capped.charge(120);
+        capped.charge(4_000, MEMBER);
+        capped.charge(120, MEMBER);
 
         assertThat(capped.spentTokensToday()).isEqualTo(4_120);
     }
@@ -193,7 +196,7 @@ class AssistantRateLimiterTest {
     void onceTheTokenBudgetIsSpent_theNextQuestionRestsKindly() {
         AssistantRateLimiter capped = withTokenBudget(10_000);
         capped.check(null, IP);
-        capped.charge(10_000);
+        capped.charge(10_000, MEMBER);
 
         assertThatThrownBy(() -> capped.check(null, "10.9.0.2"))
                 .isInstanceOf(RateLimitException.class)
@@ -206,9 +209,9 @@ class AssistantRateLimiterTest {
         // is served; the one after it is not.
         AssistantRateLimiter capped = withTokenBudget(10_000);
         capped.check(null, IP);
-        capped.charge(9_999);
+        capped.charge(9_999, MEMBER);
         assertThatCode(() -> capped.check(null, "10.9.0.2")).doesNotThrowAnyException();
-        capped.charge(5_000);
+        capped.charge(5_000, MEMBER);
 
         assertThatThrownBy(() -> capped.check(null, "10.9.0.3"))
                 .isInstanceOf(RateLimitException.class);
@@ -218,7 +221,7 @@ class AssistantRateLimiterTest {
     @Test
     void theTokenBudgetRefills_theNextDay() {
         AssistantRateLimiter capped = withTokenBudget(10_000);
-        capped.charge(10_000);
+        capped.charge(10_000, MEMBER);
         clock.advanceSeconds(86_401);
 
         assertThatCode(() -> capped.check(null, IP)).doesNotThrowAnyException();
@@ -228,9 +231,64 @@ class AssistantRateLimiterTest {
     @Test
     void aZeroOrNegativeCharge_changesNothing() {
         AssistantRateLimiter capped = withTokenBudget(10_000);
-        capped.charge(0);
-        capped.charge(-5);
+        capped.charge(0, MEMBER);
+        capped.charge(-5, MEMBER);
 
         assertThat(capped.spentTokensToday()).isZero();
+    }
+
+    // --- visitors and demo accounts share a quarter of the day ---
+
+    private static final String DAY_LIMIT = "ASK_AI_DAY_LIMIT";
+
+    @Test
+    void visitorsAndDemoAccountsTogether_useAQuarterOfTheTokens_andMembersKeepTheRest() {
+        AssistantRateLimiter capped = withTokenBudget(10_000);
+        capped.check(null, IP);
+        capped.charge(1_500, null);
+        capped.check(DEMO, IP);
+        capped.charge(1_000, DEMO);
+
+        assertThatThrownBy(() -> capped.check(null, "10.9.0.2")).isInstanceOf(RateLimitException.class)
+                .hasMessageContaining("resting").extracting("code").isEqualTo(DAY_LIMIT);
+        assertThatThrownBy(() -> capped.check(DEMO, IP)).isInstanceOf(RateLimitException.class)
+                .extracting("code").isEqualTo(DAY_LIMIT);
+        assertThatCode(() -> capped.check(MEMBER, IP)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void whatMembersSpend_isNotTakenFromTheVisitorsShare() {
+        AssistantRateLimiter capped = withTokenBudget(10_000);
+        capped.charge(9_000, MEMBER);
+
+        assertThatCode(() -> capped.check(null, IP)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void visitorsAlsoGetOnlyAQuarterOfTheCalls_soQuestionsThatCostNoTokensCannotCloseTheDay() {
+        AssistantRateLimiter capped = withDailyBudget(MAX_PER_DAY);
+        for (int i = 0; i < MAX_PER_DAY / 4; i++) capped.check(null, "10.9.0." + i);
+
+        assertThatThrownBy(() -> capped.check(null, "10.9.1.1")).extracting("code").isEqualTo(DAY_LIMIT);
+        assertThatCode(() -> capped.check(MEMBER, IP)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void theVisitorsShareRefills_theNextDay() {
+        AssistantRateLimiter capped = withTokenBudget(10_000);
+        capped.charge(2_500, null);
+        clock.advanceSeconds(86_401);
+
+        assertThatCode(() -> capped.check(null, IP)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void onlyTheDailyLimits_carryTheCode() {
+        AssistantRateLimiter capped = withTokenBudget(10_000);
+        capped.charge(10_000, MEMBER);
+        assertThatThrownBy(() -> capped.check(MEMBER, IP)).extracting("code").isEqualTo(DAY_LIMIT);
+
+        for (int i = 0; i < 8; i++) limiter.check(null, IP);
+        assertThatThrownBy(() -> limiter.check(null, IP)).extracting("code").isNull();
     }
 }

@@ -89,14 +89,22 @@ public class ReunionController {
 
     @PostMapping("/{id}/advance")
     public ResponseEntity<ReunionResponse> advance(Authentication auth, @PathVariable UUID id,
-                                                   @RequestParam(required = false) ReunionStep from) {
-        return ResponseEntity.ok(reunionService.advance(caller(auth), id, from));
+                                                   @RequestParam(required = false) ReunionStep from,
+                                                   @RequestParam(required = false) String plannedOn,
+                                                   @RequestParam(required = false) String venue) {
+        return ResponseEntity.ok(reunionService.advance(caller(auth), id, from, plannedOn, venue));
     }
 
     @PostMapping("/{id}/guests/{guestId}/arrived")
     public ResponseEntity<ReunionResponse> checkIn(Authentication auth, @PathVariable UUID id,
                                                    @PathVariable UUID guestId) {
         return ResponseEntity.ok(reunionService.checkInGuest(caller(auth), id, guestId));
+    }
+
+    @DeleteMapping("/{id}/guests/{guestId}/arrived")
+    public ResponseEntity<ReunionResponse> undoCheckIn(Authentication auth, @PathVariable UUID id,
+                                                       @PathVariable UUID guestId) {
+        return ResponseEntity.ok(reunionService.undoCheckIn(caller(auth), id, guestId));
     }
 
     @PostMapping("/{id}/guests/{guestId}/home")

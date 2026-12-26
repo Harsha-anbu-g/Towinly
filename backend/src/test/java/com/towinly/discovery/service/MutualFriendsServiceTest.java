@@ -1,6 +1,6 @@
 package com.towinly.discovery.service;
 
-import com.towinly.block.service.BlockService;
+import com.towinly.block.repository.UserBlockRepository;
 import com.towinly.common.entity.User;
 import com.towinly.common.enums.ConnectionStatus;
 import com.towinly.common.enums.ConnectionType;
@@ -33,8 +33,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -45,7 +46,7 @@ class MutualFriendsServiceTest {
     @Mock FamilyLinkRepository familyLinkRepository;
     @Mock ElderProfileRepository elderProfileRepository;
     @Mock HelperProfileRepository helperProfileRepository;
-    @Mock BlockService blockService;
+    @Mock UserBlockRepository blockRepository;
 
     MutualFriendsService service;
 
@@ -63,8 +64,7 @@ class MutualFriendsServiceTest {
     @BeforeEach
     void setUp() {
         service = new MutualFriendsService(connectionRepository, familyLinkRepository,
-                elderProfileRepository, helperProfileRepository, blockService);
-        when(blockService.hiddenFor(any())).thenReturn(Set.of());
+                elderProfileRepository, helperProfileRepository, blockRepository);
         when(familyLinkRepository.findByElderIdAndStatus(any(), eq(FamilyLinkStatus.ACTIVE)))
                 .thenAnswer(inv -> links.stream().filter(l -> l.getElder().getId().equals(inv.getArgument(0))).toList());
         when(familyLinkRepository.findByElderIdInAndStatus(anyCollection(), eq(FamilyLinkStatus.ACTIVE)))
@@ -126,9 +126,27 @@ class MutualFriendsServiceTest {
     void someoneTheSuggestedPersonBlockedIsNotALink() {
         connect(margaret, grace, ConnectionType.PEER);
         connect(grace, harsha, ConnectionType.PEER);
-        when(blockService.hiddenFor(harsha.getId())).thenReturn(Set.of(grace.getId()));
+        when(blockRepository.findBetween(anyCollection(), anyCollection()))
+                .thenReturn(List.<Object[]>of(new Object[]{harsha.getId(), grace.getId()}));
 
         assertThat(service.forCandidates(margaret.getId(), List.of(harsha.getId()), Set.of())).isEmpty();
+    }
+
+    @Test
+    void aBlockBetweenTheTwoCutsTheLinkWhoeverMadeIt() {
+        connect(margaret, grace, ConnectionType.PEER);
+        connect(grace, harsha, ConnectionType.PEER);
+        connect(margaret, tom, ConnectionType.SOCIAL);
+        connect(tom, harsha, ConnectionType.PEER);
+        connect(grace, rose, ConnectionType.PEER);
+        when(blockRepository.findBetween(anyCollection(), anyCollection())).thenReturn(List.of(
+                new Object[]{grace.getId(), harsha.getId()}, new Object[]{harsha.getId(), tom.getId()}));
+
+        Map<UUID, MutualFriendsService.Mutuals> found =
+                service.forCandidates(margaret.getId(), List.of(harsha.getId(), rose.getId()), Set.of());
+
+        assertThat(found).containsOnlyKeys(rose.getId());
+        assertThat(found.get(rose.getId()).count()).isEqualTo(1);
     }
 
     @Test
@@ -159,7 +177,8 @@ class MutualFriendsServiceTest {
                 service.forCandidates(margaret.getId(), List.of(harsha.getId()), Set.of());
 
         assertThat(result).isEmpty();
-        verify(connectionRepository, never()).findByStatusTouchingAny(anyCollection(), any());
+        verify(connectionRepository, times(1)).findByStatusTouchingAny(anyCollection(), any());
+        verifyNoInteractions(blockRepository);
     }
 
     private MutualFriendsService.Mutuals forHarsha() {

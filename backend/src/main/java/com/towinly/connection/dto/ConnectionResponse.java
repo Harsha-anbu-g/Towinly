@@ -29,6 +29,8 @@ public class ConnectionResponse {
     private boolean confirmedByOther;
     private boolean initiatedByMe;
     private boolean sharedWithFamily;
+    // Family can write in this friendship before its first trust step.
+    private boolean openToFamily;
     private String otherUserPhone;
     private Integer otherUserAge;
     private String otherUserPhotoUrl;

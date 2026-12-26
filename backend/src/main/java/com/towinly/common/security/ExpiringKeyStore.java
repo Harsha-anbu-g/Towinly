@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiFunction;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * A key → window map that forgets entries once their window has elapsed, and never
@@ -91,6 +92,11 @@ public final class ExpiringKeyStore<K, V> {
     /** Forget this key entirely. */
     public void remove(K key) {
         entries.remove(key);
+    }
+
+    /** Forget every key whose entry matches. */
+    public void removeIf(Predicate<V> matches) {
+        entries.values().removeIf(matches);
     }
 
     /** Drops every entry whose window has already elapsed. Called on a schedule. */

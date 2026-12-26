@@ -1,5 +1,7 @@
 package com.towinly.passon.controller;
 
+import com.towinly.common.words.ServerWords;
+import com.towinly.passon.dto.HeldKeyResponse;
 import com.towinly.passon.dto.KeyholderAskResponse;
 import com.towinly.passon.dto.KeyholderInviteRequest;
 import com.towinly.passon.dto.KeyholderRespondRequest;
@@ -30,6 +32,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -108,8 +111,8 @@ public class PassOnController {
     // ── Keyholders ──
     //
     // Two sides, and never the same person on both. Everything under /keyholders is the
-    // elder acting on her own list; everything under /keyholders/asked-of-me is the person
-    // she asked, answering for themselves. Which side you are on is decided by the session,
+    // elder acting on her own list; /keyholders/asked-of-me and /keyholders/held-by-me are the
+    // person she asked, answering for themselves. Which side you are on is decided by the session,
     // so no request can put words in the other person's mouth.
 
     /** Her own "Who can open it one day" list, with every status on it. */
@@ -145,6 +148,13 @@ public class PassOnController {
         return ResponseEntity.ok(keyholderService.askedOfMe(personId));
     }
 
+    /** The keys I said yes to, so I can give one back. */
+    @GetMapping("/keyholders/held-by-me")
+    public ResponseEntity<List<HeldKeyResponse>> heldByMe(Authentication auth) {
+        UUID personId = UUID.fromString(auth.getName());
+        return ResponseEntity.ok(keyholderService.heldBy(personId));
+    }
+
     @PostMapping("/keyholders/{keyholderId}/respond")
     public ResponseEntity<Void> respond(
             Authentication auth,
@@ -171,9 +181,11 @@ public class PassOnController {
 
     /** Where she stands, including what would stop her finishing, before she starts. */
     @GetMapping("/setup")
-    public ResponseEntity<PassOnSetupResponse> setup(Authentication auth) {
+    public ResponseEntity<PassOnSetupResponse> setup(
+            Authentication auth,
+            @RequestHeader(value = "Accept-Language", required = false) String acceptLanguage) {
         UUID ownerId = UUID.fromString(auth.getName());
-        return ResponseEntity.ok(sealedBoxService.setup(ownerId));
+        return ResponseEntity.ok(sealedBoxService.setup(ownerId, ServerWords.languageOf(acceptLanguage)));
     }
 
     /**

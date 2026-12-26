@@ -20,6 +20,7 @@ public class AuthController {
 
     private final AuthService authService;
     private final IpRateLimiter ipRateLimiter;
+    private final com.towinly.common.service.S3Service s3Service;
 
     @PostMapping("/register")
     public ResponseEntity<Void> register(@Valid @RequestBody RegisterRequest request,
@@ -64,7 +65,13 @@ public class AuthController {
             HttpServletRequest http) {
         ipRateLimiter.check(http);
         UUID userId = UUID.fromString(auth.getName());
-        return ResponseEntity.ok(authService.verifyId(userId, file));
+        String url = s3Service.uploadDocument(userId, file);
+        try {
+            return ResponseEntity.ok(authService.verifyId(userId, url));
+        } catch (RuntimeException notSaved) {
+            s3Service.deleteFile(userId, url);
+            throw notSaved;
+        }
     }
 
     @PostMapping("/verify-phone/request")

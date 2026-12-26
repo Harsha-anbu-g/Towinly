@@ -1,7 +1,9 @@
 package com.towinly.common.security;
 
 import com.towinly.auth.security.JwtUtil;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.towinly.common.repository.UserRepository;
+import com.towinly.common.words.Refusals;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.*;
@@ -27,6 +29,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtUtil jwtUtil;
     private final UserRepository userRepository;
+    private final ObjectMapper objectMapper;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -71,7 +74,13 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                     });
                 }
             } catch (JwtException | IllegalArgumentException e) {
-                log.warn("Rejected invalid JWT on {} {}: {}", request.getMethod(), request.getRequestURI(), e.getMessage());
+                log.warn("Rejected invalid JWT on {} {}: {}", request.getMethod(), request.getRequestURI(), e.getClass().getSimpleName());
+            } catch (RuntimeException e) {
+                // The account could not be read. Answering 401 here would log the person out.
+                log.error("Could not check who is signed in on {} {}", request.getMethod(), request.getRequestURI(), e);
+                Refusals.write(objectMapper, request, response, HttpServletResponse.SC_SERVICE_UNAVAILABLE,
+                        Refusals.SOMETHING_WENT_WRONG);
+                return;
             }
         }
         chain.doFilter(request, response);

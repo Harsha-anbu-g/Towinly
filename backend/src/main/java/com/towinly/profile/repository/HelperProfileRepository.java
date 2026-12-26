@@ -1,5 +1,6 @@
 package com.towinly.profile.repository;
 
+import com.towinly.common.enums.UserRole;
 import com.towinly.profile.entity.HelperProfile;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -13,22 +14,26 @@ public interface HelperProfileRepository extends JpaRepository<HelperProfile, UU
 
     // JOIN FETCH: the user is read for every row (location, trust score), so load
     // it in the same query instead of one lazy select per profile (N+1).
+    // The roles are a parameter because Postgres refuses them as literals (UserRepository.findInactiveElders).
     //
     // R2-DISC: the name is now true. Without the two location tests, a helper who never
     // shared a location was loaded anyway, given a manufactured distance of nought, and
     // so sorted ahead of every real neighbour and passed any radius. Both halves of the
     // coordinate are checked, because a latitude on its own cannot be measured from
     // (PUT /api/profile/location accepts one without the other).
-    @Query("SELECT p FROM HelperProfile p JOIN FETCH p.user u WHERE u.isActive = true "
+    @Query("SELECT p FROM HelperProfile p JOIN FETCH p.user u WHERE u.role IN :roles AND u.isActive = true "
             + "AND u.locationLat IS NOT NULL AND u.locationLng IS NOT NULL AND u.id != :excludeUserId")
-    List<HelperProfile> findAllActiveWithLocation(@org.springframework.data.repository.query.Param("excludeUserId") UUID excludeUserId);
+    List<HelperProfile> findAllActiveWithLocation(
+            @org.springframework.data.repository.query.Param("excludeUserId") UUID excludeUserId,
+            @org.springframework.data.repository.query.Param("roles") java.util.Collection<UserRole> roles);
 
     // SEC-07 completion: the bounded variant discovery actually pages from — see
     // ElderProfileRepository.findAllActiveWithLocationInBox for the contract.
-    @Query("SELECT p FROM HelperProfile p JOIN FETCH p.user u WHERE u.isActive = true AND u.id != :excludeUserId "
+    @Query("SELECT p FROM HelperProfile p JOIN FETCH p.user u WHERE u.role IN :roles AND u.isActive = true AND u.id != :excludeUserId "
             + "AND u.locationLat BETWEEN :minLat AND :maxLat AND u.locationLng BETWEEN :minLng AND :maxLng")
     List<HelperProfile> findAllActiveWithLocationInBox(
             @org.springframework.data.repository.query.Param("excludeUserId") UUID excludeUserId,
+            @org.springframework.data.repository.query.Param("roles") java.util.Collection<UserRole> roles,
             @org.springframework.data.repository.query.Param("minLat") java.math.BigDecimal minLat,
             @org.springframework.data.repository.query.Param("maxLat") java.math.BigDecimal maxLat,
             @org.springframework.data.repository.query.Param("minLng") java.math.BigDecimal minLng,

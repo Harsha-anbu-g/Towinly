@@ -1,8 +1,12 @@
 package com.towinly.common.security;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.towinly.auth.oauth.HttpCookieOAuth2AuthorizationRequestRepository;
 import com.towinly.auth.oauth.OAuth2FailureHandler;
 import com.towinly.auth.oauth.OAuth2SuccessHandler;
+import com.towinly.common.words.Refusals;
+import jakarta.servlet.DispatcherType;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -31,6 +35,7 @@ public class SecurityConfig {
     private final HttpCookieOAuth2AuthorizationRequestRepository cookieAuthRequestRepo;
     private final OAuth2SuccessHandler oauthSuccessHandler;
     private final OAuth2FailureHandler oauthFailureHandler;
+    private final ObjectMapper objectMapper;
 
     @Value("${cors.allowed-origins:http://localhost:5173}")
     private String allowedOrigins;
@@ -64,6 +69,9 @@ public class SecurityConfig {
                 )
             )
             .authorizeHttpRequests(auth -> auth
+                // The error page of a request that already failed. Asking for a login here
+                // turned every such answer into a 401, which logs people out.
+                .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 // Self-service password change/set requires a valid session — must sit
                 // before the broad /api/auth/** permitAll. (resend/forgot/reset are
                 // public by email, so they fall under the permitAll below.)
@@ -110,12 +118,13 @@ public class SecurityConfig {
                 .authenticationEntryPoint((request, response, authException) -> {
                     org.slf4j.LoggerFactory.getLogger(SecurityConfig.class)
                         .warn("401 Unauthorized: {} {}", request.getMethod(), request.getRequestURI());
-                    response.sendError(jakarta.servlet.http.HttpServletResponse.SC_UNAUTHORIZED);
+                    response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                 })
                 .accessDeniedHandler((request, response, accessDeniedException) -> {
                     org.slf4j.LoggerFactory.getLogger(SecurityConfig.class)
                         .warn("403 Forbidden: {} {}", request.getMethod(), request.getRequestURI());
-                    response.sendError(jakarta.servlet.http.HttpServletResponse.SC_FORBIDDEN);
+                    Refusals.write(objectMapper, request, response, HttpServletResponse.SC_FORBIDDEN,
+                        "You don't have permission to do this.");
                 })
             )
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)

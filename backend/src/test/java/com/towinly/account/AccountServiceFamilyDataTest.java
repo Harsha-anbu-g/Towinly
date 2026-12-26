@@ -77,6 +77,7 @@ class AccountServiceFamilyDataTest {
     @Mock com.towinly.reunion.service.ReunionOrganiserAccess organiserAccess;
     @Mock com.towinly.common.service.TrustScoreService trustScoreService;
     @Mock jakarta.persistence.EntityManager entityManager;
+    @Mock AccountDataRepository accountData;
     @InjectMocks AccountService accountService;
 
     UUID elderId = UUID.randomUUID();

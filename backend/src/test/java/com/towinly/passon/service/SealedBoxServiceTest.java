@@ -97,6 +97,8 @@ class SealedBoxServiceTest {
     @Mock UserRepository users;
     @Mock SealedCryptoService crypto;
     @Mock PasswordEncoder passwordEncoder;
+    @Mock com.towinly.profile.repository.ElderProfileRepository elderProfiles;
+    @Mock com.towinly.profile.repository.HelperProfileRepository helperProfiles;
     @Mock PassOnAlertService alerts;
     @Mock KeyholderService keyholders;
     /** Nobody has died unless a test says so — every owner here is alive and unreleased. */
@@ -113,7 +115,7 @@ class SealedBoxServiceTest {
     void setUp() {
         clock = Clock.fixed(TODAY, ZoneOffset.UTC);
         revealLimiter = new SealedRevealRateLimiter(clock);
-        service = new SealedBoxService(sealedItems, settings, opens, users, crypto,
+        service = new SealedBoxService(sealedItems, settings, opens, users, elderProfiles, helperProfiles, crypto,
                 passwordEncoder, revealLimiter, alerts, keyholders,
                 new ReleaseContact(RELEASE_CONTACT_EMAIL), releases, clock);
 
@@ -129,6 +131,7 @@ class SealedBoxServiceTest {
         item = sealedRow(margaret);
 
         lenient().when(users.findById(margaret.getId())).thenReturn(Optional.of(margaret));
+        lenient().when(users.findByIdForUpdate(margaret.getId())).thenReturn(Optional.of(margaret));
         lenient().when(sealedItems.findByIdAndOwnerId(item.getId(), margaret.getId()))
                 .thenReturn(Optional.of(item));
         lenient().when(crypto.isAvailable()).thenReturn(true);
@@ -184,7 +187,7 @@ class SealedBoxServiceTest {
     @Test
     void somebodyElsesItemIsAPlainNotFound() {
         UUID stranger = UUID.randomUUID();
-        when(users.findById(stranger)).thenReturn(Optional.of(User.builder()
+        when(users.findByIdForUpdate(stranger)).thenReturn(Optional.of(User.builder()
                 .id(stranger).fullName("A stranger").username("stranger").passwordHash(HASH).build()));
         when(passwordEncoder.matches(PASSWORD, HASH)).thenReturn(true);
         when(sealedItems.findByIdAndOwnerId(item.getId(), stranger)).thenReturn(Optional.empty());
@@ -444,14 +447,26 @@ class SealedBoxServiceTest {
         margaret.setEmailVerified(false);
         when(settings.findById(margaret.getId())).thenReturn(Optional.empty());
 
-        PassOnSetupResponse setup = service.setup(margaret.getId());
+        PassOnSetupResponse setup = service.setup(margaret.getId(), "en");
 
         assertThat(setup.emailConfirmed()).isFalse();
         assertThat(setup.armed()).isFalse();
-        // The screen renders the sentences the server will hash, so there is exactly one
-        // copy of each and what she reads is what is written down.
+        // The screen renders the sentences the server will hash, so
+        // what she reads is what is written down.
         assertThat(setup.notAWillAck()).isEqualTo(SealedBoxService.NOT_A_WILL_ACK);
         assertThat(setup.keyTruthAck()).isEqualTo(SealedBoxService.KEY_TRUTH_ACK);
+    }
+
+    @Test
+    void sheReadsAndAgreesToBothSentencesInHerLanguage() {
+        when(settings.findById(margaret.getId())).thenReturn(Optional.empty());
+        String english = service.setup(margaret.getId(), "en").keyTruthAck();
+
+        for (String language : List.of("fr", "ta")) {
+            PassOnSetupResponse setup = service.setup(margaret.getId(), language);
+            assertThat(setup.notAWillAck()).isNotEqualTo(SealedBoxService.NOT_A_WILL_ACK).endsWith(".");
+            assertThat(setup.keyTruthAck()).isNotEqualTo(english).endsWith(".").doesNotContain("—");
+        }
     }
 
     @Test
@@ -465,7 +480,7 @@ class SealedBoxServiceTest {
                 .coolingOffUntil(LocalDateTime.of(2026, 8, 8, 9, 0))
                 .build()));
 
-        PassOnSetupResponse setup = service.setup(margaret.getId());
+        PassOnSetupResponse setup = service.setup(margaret.getId(), "en");
 
         assertThat(setup.armed()).isTrue();
         assertThat(setup.canStillUndo()).isTrue();
@@ -491,14 +506,14 @@ class SealedBoxServiceTest {
 
     @Test
     void anUnsetAddressArrivesAsNothingAtAllRatherThanAPlaceholder() {
-        SealedBoxService unconfigured = new SealedBoxService(sealedItems, settings, opens, users,
+        SealedBoxService unconfigured = new SealedBoxService(sealedItems, settings, opens, users, elderProfiles, helperProfiles,
                 crypto, passwordEncoder, revealLimiter, alerts, keyholders,
                 new ReleaseContact(""), releases, clock);
         expectAnEmptyBox();
 
         assertThat(unconfigured.sheet(margaret.getId()).releaseContactEmail()).isNull();
         // The same answer on her own screen, where it finishes "tell us straight away".
-        assertThat(unconfigured.setup(margaret.getId()).releaseContactEmail()).isNull();
+        assertThat(unconfigured.setup(margaret.getId(), "en").releaseContactEmail()).isNull();
     }
 
     /** A box that has been set up with nothing in it — enough for the sheet to be built. */
@@ -744,7 +759,7 @@ class SealedBoxServiceTest {
 
     @Test
     void aRefusedOpeningSaysSoPlainlyWhenNoAddressIsSet() {
-        SealedBoxService unconfigured = new SealedBoxService(sealedItems, settings, opens, users,
+        SealedBoxService unconfigured = new SealedBoxService(sealedItems, settings, opens, users, elderProfiles, helperProfiles,
                 crypto, passwordEncoder, revealLimiter, alerts, keyholders,
                 new ReleaseContact(""), releases, clock);
         margaretHasBeenReleased();

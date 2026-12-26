@@ -54,7 +54,7 @@ class AuthServiceVerifyEmailTest {
         verify(userRepository).save(captor.capture());
         assertThat(captor.getValue().isEmailVerified()).isTrue();
         assertThat(captor.getValue().getEmail()).isEqualTo("alice@example.com");
-        verify(pendingRepository).delete(p);
+        verify(pendingRepository).deleteByEmail("alice@example.com");
     }
 
     @Test

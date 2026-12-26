@@ -68,8 +68,6 @@ class FamilyJourneyServiceTest {
                 blockService);
         elder = buildUser("margaret_elder", UserRole.ELDER, 24.0);
         familyUser = buildUser("sarah_daughter", UserRole.FAMILY, 0.0);
-        lenient().when(elderProfileRepository.findByUserId(any())).thenReturn(Optional.empty());
-        lenient().when(helperProfileRepository.findByUserId(any())).thenReturn(Optional.empty());
         lenient().when(streakRepository.findByUserId(any())).thenReturn(Optional.empty());
     }
 
@@ -287,9 +285,8 @@ class FamilyJourneyServiceTest {
                 .thenReturn(List.of(
                         connection(elder, helper, ConnectionStatus.ACTIVE, true, TrustLevel.MESSAGING)));
         when(needRepository.findByElderIdAndStatusOrderByCreatedAtDesc(elder.getId(), NeedStatus.OPEN)).thenReturn(List.of());
-        com.towinly.profile.entity.HelperProfile hp = new com.towinly.profile.entity.HelperProfile();
-        hp.setPhotoUrl("raw-photo-key");
-        when(helperProfileRepository.findByUserId(helper.getId())).thenReturn(Optional.of(hp));
+        when(helperProfileRepository.findProfileCardsByUserIds(any()))
+                .thenReturn(List.<Object[]>of(new Object[]{helper.getId(), "Harry", "raw-photo-key", null}));
         when(s3Service.presignedUrl("raw-photo-key")).thenReturn("https://signed/photo");
 
         SharedHelper h = service.getJourney(familyUser.getId())
@@ -349,5 +346,22 @@ class FamilyJourneyServiceTest {
                     UserStreak.builder().userId(elder.getId()).lastCheckinDate(theirs.minusDays(daysAgo)).build()));
             assertThat(service.getJourney(familyUser.getId()).getElders().get(0).isCheckedInToday()).isEqualTo(daysAgo == 0);
         }
+    }
+
+    @Test
+    void saysWhenTheHelperHasNotAnsweredTheEldersStep() {
+        linkActive(elder);
+        User asked = buildUser("harry_helper", UserRole.HELPER, 30.0);
+        User notAsked = buildUser("nina_helper", UserRole.HELPER, 30.0);
+        Connection waiting = connection(elder, asked, ConnectionStatus.ACTIVE, true, TrustLevel.MESSAGING);
+        waiting.setConfirmedByA(true);
+        Connection quiet = connection(elder, notAsked, ConnectionStatus.ACTIVE, true, TrustLevel.MESSAGING);
+        when(connectionRepository.findByUserAndStatus(elder.getId(), ConnectionStatus.ACTIVE))
+                .thenReturn(List.of(waiting, quiet));
+        when(needRepository.findByElderIdAndStatusOrderByCreatedAtDesc(elder.getId(), NeedStatus.OPEN)).thenReturn(List.of());
+
+        List<SharedHelper> helpers = service.getJourney(familyUser.getId()).getElders().get(0).getSharedHelpers();
+
+        assertThat(helpers).extracting(SharedHelper::isWaitingForHelper).containsExactly(true, false);
     }
 }

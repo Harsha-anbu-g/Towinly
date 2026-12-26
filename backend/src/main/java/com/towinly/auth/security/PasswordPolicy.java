@@ -18,6 +18,8 @@ import java.util.Set;
 public class PasswordPolicy {
 
     private static final int MIN_LENGTH = 8;
+    /** The most the password scrambler reads. Longer ones it refuses. */
+    private static final int MAX_BYTES = 72;
 
     // The passwords credential-stuffing tools try first (only ones >= 8 chars need
     // listing, since shorter is already blocked by the length rule). Lowercase.
@@ -39,6 +41,9 @@ public class PasswordPolicy {
     public void validate(String password, String username, String email) {
         if (password == null || password.length() < MIN_LENGTH) {
             throw new IllegalArgumentException("Password must be at least 8 characters");
+        }
+        if (password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > MAX_BYTES) {
+            throw new IllegalArgumentException("Please choose a shorter password.");
         }
         String pw = password.toLowerCase();
         if (COMMON.contains(pw)) {

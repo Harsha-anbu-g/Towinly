@@ -2,6 +2,8 @@ package com.towinly.report.service;
 
 import com.towinly.common.entity.User;
 import com.towinly.common.enums.ReportedContent;
+import com.towinly.common.exception.RateLimitException;
+import com.towinly.common.persistence.AdvisoryLocking;
 import com.towinly.common.repository.UserRepository;
 import com.towinly.common.service.TrustScoreService;
 import com.towinly.passon.entity.PassOnItem;
@@ -14,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Service
@@ -28,6 +31,10 @@ public class ReportService {
      */
     static final String NO_SUCH_WRITING = "We couldn't find that writing";
     static final String HALF_A_REFERENCE = "A report about something must say what that something is";
+    static final String ALREADY_REPORTED = "You have already reported this person. Our team is looking at it.";
+    static final String TOO_MANY_TODAY = "You have sent many reports today. Please write to help@towinly.com.";
+    static final int MAX_OPEN_ABOUT_ONE_PERSON = 3;
+    static final int MAX_A_DAY = 20;
 
     private final ReportRepository reportRepository;
     private final UserRepository userRepository;
@@ -43,10 +50,12 @@ public class ReportService {
         // Checked before either user is loaded: a malformed reference is a malformed request,
         // not something to discover halfway through saving.
         requireWholeReference(request);
+        reportRepository.lockUntilCommit(AdvisoryLocking.key("reports-by", reporterId));
 
         User reporter = getUser(reporterId);
         User reported = getUser(request.getReportedUserId());
         requireReportableContent(request, reporterId, reported.getId());
+        requireRoomForAnotherReport(reporterId, reported.getId());
 
         Report report = Report.builder()
                 .reporter(reporter)
@@ -59,6 +68,17 @@ public class ReportService {
 
         reportRepository.save(report);
         trustScoreService.recalculate(reported.getId());
+    }
+
+    private void requireRoomForAnotherReport(UUID reporterId, UUID reportedUserId) {
+        if (reportRepository.countByReporterIdAndReportedUserIdAndStatus(reporterId, reportedUserId, "OPEN")
+                >= MAX_OPEN_ABOUT_ONE_PERSON) {
+            throw new IllegalStateException(ALREADY_REPORTED);
+        }
+        if (reportRepository.countByReporterIdAndCreatedAtAfter(reporterId, LocalDateTime.now().minusDays(1))
+                >= MAX_A_DAY) {
+            throw new RateLimitException(TOO_MANY_TODAY);
+        }
     }
 
     /** Half a pointer cannot be followed, so it is refused rather than stored. */

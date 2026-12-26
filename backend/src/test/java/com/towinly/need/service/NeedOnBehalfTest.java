@@ -19,7 +19,6 @@ import com.towinly.need.entity.NeedApplication;
 import com.towinly.need.repository.NeedApplicationRepository;
 import com.towinly.need.repository.NeedRepository;
 import com.towinly.notification.service.ExpoPushService;
-import com.towinly.profile.entity.ElderProfile;
 import com.towinly.profile.repository.ElderProfileRepository;
 import com.towinly.profile.repository.HelperProfileRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -80,7 +79,11 @@ class NeedOnBehalfTest {
                 trustScoreService, connectionRepository, Optional.empty(),
                 familyDelegationService, expoPushService, blockService, embeddingIndex, reviewRepository,
                 new com.towinly.connection.service.ConnectionTypes(
-                        org.mockito.Mockito.mock(com.towinly.family.repository.FamilyLinkRepository.class)));
+                        org.mockito.Mockito.mock(com.towinly.family.repository.FamilyLinkRepository.class)),
+                new com.towinly.connection.service.PairRows(connectionRepository,
+                        org.mockito.Mockito.mock(com.towinly.messaging.repository.MessageRepository.class)),
+                org.mockito.Mockito.mock(com.towinly.reunion.service.ReunionOrganiserAccess.class),
+                new OfferPushLimiter());
         margaret = User.builder().id(UUID.randomUUID()).username("margaret").role(UserRole.ELDER).build();
         sarah = User.builder().id(UUID.randomUUID()).username("sarah").role(UserRole.FAMILY).build();
         helper = User.builder().id(UUID.randomUUID()).username("helper").role(UserRole.HELPER).build();
@@ -113,8 +116,8 @@ class NeedOnBehalfTest {
     void delegatedFamilyMemberPostsTheRequestAsTheParentAndIsNamedAsTheArranger() {
         when(userRepository.findById(sarah.getId())).thenReturn(Optional.of(sarah));
         when(userRepository.findById(margaret.getId())).thenReturn(Optional.of(margaret));
-        when(elderProfileRepository.findByUserId(sarah.getId()))
-                .thenReturn(Optional.of(ElderProfile.builder().name("Sarah").build()));
+        when(elderProfileRepository.findProfileCardsByUserIds(any()))
+                .thenReturn(java.util.List.<Object[]>of(new Object[]{sarah.getId(), "Sarah", null, null}));
         when(elderProfileRepository.findNamesByUserIds(any())).thenReturn(List.of());
         when(needRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -359,8 +362,8 @@ class NeedOnBehalfTest {
         margaret.setLocationLng(new java.math.BigDecimal("-73.62"));
         when(userRepository.findById(sarah.getId())).thenReturn(Optional.of(sarah));
         when(userRepository.findById(margaret.getId())).thenReturn(Optional.of(margaret));
-        when(elderProfileRepository.findByUserId(sarah.getId()))
-                .thenReturn(Optional.of(ElderProfile.builder().name("Sarah").build()));
+        when(elderProfileRepository.findProfileCardsByUserIds(any()))
+                .thenReturn(java.util.List.<Object[]>of(new Object[]{sarah.getId(), "Sarah", null, null}));
         when(elderProfileRepository.findNamesByUserIds(any())).thenReturn(List.of());
         when(needRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 

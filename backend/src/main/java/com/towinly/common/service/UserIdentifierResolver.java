@@ -4,6 +4,7 @@ import com.towinly.common.entity.User;
 import com.towinly.common.repository.UserRepository;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 /**
@@ -28,9 +29,15 @@ public final class UserIdentifierResolver {
         // can sign in by phone before its number is OTP-verified.
         String phone = identifier.replaceAll("[\\s().-]", "");
         if (phone.startsWith("+") || phone.matches("\\d{10,15}")) {
-            return userRepository.findByPhone(phone).or(() -> byPossiblePhone(userRepository, phone));
+            return userRepository.findByPhone(phone).or(() -> byPossiblePhone(userRepository, phone))
+                    .or(() -> byUsername(userRepository, identifier));
         }
-        return userRepository.findByUsername(identifier);
+        return byUsername(userRepository, identifier);
+    }
+
+    private static Optional<User> byUsername(UserRepository userRepository, String typed) {
+        return userRepository.findByUsername(typed)
+                .or(() -> userRepository.findByUsername(typed.toLowerCase(Locale.ROOT)));
     }
 
     /** A number typed without its country code, when only one account can be meant. */

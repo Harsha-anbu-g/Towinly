@@ -4,10 +4,12 @@ import com.towinly.block.service.BlockService;
 import com.towinly.common.entity.User;
 import com.towinly.common.enums.FamilyAlertType;
 import com.towinly.common.enums.FamilyLinkStatus;
-import com.towinly.common.persistence.AfterCommit;
 import com.towinly.common.repository.UserRepository;
 import com.towinly.common.seed.DemoDataSeeder;
 import com.towinly.common.service.DisplayNameResolver;
+import com.towinly.profile.repository.ElderProfileRepository;
+import com.towinly.profile.repository.HelperProfileRepository;
+import com.towinly.common.service.OutsideCalls;
 import com.towinly.common.service.PhoneNumbers;
 import com.towinly.connection.repository.ConnectionRepository;
 import com.towinly.emergency.entity.EmergencyContact;
@@ -17,14 +19,26 @@ import com.towinly.family.entity.FamilyAlert;
 import com.towinly.family.repository.FamilyAlertRepository;
 import com.towinly.family.repository.FamilyLinkRepository;
 import com.towinly.notification.service.ExpoPushService;
+import com.twilio.exception.ApiConnectionException;
+import com.twilio.exception.ApiException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.http.conn.ConnectTimeoutException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import java.net.ConnectException;
+import java.net.NoRouteToHostException;
+import java.net.UnknownHostException;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Executor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.function.Supplier;
 
 @Slf4j
@@ -33,6 +47,12 @@ import java.util.function.Supplier;
 public class SosService {
 
     private static final int ALERT_LENGTH = 500;
+    // Says why this phone got it and from where: the text comes from a
+    // number the contact has never seen. No name goes in it, so the SMS
+    // provider still learns nothing but the phone number.
+    private static final String SOS_TEXT =
+            "URGENT: Someone who chose you as their emergency contact on Towinly pressed SOS"
+                    + " and needs immediate help. Please call them right away.";
 
     private final EmergencyContactService contactService;
     private final SosRateLimiter sosRateLimiter;
@@ -43,6 +63,15 @@ public class SosService {
     private final ExpoPushService expoPushService;
     private final BlockService blockService;
     private final NoticeTextLimiter noticeTextLimiter;
+    private final OutsideCalls outsideCalls;
+    private final ElderProfileRepository elderProfileRepository;
+    private final HelperProfileRepository helperProfileRepository;
+
+    /** One thread for each contact, so a phone company that is slow with one never delays the next. */
+    private Executor textThreads = text -> new Thread(text, "sos-text").start();
+
+    /** The website and the phone app stop listening after 15 seconds, so the answer comes before that. */
+    private long textAnswerMillis = 12_000;
 
     @Value("${twilio.account-sid:}")
     private String accountSid;
@@ -53,12 +82,16 @@ public class SosService {
     @Value("${twilio.from-number:}")
     private String fromNumber;
 
+    /** MAYBE: it left here, and no answer says whether it arrived. */
+    private enum Reached { YES, NO, MAYBE }
+
     /**
      * What one SOS actually did. A text counts once the SMS provider accepted it,
      * which is not the same as the contact having read it. familyAlerted means at
-     * least one family member can see the alert in their Towinly.
+     * least one family member can see the alert in their Towinly. unsure means
+     * something else went out that may or may not have arrived.
      */
-    public record SosOutcome(int contactsTexted, int contactsTotal, boolean familyAlerted) {
+    public record SosOutcome(int contactsTexted, int contactsTotal, boolean familyAlerted, boolean unsure) {
         public boolean reachedAnyone() {
             return contactsTexted > 0 || familyAlerted;
         }
@@ -66,65 +99,137 @@ public class SosService {
 
     public SosOutcome triggerSos(UUID elderId) {
         sosRateLimiter.check(elderId);
+        SosOutcome outcome = null;
+        try {
+            outcome = sendSos(elderId);
+            return outcome;
+        } finally {
+            if (outcome != null && outcome.reachedAnyone()) {
+                sosRateLimiter.sent(elderId);
+            } else if (outcome != null && outcome.unsure()) {
+                sosRateLimiter.mayHaveArrived(elderId);
+                log.warn("SOS from elder {} may have reached no one", elderId);
+            } else {
+                // Nobody was told, so the next press must not be answered "already sent".
+                sosRateLimiter.reachedNoOne(elderId);
+                log.warn("SOS from elder {} reached no one", elderId);
+            }
+        }
+    }
+
+    /** Family first, because that is quick. Then the texts. An error in one never stops the other. */
+    private SosOutcome sendSos(UUID elderId) {
+        User elder = findElder(elderId);
+        Reached family = alertFamily(elderId, elder);
+        List<Reached> texts;
+        try {
+            texts = textContacts(elderId, elder);
+        } catch (RuntimeException e) {
+            // Without the list nobody can say how many contacts there are, unless family makes the answer.
+            if (family == Reached.NO) throw e;
+            log.error("Could not text the contacts of elder {}", elderId, e);
+            texts = List.of();
+        }
+        int texted = (int) texts.stream().filter(text -> text == Reached.YES).count();
+        return new SosOutcome(texted, texts.size(), family == Reached.YES,
+                family == Reached.MAYBE || texts.contains(Reached.MAYBE));
+    }
+
+    private User findElder(UUID elderId) {
+        try {
+            return userRepository.findById(elderId).orElse(null);
+        } catch (RuntimeException e) {
+            log.error("Could not read elder {} for an SOS", elderId, e);
+            return null;
+        }
+    }
+
+    private List<Reached> textContacts(UUID elderId, User elder) {
         List<EmergencyContact> contacts = contactService.getContactEntities(elderId);
-        int contactsTexted = 0;
-        boolean demo = isDemo(elderId);
-        User elder = userRepository.findById(elderId).orElse(null);
         if (contacts.isEmpty()) {
             log.warn("SOS triggered by elder {} but no emergency contacts found", elderId);
-        } else {
-            for (EmergencyContact contact : contacts) {
-                // Says why this phone got it and from where: the text comes from a
-                // number the contact has never seen. No name goes in it, so the SMS
-                // provider still learns nothing but the phone number.
-                if (!demo && sendSms(elder, contact,
-                        "URGENT: Someone who chose you as their emergency contact on Towinly pressed SOS"
-                                + " and needs immediate help. Please call them right away.")) {
-                    contactsTexted++;
-                }
-            }
-            log.info("SOS sent to {} of {} contacts for elder {}", contactsTexted, contacts.size(), elderId);
+            return List.of();
         }
-        // In-app family alert (never email/SMS): elder-level safety, always written.
-        boolean alertWritten = recordFamilyAlert(elderId, () -> userRepository.getReferenceById(elderId),
-                FamilyAlertType.SOS,
-                "Pressed the SOS button and may need help right away.");
-        boolean familyAlerted = alertWritten && pingFamily(elderId) > 0;
-        SosOutcome outcome = new SosOutcome(contactsTexted, contacts.size(), familyAlerted);
-        if (!outcome.reachedAnyone()) {
-            // Nobody was told, so the next press must not be answered "already sent".
-            sosRateLimiter.forgetCooldown(elderId);
-            log.warn("SOS from elder {} reached no one", elderId);
+        if (isDemo(elderId)) return contacts.stream().map(contact -> Reached.NO).toList();
+        List<CompletableFuture<Reached>> texts = contacts.stream()
+                .map(contact -> CompletableFuture.supplyAsync(() -> sendSms(elder, contact, SOS_TEXT), textThreads))
+                .toList();
+        long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(textAnswerMillis);
+        List<Reached> answers = texts.stream().map(text -> answerOf(text, deadline)).toList();
+        log.info("SOS to {} contacts for elder {}: {}", contacts.size(), elderId, answers);
+        return answers;
+    }
+
+    private static Reached answerOf(CompletableFuture<Reached> text, long deadline) {
+        try {
+            return text.get(Math.max(0, deadline - System.nanoTime()), TimeUnit.NANOSECONDS);
+        } catch (TimeoutException e) {
+            return Reached.MAYBE;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return Reached.MAYBE;
+        } catch (ExecutionException e) {
+            log.error("An SOS text broke off", e);
+            return Reached.MAYBE;
         }
-        return outcome;
+    }
+
+    /** In-app alert and a ping (never email/SMS), only when somebody in the family can see it. */
+    private Reached alertFamily(UUID elderId, User elder) {
+        List<UUID> family;
+        try {
+            family = familyWhoSeeAlerts(elderId);
+        } catch (RuntimeException e) {
+            log.error("Could not read the family of elder {} for an SOS", elderId, e);
+            return Reached.NO;
+        }
+        if (family.isEmpty()) return Reached.NO;
+        Reached reached = Reached.YES;
+        try {
+            saveFamilyAlert(userRepository.getReferenceById(elderId), FamilyAlertType.SOS,
+                    "Pressed the SOS button and may need help right away.");
+        } catch (RuntimeException e) {
+            log.error("Could not write the SOS alert of elder {}", elderId, e);
+            reached = Reached.MAYBE;
+        }
+        family.forEach(familyId -> pingFamilyMember(familyId, elder));
+        return reached;
     }
 
     /**
-     * An SOS must not wait for a family member to open the app: ping the phone
-     * of each one who can see the alert. Someone behind a block is left out,
-     * exactly as FamilyService.getAlerts leaves the alert out of their feed.
-     * The lock screen shows the elder's name over a fixed sentence, like every
-     * other ping, and the tap opens their updates.
-     * @return how many family members can see the alert
+     * Someone behind a block is left out, exactly as FamilyService.getAlerts leaves the
+     * alert out of their feed, and so is someone whose account is closed.
      */
-    private int pingFamily(UUID elderId) {
-        Set<UUID> hidden = blockService.hiddenFor(elderId);
-        List<UUID> family = familyLinkRepository.findByElderIdAndStatus(elderId, FamilyLinkStatus.ACTIVE).stream()
+    private List<UUID> familyWhoSeeAlerts(UUID elderId) {
+        List<UUID> linked = familyLinkRepository.findByElderIdAndStatus(elderId, FamilyLinkStatus.ACTIVE).stream()
                 .map(link -> link.getFamilyUser().getId())
-                .filter(familyId -> !hidden.contains(familyId))
                 .toList();
-        if (family.isEmpty()) return 0;
-        String elderName = userRepository.findById(elderId).map(DisplayNameResolver::fromUser).orElse(null);
-        family.forEach(familyId -> expoPushService.sendToUser(familyId, elderName,
-                "pressed SOS and may need help right away.", Map.of("type", "family_alert")));
-        return family.size();
+        if (linked.isEmpty()) return linked;
+        Set<UUID> hidden = new HashSet<>(blockService.hiddenFor(elderId));
+        userRepository.findAllById(linked).stream()
+                .filter(member -> Boolean.FALSE.equals(member.getIsActive()))
+                .forEach(member -> hidden.add(member.getId()));
+        return linked.stream().filter(familyId -> !hidden.contains(familyId)).toList();
+    }
+
+    /**
+     * An SOS must not wait for a family member to open the app. The lock screen shows the
+     * elder's name over a fixed sentence, like every other ping, and the tap opens their updates.
+     */
+    private void pingFamilyMember(UUID familyId, User elder) {
+        try {
+            expoPushService.sendToUser(familyId, elder == null ? null : displayName(elder),
+                    "pressed SOS and may need help right away.", Map.of("type", "family_alert"));
+        } catch (RuntimeException e) {
+            log.error("Could not ping a family member about an SOS", e);
+        }
     }
 
     public void notifyFirstMeet(UUID elderId, UUID connectionId) {
         User elder = userRepository.findById(elderId).orElse(null);
         List<EmergencyContact> contacts = contactsToTellToday(elderId);
         if (!contacts.isEmpty()) {
-            AfterCommit.run(() -> contacts.forEach(contact -> sendSms(elder, contact,
+            contacts.forEach(contact -> outsideCalls.afterSave("First meeting text", () -> sendSms(elder, contact,
                     "Your contact has arranged their first in-person meeting (connection: " + connectionId + "). Stay alert.")));
             log.info("FIRST_MEET notification sent to {} contacts for elder {}", contacts.size(), elderId);
         }
@@ -151,14 +256,14 @@ public class SosService {
         List<EmergencyContact> contacts = contactsToTellToday(elderId);
         if (!contacts.isEmpty()) {
             // The day and the place are free text somebody else typed, so they stay out of it.
-            AfterCommit.run(() -> contacts.forEach(contact -> sendSms(elder, contact,
+            contacts.forEach(contact -> outsideCalls.afterSave("Reunion text", () -> sendSms(elder, contact,
                     "Someone who chose you as their emergency contact on Towinly has planned a reunion"
                             + " with old friends. You don't need to do anything.")));
             log.info("REUNION notification sent to {} contacts for elder {}", contacts.size(), elderId);
         }
         recordFamilyAlert(elderId, () -> userRepository.getReferenceById(elderId),
                 FamilyAlertType.REUNION,
-                "Planned a reunion with old friends on " + plannedOn + " at " + venue + ".");
+                "Planned a reunion with old friends. Day: " + plannedOn + ". Place: " + venue + ".");
     }
 
     public void sendSmsPublic(String toNumber, String body) {
@@ -175,15 +280,15 @@ public class SosService {
             ).create();
             log.info("SMS sent successfully");
         } catch (Exception e) {
-            log.error("Failed to send OTP SMS: {}", e.getMessage());
-            throw new RuntimeException("Could not send verification code: " + e.getMessage());
+            log.error("Failed to send OTP SMS: {}", reason(e));
+            throw new RuntimeException("Could not send verification code");
         }
     }
 
     /** Texts one emergency contact that the elder has been quiet. @return true when the text went out */
     public boolean textQuietDays(User elder, EmergencyContact contact, long quietDays) {
         return !isDemo(elder.getId()) && sendSms(elder, contact, "Your contact on Towinly has not been active for "
-                + days(quietDays) + ". Please check in on them.");
+                + days(quietDays) + ". Please check in on them.") == Reached.YES;
     }
 
     /** Puts the quiet days on the family's News. @return true when there was family to tell */
@@ -205,13 +310,17 @@ public class SosService {
         long activeLinks = familyLinkRepository.countByElderIdAndStatusIn(
                 elderId, List.of(FamilyLinkStatus.ACTIVE));
         if (activeLinks == 0) return false;
+        saveFamilyAlert(elderRef.get(), type, body);
+        log.info("Family alert {} recorded for elder {}", type, elderId);
+        return true;
+    }
+
+    private void saveFamilyAlert(User elder, FamilyAlertType type, String body) {
         familyAlertRepository.save(FamilyAlert.builder()
-                .elder(elderRef.get())
+                .elder(elder)
                 .type(type.name())
                 .body(body.length() <= ALERT_LENGTH ? body : body.substring(0, ALERT_LENGTH - 1) + "…")
                 .build());
-        log.info("Family alert {} recorded for elder {}", type, elderId);
-        return true;
     }
 
     /** Empty for a demo account, whose contacts any visitor can type in, and past the day's limit. */
@@ -226,18 +335,24 @@ public class SosService {
     }
 
     private String displayName(User user) {
-        return DisplayNameResolver.fromUser(user);
+        return DisplayNameResolver.resolve(elderProfileRepository, helperProfileRepository, user);
     }
 
-    private boolean sendSms(User elder, EmergencyContact contact, String body) {
-        return sendSms(PhoneNumbers.normalise(contact.getPhone(), elder).orElse(contact.getPhone()), body);
+    private Reached sendSms(User elder, EmergencyContact contact, String body) {
+        // A number saved without its country could be a stranger's. The SOS then says this contact was not reached.
+        String number = PhoneNumbers.toText(contact.getPhone(), elder).orElse(null);
+        if (number == null) {
+            log.warn("Emergency contact {} has no country code, so no text was sent", contact.getId());
+            return Reached.NO;
+        }
+        return sendSms(number, body);
     }
 
-    /** @return true when the SMS provider accepted the text; false when it was suppressed or refused */
-    private boolean sendSms(String toNumber, String body) {
+    /** @return YES when the SMS provider accepted the text; NO when it was suppressed or refused; MAYBE when no answer came */
+    private Reached sendSms(String toNumber, String body) {
         if (accountSid.isBlank() || authToken.isBlank() || fromNumber.isBlank()) {
             log.info("Twilio not configured — SMS suppressed (dev mode)");
-            return false;
+            return Reached.NO;
         }
         try {
             com.twilio.Twilio.init(accountSid, authToken);
@@ -247,10 +362,27 @@ public class SosService {
                     body
             ).create();
             log.info("SMS sent successfully");
-            return true;
+            return Reached.YES;
         } catch (Exception e) {
-            log.error("Failed to send SMS: {}", e.getMessage());
-            return false;
+            log.error("Failed to send SMS: {}", reason(e));
+            return answerWasLost(e) ? Reached.MAYBE : Reached.NO;
         }
+    }
+
+    /** The SMS provider repeats the phone number in its message, so only its error code goes in the log. */
+    private static String reason(Exception e) {
+        return e instanceof ApiException answer
+                ? "status " + answer.getStatusCode() + ", code " + answer.getCode()
+                : e.getClass().getSimpleName();
+    }
+
+    private static boolean answerWasLost(Exception e) {
+        if (e instanceof ApiException answer && answer.getStatusCode() != null) {
+            return answer.getStatusCode() == 502 || answer.getStatusCode() == 504;
+        }
+        Throwable cause = e.getCause();
+        boolean neverLeft = cause instanceof ConnectException || cause instanceof UnknownHostException
+                || cause instanceof NoRouteToHostException || cause instanceof ConnectTimeoutException;
+        return !neverLeft && (e instanceof ApiException || e instanceof ApiConnectionException);
     }
 }

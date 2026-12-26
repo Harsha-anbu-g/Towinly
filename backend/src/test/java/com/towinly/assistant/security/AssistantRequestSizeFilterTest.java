@@ -1,5 +1,10 @@
 package com.towinly.assistant.security;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.towinly.assistant.dto.ChatMessage;
+import com.towinly.assistant.dto.ChatRequest;
+import jakarta.validation.Validation;
+import jakarta.validation.ValidatorFactory;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletRequest;
 import org.junit.jupiter.api.BeforeEach;
@@ -9,6 +14,8 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
 import java.io.IOException;
+import java.util.Collections;
+import java.util.List;
 import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -110,5 +117,41 @@ class AssistantRequestSizeFilterTest {
         request.setRequestURI("/api/assistant/chat");
 
         assertThat(filter.shouldNotFilter(request)).isFalse();
+    }
+
+    @Test
+    void theLongestConversationTheServerAccepts_fitsEvenInTamil() throws Exception {
+        ChatMessage turn = new ChatMessage("assistant", "\u0ba4".repeat(ChatMessage.MAX_CONTENT_CHARS));
+        ChatRequest full = new ChatRequest();
+        full.setMessage("\u0ba4".repeat(ChatRequest.MAX_MESSAGE_CHARS));
+        full.setHistory(Collections.nCopies(ChatRequest.MAX_HISTORY_TURNS, turn));
+
+        filter.doFilter(chatRequest(new ObjectMapper().writeValueAsBytes(full), true), response, chain);
+
+        verify(chain).doFilter(any(), any());
+    }
+
+    @Test
+    void anAnswerOfAThousandTokens_isAcceptedBackAsHistory() {
+        ChatRequest next = new ChatRequest();
+        next.setMessage("And then?");
+        next.setHistory(List.of(new ChatMessage("assistant", "Trust grows slowly and kindly. ".repeat(250))));
+
+        try (ValidatorFactory validators = Validation.buildDefaultValidatorFactory()) {
+            assertThat(validators.getValidator().validate(next)).isEmpty();
+            next.setHistory(List.of(new ChatMessage("assistant", "y".repeat(ChatMessage.MAX_CONTENT_CHARS + 1))));
+            assertThat(validators.getValidator().validate(next)).hasSize(1);
+        }
+    }
+
+    @Test
+    void anEncodedAddressIsHeldToTheSameLimit() throws Exception {
+        MockHttpServletRequest request = chatRequest(new byte[AssistantRequestSizeFilter.MAX_BODY_BYTES + 1], true);
+        request.setRequestURI("/api/%61ssistant/chat");
+
+        filter.doFilter(request, response, chain);
+
+        assertThat(response.getStatus()).isEqualTo(413);
+        verify(chain, never()).doFilter(any(), any());
     }
 }

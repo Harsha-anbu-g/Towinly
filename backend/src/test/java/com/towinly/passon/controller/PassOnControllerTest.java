@@ -35,6 +35,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -78,7 +79,7 @@ class PassOnControllerTest {
         tom = user("Tom", UserRole.HELPER);
 
         PassOnService service =
-                new PassOnService(items, users, elderProfiles, helperProfiles, visibility, releases, org.mockito.Mockito.mock(com.towinly.common.service.S3Service.class));
+                new PassOnService(items, users, elderProfiles, helperProfiles, visibility, org.mockito.Mockito.mock(com.towinly.block.service.BlockService.class), releases, org.mockito.Mockito.mock(com.towinly.common.service.S3Service.class));
         // Keyholders and the Sealed box setup have their own test classes; nothing here
         // touches either.
         mockMvc = MockMvcBuilders.standaloneSetup(
@@ -604,15 +605,8 @@ class PassOnControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(1));
 
-        PassOnItem written = lastSaved();
-        assertThat(written.getFirstReadAt()).describedAs("the day it reached her").isNotNull();
-        // The stamp, and nothing else. This is a save() inside a read, on a released owner's
-        // page, so it is the one place a future mutation could reach her words without the
-        // freeze noticing.
-        assertThat(written.getBody()).describedAs("her words, untouched by being read")
-                .isEqualTo("It snowed for four days.");
-        assertThat(written.getTitle()).isEqualTo("What I wish I had told your father");
-        assertThat(written.getReleaseWhen()).isEqualTo(PassOnRelease.AFTER);
+        verify(items).stampFirstRead(eq(held.getId()), eq(sarah.getId()), any());
+        verify(items, never()).save(any());
     }
 
     // ── what a visitor sees ──
@@ -646,7 +640,7 @@ class PassOnControllerTest {
         mockMvc.perform(get("/api/passon/from/{ownerId}", margaret.getId()).principal(sarahsSession).accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk());
 
-        assertThat(lastSaved().getFirstReadAt()).isNotNull();
+        verify(items).stampFirstRead(eq(letter.getId()), eq(sarah.getId()), any());
     }
 
     @Test

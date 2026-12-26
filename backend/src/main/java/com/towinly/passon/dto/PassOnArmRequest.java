@@ -30,7 +30,8 @@ import java.util.UUID;
 public class PassOnArmRequest {
 
     /**
-     * The people she picked, in the order she picked them. Three to five — checked in the
+     * Everybody who is to hold a key, in the order she picked them: anybody standing who is not
+     * in this list quietly loses their key. Three to five — checked in the
      * service rather than here, because "Please pick at least three people" is a sentence she
      * should read in her own words and not as a field error.
      */

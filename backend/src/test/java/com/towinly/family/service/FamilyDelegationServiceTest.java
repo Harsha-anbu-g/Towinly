@@ -47,6 +47,8 @@ class FamilyDelegationServiceTest {
     @Mock FamilyLinkRepository familyLinkRepository;
     @Mock FamilyPowerRequestRepository requestRepository;
     @Mock com.towinly.block.service.BlockService blockService;
+    @Mock com.towinly.reunion.service.ReunionOrganiserAccess organiserAccess;
+    @Mock com.towinly.common.repository.UserRepository userRepository;
     @InjectMocks FamilyDelegationService service;
 
     private User margaret, sarah, helper;

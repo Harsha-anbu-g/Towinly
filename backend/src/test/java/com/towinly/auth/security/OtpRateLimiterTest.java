@@ -28,6 +28,20 @@ class OtpRateLimiterTest {
     // --- existing behaviour: 3 sends per 15 minutes, 30s cooldown between sends ---
 
     @Test
+    void tenCodesADayIsAllOneAccountOrOneNumberGets() {
+        for (int i = 0; i < 10; i++) limiter.checkDay(userId, "+1514555010" + i);
+        assertThatThrownBy(() -> limiter.checkDay(userId, "+15145550199"))
+                .isInstanceOf(RateLimitException.class).hasMessage("Too many verification codes requested. Try again tomorrow.");
+
+        String number = "+15145550222";
+        for (int i = 0; i < 10; i++) limiter.checkDay(UUID.randomUUID(), number);
+        assertThatThrownBy(() -> limiter.checkDay(UUID.randomUUID(), number)).isInstanceOf(RateLimitException.class);
+
+        clock.advanceSeconds(86_401);
+        assertThatCode(() -> limiter.checkDay(userId, number)).doesNotThrowAnyException();
+    }
+
+    @Test
     void firstRequest_isAllowed() {
         assertThatCode(() -> limiter.check(userId)).doesNotThrowAnyException();
     }

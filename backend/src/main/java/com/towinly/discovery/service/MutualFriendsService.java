@@ -1,6 +1,6 @@
 package com.towinly.discovery.service;
 
-import com.towinly.block.service.BlockService;
+import com.towinly.block.repository.UserBlockRepository;
 import com.towinly.common.entity.User;
 import com.towinly.common.enums.ConnectionStatus;
 import com.towinly.common.enums.FamilyLinkStatus;
@@ -37,7 +37,7 @@ import java.util.UUID;
  * link stays unnamed. Anyone hidden by a block or the demo wall is left out on
  * both sides.
  *
- * Built from four reads for the whole page, never one lookup per card.
+ * Built from five reads for the whole page, never one lookup per card.
  */
 @Service
 @RequiredArgsConstructor
@@ -50,7 +50,7 @@ public class MutualFriendsService {
     private final FamilyLinkRepository familyLinkRepository;
     private final ElderProfileRepository elderProfileRepository;
     private final HelperProfileRepository helperProfileRepository;
-    private final BlockService blockService;
+    private final UserBlockRepository blockRepository;
 
     public record Mutuals(List<MutualFriendResponse> shown, int count) {
         public static final Mutuals NONE = new Mutuals(List.of(), 0);
@@ -72,7 +72,7 @@ public class MutualFriendsService {
             circle.put(member.getId(), member);
             family.put(member.getId(), link.getRelationship());
         }
-        for (Connection c : connectionRepository.findByUserAndStatus(viewerId, ConnectionStatus.ACTIVE)) {
+        for (Connection c : connectionRepository.findByStatusTouchingAny(Set.of(viewerId), ConnectionStatus.ACTIVE)) {
             User other = c.getOtherUser(viewerId);
             if (other == null || hiddenForViewer.contains(other.getId())) continue;
             circle.putIfAbsent(other.getId(), other);
@@ -88,6 +88,12 @@ public class MutualFriendsService {
         }
         // Who each person in the viewer's circle knows, for the "through" links.
         Map<UUID, Set<UUID>> circlePeople = neighbours(circle.keySet());
+
+        Map<UUID, Set<UUID>> blocks = new HashMap<>();
+        for (Object[] row : blockRepository.findBetween(candidates, circle.keySet())) {
+            blocks.computeIfAbsent((UUID) row[0], k -> new HashSet<>()).add((UUID) row[1]);
+            blocks.computeIfAbsent((UUID) row[1], k -> new HashSet<>()).add((UUID) row[0]);
+        }
 
         Map<UUID, String> names = new HashMap<>();
         Map<UUID, Mutuals> result = new HashMap<>();
@@ -111,7 +117,7 @@ public class MutualFriendsService {
             if (familyMutuals.isEmpty() && friendMutuals.isEmpty() && through.isEmpty()) continue;
 
             // A link through someone this person blocked (or who blocked them) is not a link.
-            Set<UUID> hiddenForCandidate = blockService.hiddenFor(candidate);
+            Set<UUID> hiddenForCandidate = blocks.getOrDefault(candidate, Set.of());
             familyMutuals.removeIf(hiddenForCandidate::contains);
             friendMutuals.removeIf(hiddenForCandidate::contains);
             through.removeIf(hiddenForCandidate::contains);

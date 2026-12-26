@@ -1,7 +1,10 @@
 package com.towinly.discovery.service;
 
 import com.towinly.common.entity.User;
+import com.towinly.common.enums.ConnectionStatus;
+import com.towinly.common.enums.UserRole;
 import com.towinly.common.repository.UserRepository;
+import com.towinly.common.service.Ages;
 import com.towinly.common.service.S3Service;
 import com.towinly.common.service.TrustScoreService;
 import com.towinly.common.seed.DemoDataSeeder;
@@ -23,7 +26,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import com.towinly.embedding.EmbeddingIndex;
 import com.towinly.embedding.EmbeddingStore;
@@ -40,6 +45,14 @@ public class DiscoveryService {
      */
     private static final double DISTANCE_NOT_MEASURED_KM = 0.0;
 
+    /** Family members save a helper profile too, but they are never offered to strangers. */
+    private static final List<UserRole> ELDERS = List.of(UserRole.ELDER, UserRole.BOTH);
+    private static final List<UserRole> HELPERS = List.of(UserRole.HELPER, UserRole.BOTH);
+
+    /** Waiting, active and paused: the two people already have a friendship. */
+    private static final List<ConnectionStatus> LIVE =
+            List.of(ConnectionStatus.PENDING, ConnectionStatus.ACTIVE, ConnectionStatus.PAUSED);
+
     private final ElderProfileRepository elderProfileRepository;
     private final HelperProfileRepository helperProfileRepository;
     private final UserRepository userRepository;
@@ -49,6 +62,7 @@ public class DiscoveryService {
     private final MutualFriendsService mutualFriendsService;
     private final EmbeddingIndex embeddingIndex;
     private final com.towinly.review.repository.ReviewRepository reviewRepository;
+    private final com.towinly.connection.repository.ConnectionRepository connectionRepository;
 
     // SEC-07 completion: the size is part of the key — two differently-sized
     // requests are two different responses and must never share one cache entry.
@@ -72,7 +86,7 @@ public class DiscoveryService {
         List<Map.Entry<ElderProfile, Double>> visible = withinRadius;
         if (withinRadius.isEmpty() && isDemoAccount(requester)) {
             // The demo fallback ignores the radius, so it ranks the whole directory.
-            visible = rankElders(elderProfileRepository.findAllActiveWithLocation(requestingUserId),
+            visible = rankElders(elderProfileRepository.findAllActiveWithLocation(requestingUserId, ELDERS),
                     hidden, filter, lat, lng);
         }
         // AI step 6: an elder whose profile fits this helper is worth up to MATCH_WORTH_KM
@@ -83,7 +97,7 @@ public class DiscoveryService {
                     visible.stream().map(e -> e.getKey().getUser().getId()).toList());
             visible = EmbeddingIndex.byMatch(visible, match, e -> e.getKey().getUser().getId(), Map.Entry::getValue);
         }
-        List<Map.Entry<ElderProfile, Double>> page = visible.stream()
+        List<Map.Entry<ElderProfile, Double>> page = newPeopleFirst(requestingUserId, visible, e -> e.getKey().getUser().getId()).stream()
                 .skip((long) filter.getPage() * filter.getSize())
                 .limit(filter.getSize())
                 .collect(Collectors.toList());
@@ -113,9 +127,9 @@ public class DiscoveryService {
     private List<ElderProfile> eldersNear(UUID requesterId, double lat, double lng, double radiusKm) {
         BoundingBox box = BoundingBox.around(lat, lng, radiusKm);
         if (box == null) {
-            return elderProfileRepository.findAllActiveWithLocation(requesterId);
+            return elderProfileRepository.findAllActiveWithLocation(requesterId, ELDERS);
         }
-        return elderProfileRepository.findAllActiveWithLocationInBox(requesterId,
+        return elderProfileRepository.findAllActiveWithLocationInBox(requesterId, ELDERS,
                 box.minLat(), box.maxLat(), box.minLng(), box.maxLng());
     }
 
@@ -137,7 +151,7 @@ public class DiscoveryService {
 
         List<Map.Entry<HelperProfile, Double>> visible = withinRadius;
         if (withinRadius.isEmpty() && isDemoAccount(requester)) {
-            visible = rankHelpers(helperProfileRepository.findAllActiveWithLocation(requestingUserId),
+            visible = rankHelpers(helperProfileRepository.findAllActiveWithLocation(requestingUserId, HELPERS),
                     hidden, filter, lat, lng, hasLocation);
         }
         // AI step 6: the elder's newest open request (or their profile) is the query; a
@@ -148,7 +162,7 @@ public class DiscoveryService {
                     visible.stream().map(e -> e.getKey().getUser().getId()).toList());
             visible = EmbeddingIndex.byMatch(visible, match, e -> e.getKey().getUser().getId(), Map.Entry::getValue);
         }
-        List<Map.Entry<HelperProfile, Double>> page = visible.stream()
+        List<Map.Entry<HelperProfile, Double>> page = newPeopleFirst(requestingUserId, visible, e -> e.getKey().getUser().getId()).stream()
                 .skip((long) filter.getPage() * filter.getSize())
                 .limit(filter.getSize())
                 .collect(Collectors.toList());
@@ -182,10 +196,25 @@ public class DiscoveryService {
         BoundingBox box = hasLocation ? BoundingBox.around(lat, lng, radiusKm) : null;
         if (box == null) {
             // No origin means no radius cut below either — every placed helper shows.
-            return helperProfileRepository.findAllActiveWithLocation(requesterId);
+            return helperProfileRepository.findAllActiveWithLocation(requesterId, HELPERS);
         }
-        return helperProfileRepository.findAllActiveWithLocationInBox(requesterId,
+        return helperProfileRepository.findAllActiveWithLocationInBox(requesterId, HELPERS,
                 box.minLat(), box.maxLat(), box.minLng(), box.maxLng());
+    }
+
+    /**
+     * People the viewer already has a friendship with go to the end, so they never take a
+     * new person's place on the page. They stay in the list, so nobody seems to vanish.
+     */
+    private <T> List<T> newPeopleFirst(UUID viewerId, List<T> people, Function<T, UUID> idOf) {
+        Set<UUID> known = LIVE.stream()
+                .flatMap(status -> connectionRepository.findByStatusTouchingAny(Set.of(viewerId), status).stream())
+                .map(c -> c.getOtherUser(viewerId).getId())
+                .collect(Collectors.toSet());
+        if (known.isEmpty()) return people;
+        Map<Boolean, List<T>> split = people.stream()
+                .collect(Collectors.partitioningBy(person -> known.contains(idOf.apply(person))));
+        return Stream.concat(split.get(false).stream(), split.get(true).stream()).toList();
     }
 
     /**
@@ -255,7 +284,7 @@ public class DiscoveryService {
         return proof(DiscoveredUserResponse.builder(), p.getUser())
                 .userId(p.getUser().getId())
                 .name(p.getName())
-                .age(p.getAge())
+                .age(Ages.shown(p.getUser(), p.getAge()))
                 .photoUrl(s3Service.presignedUrl(p.getPhotoUrl()))
                 .bio(p.getBio())
                 .interests(p.getInterests() != null ? Arrays.asList(p.getInterests()) : List.of())
@@ -272,7 +301,7 @@ public class DiscoveryService {
         return proof(DiscoveredUserResponse.builder(), p.getUser())
                 .userId(p.getUser().getId())
                 .name(p.getName())
-                .age(p.getAge())
+                .age(Ages.shown(p.getUser(), p.getAge()))
                 .photoUrl(s3Service.presignedUrl(p.getPhotoUrl()))
                 .bio(p.getBio())
                 .interests(p.getHobbies() != null ? Arrays.asList(p.getHobbies()) : List.of())

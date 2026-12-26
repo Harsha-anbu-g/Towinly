@@ -13,4 +13,5 @@ public class EmergencyContactResponse {
     private String phone;
     private String relationship;
     private int inactivityDays;
+    private boolean needsCountryCode;
 }

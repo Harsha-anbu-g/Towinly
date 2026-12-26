@@ -20,7 +20,6 @@ import com.towinly.profile.repository.HelperProfileRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -53,13 +52,19 @@ class FamilyStandingServiceTest {
     @Mock HelperProfileRepository helperProfileRepository;
     @Mock S3Service s3Service;
     @Mock com.towinly.block.service.BlockService blockService;
-    @InjectMocks FamilyStandingService service;
+    @Mock com.towinly.reunion.service.ReunionOrganiserAccess organiserAccess;
+    private FamilyStandingService service;
 
     private User sarah, margaret, harsha;
     private Connection sharedConnection;
 
     @BeforeEach
     void setUp() {
+        service = new FamilyStandingService(familyLinkRepository, connectionRepository, controlRepository,
+                userRepository, elderProfileRepository, helperProfileRepository, s3Service, blockService,
+                new com.towinly.connection.service.PairRows(connectionRepository,
+                        org.mockito.Mockito.mock(com.towinly.messaging.repository.MessageRepository.class)),
+                organiserAccess);
         sarah    = User.builder().id(UUID.randomUUID()).fullName("Sarah").build();
         margaret = User.builder().id(UUID.randomUUID()).fullName("Margaret").build();
         harsha   = User.builder().id(UUID.randomUUID()).fullName("Harsha").build();

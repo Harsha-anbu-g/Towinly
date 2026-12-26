@@ -6,6 +6,12 @@ import com.towinly.profile.entity.HelperProfile;
 import com.towinly.profile.repository.ElderProfileRepository;
 import com.towinly.profile.repository.HelperProfileRepository;
 
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
 /**
  * The one place that decides what name we print for a person. Reviews, messages,
  * help requests, trust steps and family screens all show names in sentences like
@@ -46,6 +52,27 @@ public final class DisplayNameResolver {
                         .map(HelperProfile::getName)
                         .filter(DisplayNameResolver::notBlank))
                 .orElseGet(() -> fromUser(user));
+    }
+
+    /** The same answer for everybody on a page at once: one query per profile table, never one per person. */
+    public static Map<UUID, String> resolveAll(ElderProfileRepository elderProfiles,
+                                               HelperProfileRepository helperProfiles,
+                                               Collection<User> users) {
+        Map<UUID, User> people = new HashMap<>();
+        users.forEach(u -> people.putIfAbsent(u.getId(), u));
+        if (people.isEmpty()) return Map.of();
+        Map<UUID, String> names = new HashMap<>();
+        // The elder profile is read last, so its name wins when a person has both.
+        for (List<Object[]> cards : List.of(helperProfiles.findProfileCardsByUserIds(people.keySet()),
+                elderProfiles.findProfileCardsByUserIds(people.keySet()))) {
+            for (Object[] card : cards) {
+                if (notBlank((String) card[1])) names.put((UUID) card[0], (String) card[1]);
+            }
+        }
+        people.forEach((id, user) -> {
+            if (!names.containsKey(id)) names.put(id, fromUser(user));
+        });
+        return names;
     }
 
     /**

@@ -99,6 +99,7 @@ class AccountServicePassOnDataTest {
     @Mock PassOnItemRepository passOnItemRepository;
     @Mock SealedItemRepository sealedItemRepository;
     @Mock KeyholderRepository keyholderRepository;
+    @Mock com.towinly.passon.service.KeyholderService keyholderService;
     @Mock PassOnSettingsRepository passOnSettingsRepository;
     @Mock PassOnOpenRepository passOnOpenRepository;
     @Mock com.towinly.passon.service.ReleaseGate releaseGate;
@@ -109,6 +110,7 @@ class AccountServicePassOnDataTest {
     @Mock com.towinly.reunion.service.ReunionOrganiserAccess organiserAccess;
     @Mock com.towinly.common.service.TrustScoreService trustScoreService;
     @Mock jakarta.persistence.EntityManager entityManager;
+    @Mock AccountDataRepository accountData;
     @InjectMocks AccountService accountService;
 
     UUID margaretId = UUID.randomUUID();
@@ -247,7 +249,7 @@ class AccountServicePassOnDataTest {
         when(passOnItemRepository.countByOwnerIdAndKind(margaretId, PassOnKind.STORY)).thenReturn(3L);
         when(passOnItemRepository.countByOwnerIdAndKind(margaretId, PassOnKind.LETTER)).thenReturn(2L);
         when(sealedItemRepository.countByOwnerId(margaretId)).thenReturn(4L);
-        when(keyholderRepository.countByOwnerIdAndStatus(margaretId, KeyholderStatus.ACTIVE)).thenReturn(2L);
+        when(keyholderService.activeCount(margaretId)).thenReturn(2L);
 
         Map<String, Object> warning = accountService.deletionWarning(margaretId);
 
@@ -267,7 +269,7 @@ class AccountServicePassOnDataTest {
         when(passOnItemRepository.countByOwnerIdAndKind(margaretId, PassOnKind.STORY)).thenReturn(1L);
         when(passOnItemRepository.countByOwnerIdAndKind(margaretId, PassOnKind.LETTER)).thenReturn(1L);
         when(sealedItemRepository.countByOwnerId(margaretId)).thenReturn(1L);
-        when(keyholderRepository.countByOwnerIdAndStatus(margaretId, KeyholderStatus.ACTIVE)).thenReturn(1L);
+        when(keyholderService.activeCount(margaretId)).thenReturn(1L);
 
         Map<String, Object> warning = accountService.deletionWarning(margaretId);
 

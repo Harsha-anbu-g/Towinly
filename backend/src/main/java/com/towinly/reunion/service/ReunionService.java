@@ -44,6 +44,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -68,6 +69,9 @@ public class ReunionService {
     private static final String ORGANISER_ONLY = "Only the organiser can do this on a reunion.";
     private static final String ELDER_APPROVES = "The elder approves this step.";
     private static final String WRONG_STEP = "This reunion has already moved on. Please open it again.";
+    private static final String PLAN_CHANGED = "The plan has changed. Please read it again.";
+    private static final String NOBODY_COMING = "At least one guest needs to be coming before you approve the plan.";
+    private static final String ALREADY_HOME = "This guest is already marked as home.";
 
     private final ReunionRepository reunionRepository;
     private final ReunionGuestRepository guestRepository;
@@ -114,7 +118,7 @@ public class ReunionService {
         if (elder.getRole() != UserRole.ELDER && elder.getRole() != UserRole.BOTH) {
             throw new ForbiddenException("Only an elder can wish for a reunion.");
         }
-        ReunionText.rejectMoneyAsk(req.getNote());
+        ReunionText.rejectMoneyAsk(req.getInstitution(), req.getYears(), req.getCity(), req.getNote());
         Reunion r = reunionRepository.save(Reunion.builder()
                 .elder(elder)
                 .institution(req.getInstitution().trim())
@@ -211,12 +215,18 @@ public class ReunionService {
         assertParty(r, callerId);
         assertStepIn(r, ReunionStep.FINDING, ReunionStep.PLAN);
         ReunionText.rejectMoneyAsk(req.getRides(), req.getFood(), req.getBudget(), req.getVenue(), req.getPlannedOn());
+        List<String> before = planOf(r);
         r.setPlannedOn(blankToNull(req.getPlannedOn()));
         r.setVenue(blankToNull(req.getVenue()));
         r.setRides(blankToNull(req.getRides()));
         r.setFood(blankToNull(req.getFood()));
         r.setBudget(blankToNull(req.getBudget()));
         reunionRepository.save(r);
+        boolean wasComplete = before.get(0) != null && before.get(1) != null;
+        if (r.getStep() == ReunionStep.PLAN && wasComplete && !isElder(r, callerId) && !before.equals(planOf(r))) {
+            push(r.getElder(), "The plan has changed",
+                    nameOf(r.getOrganiser()) + " changed the plan for your reunion. Please read it again.", r);
+        }
         return toResponse(r, guestsOf(r), callerId);
     }
 
@@ -226,9 +236,11 @@ public class ReunionService {
      * One step forward. Finding to the plan and the plan to the day are the
      * elder's taps alone, each with its condition; the day to the send-off is
      * either side's. Closing is {@link #close}, choosing is {@link #chooseOrganiser}.
+     * The day and the place are the ones the elder read, or null from an app that does not send them.
      */
     @Transactional
-    public ReunionResponse advance(UUID callerId, UUID reunionId, ReunionStep from) {
+    public ReunionResponse advance(UUID callerId, UUID reunionId, ReunionStep from,
+                                   String plannedOn, String venue) {
         Reunion r = loadToChange(reunionId);
         assertParty(r, callerId);
         List<ReunionGuest> guests = guestsOf(r);
@@ -244,8 +256,14 @@ public class ReunionService {
             }
             case PLAN -> {
                 assertElder(r, callerId, ELDER_APPROVES);
+                if (differs(plannedOn, r.getPlannedOn()) || differs(venue, r.getVenue())) {
+                    throw new IllegalArgumentException(PLAN_CHANGED);
+                }
                 if (isBlank(r.getPlannedOn()) || isBlank(r.getVenue())) {
                     throw new IllegalArgumentException("The plan needs a day and a place first.");
+                }
+                if (guests.stream().noneMatch(g -> g.getState() == ReunionGuestState.COMING)) {
+                    throw new IllegalArgumentException(NOBODY_COMING);
                 }
                 r.setStep(ReunionStep.DAY);
                 sosService.notifyReunionPlanned(r.getElder().getId(), r.getPlannedOn(), r.getVenue());
@@ -265,13 +283,28 @@ public class ReunionService {
     public ReunionResponse checkInGuest(UUID callerId, UUID reunionId, UUID guestId) {
         Reunion r = loadToChange(reunionId);
         assertParty(r, callerId);
-        assertStepIn(r, ReunionStep.DAY);
+        assertStepIn(r, ReunionStep.DAY, ReunionStep.SEND_OFF);
         ReunionGuest g = loadGuest(r, guestId);
         if (g.getState() != ReunionGuestState.COMING) {
             throw new IllegalArgumentException("Only a guest who said they are coming can be checked in.");
         }
         if (g.getArrivedAt() == null) {
             g.setArrivedAt(LocalDateTime.now());
+            guestRepository.save(g);
+        }
+        return toResponse(r, guestsOf(r), callerId);
+    }
+
+    /** Takes back an arrival marked by mistake, until the guest is marked home. */
+    @Transactional
+    public ReunionResponse undoCheckIn(UUID callerId, UUID reunionId, UUID guestId) {
+        Reunion r = loadToChange(reunionId);
+        assertParty(r, callerId);
+        assertStepIn(r, ReunionStep.DAY, ReunionStep.SEND_OFF);
+        ReunionGuest g = loadGuest(r, guestId);
+        if (g.getHomeAt() != null) throw new IllegalArgumentException(ALREADY_HOME);
+        if (g.getArrivedAt() != null) {
+            g.setArrivedAt(null);
             guestRepository.save(g);
         }
         return toResponse(r, guestsOf(r), callerId);
@@ -351,8 +384,7 @@ public class ReunionService {
         r.setOrganiserKind(null);
         r.setStep(ReunionStep.ORGANISER);
         reunionRepository.save(r);
-        push(r.getElder(), "Your organiser stepped down",
-                nameOf(leaving) + " can no longer plan the reunion. Please choose someone else.", r);
+        organiserAccess.tellElder(r, leaving);
         return toResponse(r, guestsOf(r), callerId);
     }
 
@@ -515,6 +547,14 @@ public class ReunionService {
             // A push is a courtesy; the step already moved and the page will show it.
             log.warn("Reunion push to {} failed: {}", to.getId(), e.getMessage());
         }
+    }
+
+    private static List<String> planOf(Reunion r) {
+        return Arrays.asList(r.getPlannedOn(), r.getVenue(), r.getRides(), r.getFood(), r.getBudget());
+    }
+
+    private static boolean differs(String read, String stored) {
+        return read != null && !Objects.equals(blankToNull(read), stored);
     }
 
     private static boolean isBlank(String s) {

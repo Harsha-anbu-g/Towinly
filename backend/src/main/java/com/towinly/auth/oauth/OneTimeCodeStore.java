@@ -17,15 +17,17 @@ import java.util.concurrent.ConcurrentHashMap;
 @Component
 public class OneTimeCodeStore {
 
-    private record Entry(String payload, Instant expiresAt) {}
+    private record Entry(String payload, Instant expiresAt, int refusals) {}
 
     private final ConcurrentHashMap<String, Entry> store = new ConcurrentHashMap<>();
     private static final Duration TTL = Duration.ofMinutes(15);
+    private static final int MAX_REFUSALS = 5;
     private static final SecureRandom RANDOM = new SecureRandom();
 
     public String store(String payload) {
+        store.values().removeIf(entry -> entry.expiresAt().isBefore(Instant.now()));
         String code = generateCode();
-        store.put(code, new Entry(payload, Instant.now().plus(TTL)));
+        store.put(code, new Entry(payload, Instant.now().plus(TTL), 0));
         return code;
     }
 
@@ -41,6 +43,20 @@ public class OneTimeCodeStore {
         Entry entry = code == null ? null : store.get(code);
         if (entry == null || entry.expiresAt().isBefore(Instant.now())) return Optional.empty();
         return Optional.of(entry.payload());
+    }
+
+    /**
+     * Counts one refused answer against a code and drops the code at the fifth.
+     * @return false when the code is already gone, so the answer must not be given either
+     */
+    public boolean countRefusal(String code) {
+        boolean[] known = {false};
+        store.computeIfPresent(code, (k, entry) -> {
+            known[0] = true;
+            int refusals = entry.refusals() + 1;
+            return refusals < MAX_REFUSALS ? new Entry(entry.payload(), entry.expiresAt(), refusals) : null;
+        });
+        return known[0];
     }
 
     private String generateCode() {

@@ -15,6 +15,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 /**
@@ -26,7 +27,7 @@ import java.util.Optional;
  * match the configured password. If the account already exists (e.g. an older
  * deployment where a migration created it), its password hash is rewritten to
  * the configured value — the migration's hash is thereby rotated out and made
- * worthless. When it does not exist, it is created.
+ * worthless, and every log-in made with the old password ends. When it does not exist, it is created.
  *
  * <p>If either {@code ADMIN_EMAIL} or {@code ADMIN_PASSWORD} is blank, bootstrap
  * is skipped with a warning and the app continues normally. Runs after Flyway
@@ -82,6 +83,8 @@ public class AdminSeeder implements ApplicationRunner {
             // when it has actually drifted, to avoid a needless bcrypt hash per boot.
             if (u.getPasswordHash() == null || !passwordEncoder.matches(adminPassword, u.getPasswordHash())) {
                 u.setPasswordHash(passwordEncoder.encode(adminPassword));
+                u.setTokenVersion(u.getTokenVersion() + 1);
+                u.setCredentialChangedAt(LocalDateTime.now());
                 dirty = true;
             }
             if (dirty) {

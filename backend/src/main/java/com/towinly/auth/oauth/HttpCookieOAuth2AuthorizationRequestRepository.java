@@ -1,5 +1,6 @@
 package com.towinly.auth.oauth;
 
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.oauth2.client.web.AuthorizationRequestRepository;
@@ -22,9 +23,16 @@ public class HttpCookieOAuth2AuthorizationRequestRepository
 
     @Override
     public OAuth2AuthorizationRequest loadAuthorizationRequest(HttpServletRequest request) {
-        return CookieUtils.getCookie(request, COOKIE_NAME)
-                .map(c -> CookieUtils.deserialize(c, OAuth2AuthorizationRequest.class))
-                .orElse(null);
+        return CookieUtils.getCookie(request, COOKIE_NAME).map(this::readable).orElse(null);
+    }
+
+    /** A damaged cookie counts as none, so the person is sent back to log in again. */
+    private OAuth2AuthorizationRequest readable(Cookie cookie) {
+        try {
+            return CookieUtils.deserialize(cookie, OAuth2AuthorizationRequest.class);
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     @Override

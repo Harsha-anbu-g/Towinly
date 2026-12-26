@@ -20,6 +20,7 @@ public class NeedResponse {
     private NeedUrgency urgency;
     private NeedStatus status;
     private ApplicationStatus myApplicationStatus;
+    private LocalDateTime myApplicationUpdatedAt;
     private Double distanceKm;
     private LocalDateTime createdAt;
     private List<ApplicantDto> applications;

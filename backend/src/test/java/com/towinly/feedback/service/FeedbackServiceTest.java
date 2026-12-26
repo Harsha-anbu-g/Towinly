@@ -10,6 +10,10 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 
 import java.time.LocalDateTime;
@@ -87,16 +91,12 @@ class FeedbackServiceTest {
     // ── getAll ───────────────────────────────────────────────────────────────
 
     @Test
-    void getAll_asksForNewestFeedbackFirst() {
-        when(feedbackRepository.findAll(any(Sort.class))).thenReturn(List.of());
+    void getAll_readsOnlyThePageAskedFor() {
+        Pageable second = PageRequest.of(1, 100, Sort.by(Sort.Direction.DESC, "createdAt"));
+        when(feedbackRepository.findAll(second)).thenReturn(Page.empty());
 
-        feedbackService.getAll();
-
-        ArgumentCaptor<Sort> captor = ArgumentCaptor.forClass(Sort.class);
-        verify(feedbackRepository).findAll(captor.capture());
-        Sort.Order order = captor.getValue().getOrderFor("createdAt");
-        assertThat(order).isNotNull();
-        assertThat(order.getDirection()).isEqualTo(Sort.Direction.DESC);
+        assertThat(feedbackService.getAll(second)).isEmpty();
+        verify(feedbackRepository).findAll(second);
     }
 
     @Test
@@ -116,9 +116,9 @@ class FeedbackServiceTest {
                 .ratingOverall(5)
                 .createdAt(LocalDateTime.of(2026, 7, 1, 12, 0))
                 .build();
-        when(feedbackRepository.findAll(any(Sort.class))).thenReturn(List.of(stored));
+        when(feedbackRepository.findAll(any(Pageable.class))).thenReturn(new PageImpl<>(List.of(stored)));
 
-        List<FeedbackResponse> result = feedbackService.getAll();
+        List<FeedbackResponse> result = feedbackService.getAll(PageRequest.of(0, 100));
 
         assertThat(result).hasSize(1);
         FeedbackResponse r = result.get(0);
@@ -135,12 +135,5 @@ class FeedbackServiceTest {
         assertThat(r.getRatingPerformance()).isEqualTo(4);
         assertThat(r.getRatingOverall()).isEqualTo(5);
         assertThat(r.getCreatedAt()).isEqualTo(LocalDateTime.of(2026, 7, 1, 12, 0));
-    }
-
-    @Test
-    void getAll_returnsEmptyListWhenThereIsNoFeedback() {
-        when(feedbackRepository.findAll(any(Sort.class))).thenReturn(List.of());
-
-        assertThat(feedbackService.getAll()).isEmpty();
     }
 }

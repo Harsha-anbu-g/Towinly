@@ -28,6 +28,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -70,7 +71,7 @@ class PassOnReadReceiptBlockTest {
         BlockService blocks = new BlockService(blockRepository, users, elderProfiles, helperProfiles, org.mockito.Mockito.mock(com.towinly.reunion.service.ReunionOrganiserAccess.class));
         PassOnVisibilityService visibility =
                 new PassOnVisibilityService(familyLinkRepository, connectionRepository, releases, blocks);
-        service = new PassOnService(items, users, elderProfiles, helperProfiles, visibility, releases, org.mockito.Mockito.mock(com.towinly.common.service.S3Service.class));
+        service = new PassOnService(items, users, elderProfiles, helperProfiles, visibility, blocks, releases, org.mockito.Mockito.mock(com.towinly.common.service.S3Service.class));
 
         letter = PassOnItem.builder()
                 .id(UUID.randomUUID())
@@ -104,8 +105,8 @@ class PassOnReadReceiptBlockTest {
         PassOnFromResponse page = service.from(tom.getId(), margaret.getId());
 
         assertThat(page.getItems()).extracting(i -> i.getId()).containsExactly(letter.getId());
-        assertThat(letter.getFirstReadAt()).isNotNull();
-        verify(items).save(letter);
+        verify(items).stampFirstRead(eq(letter.getId()), eq(tom.getId()), any());
+        verify(items, never()).save(any());
     }
 
     @Test
@@ -117,7 +118,7 @@ class PassOnReadReceiptBlockTest {
         PassOnFromResponse page = service.from(tom.getId(), margaret.getId());
 
         assertThat(page.getItems()).isEmpty();
-        assertThat(letter.getFirstReadAt()).isNull();
+        verify(items, never()).stampFirstRead(any(), any(), any());
         verify(items, never()).save(any());
     }
 }

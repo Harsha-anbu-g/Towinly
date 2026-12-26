@@ -97,6 +97,8 @@ class PassOnControllerSealedTest {
     @Mock PassOnOpenRepository opens;
     @Mock UserRepository users;
     @Mock PasswordEncoder passwordEncoder;
+    @Mock com.towinly.profile.repository.ElderProfileRepository elderProfiles;
+    @Mock com.towinly.profile.repository.HelperProfileRepository helperProfiles;
     @Mock PassOnAlertService alerts;
     @Mock KeyholderService keyholders;
     @Mock PassOnService passOnService;
@@ -114,7 +116,7 @@ class PassOnControllerSealedTest {
     @BeforeEach
     void setUp() {
         clock = Clock.fixed(TODAY, ZoneOffset.UTC);
-        SealedBoxService sealedBox = new SealedBoxService(sealedItems, settings, opens, users,
+        SealedBoxService sealedBox = new SealedBoxService(sealedItems, settings, opens, users, elderProfiles, helperProfiles,
                 new SealedCryptoService(TEST_MASTER_KEY), passwordEncoder,
                 new SealedRevealRateLimiter(clock), alerts, keyholders,
                 new ReleaseContact(RELEASE_CONTACT_EMAIL), new ReleaseGate(settings), clock);
@@ -131,6 +133,8 @@ class PassOnControllerSealedTest {
 
         when(users.findById(margaret.getId())).thenReturn(Optional.of(margaret));
         when(users.findById(stranger.getId())).thenReturn(Optional.of(stranger));
+        when(users.findByIdForUpdate(margaret.getId())).thenReturn(Optional.of(margaret));
+        when(users.findByIdForUpdate(stranger.getId())).thenReturn(Optional.of(stranger));
         // Both of them know their own password. What separates them is whose row it is.
         when(passwordEncoder.matches(PASSWORD, HASH)).thenReturn(true);
 

@@ -5,6 +5,8 @@ import com.towinly.common.enums.PowerRequestStatus;
 import com.towinly.family.entity.FamilyPowerRequest;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.Collection;
 import java.util.List;
@@ -12,6 +14,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface FamilyPowerRequestRepository extends JpaRepository<FamilyPowerRequest, UUID> {
+
+    /** The two people an ask is between, read without loading the ask itself. */
+    @Query("SELECT u.id FROM User u, FamilyPowerRequest r WHERE r.id = :id AND (u = r.elder OR u = r.familyUser)")
+    List<UUID> findPeopleIn(@Param("id") UUID requestId);
 
     /** The open asks driving the elder's approval cards and the family side's waiting state. */
     List<FamilyPowerRequest> findByElderIdAndFamilyUserIdAndStatus(UUID elderId, UUID familyUserId, PowerRequestStatus status);

@@ -1,5 +1,6 @@
 package com.towinly.common.exception;
 
+import com.fasterxml.jackson.databind.JsonMappingException;
 import com.towinly.common.dto.ErrorResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -8,7 +9,10 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import java.sql.SQLException;
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -50,6 +54,7 @@ public class GlobalExceptionHandler {
         SAFE_MESSAGES.put("Current password is incorrect.",               "Current password is incorrect.");
         SAFE_MESSAGES.put("New password must be different",               "New password must be different from your current password.");
         SAFE_MESSAGES.put("Please choose a stronger password",            "Please choose a stronger password — that one is too common or easy to guess.");
+        SAFE_MESSAGES.put("Please choose a shorter password.",             "Please choose a shorter password.");
         SAFE_MESSAGES.put("Password must be at least 8 characters",       "Password must be at least 8 characters.");
         SAFE_MESSAGES.put("This account uses Google sign-in",             "This account uses Google sign-in, so it has no password to change.");
         SAFE_MESSAGES.put("This account already has a password",          "This account already has a password. Use Change Password instead.");
@@ -80,6 +85,9 @@ public class GlobalExceptionHandler {
         SAFE_MESSAGES.put("Need must be assigned before it can be completed", "Choose a helper before you mark this as done.");
         // Reunions
         SAFE_MESSAGES.put("At least one guest needs to be coming before the plan.", "At least one guest needs to be coming before the plan.");
+        SAFE_MESSAGES.put("The plan has changed. Please read it again.", "The plan has changed. Please read it again.");
+        SAFE_MESSAGES.put("At least one guest needs to be coming before you approve the plan.", "At least one guest needs to be coming before you approve the plan.");
+        SAFE_MESSAGES.put("This guest is already marked as home.", "This guest is already marked as home.");
         SAFE_MESSAGES.put("The plan needs a day and a place first.", "The plan needs a day and a place first.");
         SAFE_MESSAGES.put("This reunion cannot move on from here.", "This reunion cannot move on from here.");
         SAFE_MESSAGES.put("Only a guest who said they are coming can be checked in.", "Only a guest who said they are coming can be checked in.");
@@ -107,6 +115,7 @@ public class GlobalExceptionHandler {
         SAFE_MESSAGES.put("Only elders can add family members",       "Only elders can add family members.");
         SAFE_MESSAGES.put("A family request already exists",          "You already have a family request or link with this person.");
         SAFE_MESSAGES.put("Family limit reached",                     "You can have up to 5 family members. Remove one before adding another.");
+        SAFE_MESSAGES.put("Their family list is full",                "Their family list is full. They need to remove someone first.");
         SAFE_MESSAGES.put("Daily family request limit reached",       "You've sent too many family requests today. Try again tomorrow.");
         SAFE_MESSAGES.put("You are not part of this family link",     "You are not part of this family link.");
         SAFE_MESSAGES.put("You can't respond to your own family request", "You can't respond to your own request.");
@@ -191,6 +200,7 @@ public class GlobalExceptionHandler {
         SAFE_MESSAGES.put("You can only review people you've connected",  "You can only review people you're connected with.");
         SAFE_MESSAGES.put("You can review each other once you're fully trusted",
                 "You can leave a review once you're fully trusted friends.");
+        SAFE_MESSAGES.put("Please use 80 or less.", "Please use 80 or less.");
     }
 
     /**
@@ -220,7 +230,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ErrorResponse> handleIllegalArgument(IllegalArgumentException ex) {
-        log.warn("IllegalArgumentException: {}", ex.getMessage());
+        log.warn("{}", kindAndPlace(ex));
         // Missing resources ("User not found", "Need not found: <id>") are 404s,
         // not bad requests. These lookups are keyed by the JWT user id or an
         // unguessable UUID, so the status code enables no enumeration.
@@ -233,20 +243,23 @@ public class GlobalExceptionHandler {
             return ResponseEntity.badRequest()
                     .body(new ErrorResponse(ex.getMessage(), 400, LocalDateTime.now()));
         }
+        // The website tells a used reset link apart from a refused password by this.
+        String code = ex.getMessage() != null && ex.getMessage().startsWith("Invalid or expired reset link")
+                ? "RESET_LINK" : null;
         String safe = SAFE_MESSAGES.entrySet().stream()
                 .filter(e -> ex.getMessage() != null && ex.getMessage().startsWith(e.getKey()))
                 .map(Map.Entry::getValue)
                 .findFirst()
                 .orElse("Invalid request.");
         return ResponseEntity.badRequest()
-                .body(new ErrorResponse(safe, 400, LocalDateTime.now()));
+                .body(new ErrorResponse(safe, 400, LocalDateTime.now(), code));
     }
 
     @ExceptionHandler(RateLimitException.class)
     public ResponseEntity<ErrorResponse> handleRateLimit(RateLimitException ex) {
         log.warn("RateLimitException: {}", ex.getMessage());
         return ResponseEntity.status(429)
-                .body(new ErrorResponse(ex.getMessage(), 429, LocalDateTime.now()));
+                .body(new ErrorResponse(ex.getMessage(), 429, LocalDateTime.now(), ex.getCode()));
     }
 
     @ExceptionHandler(ForbiddenException.class)
@@ -292,14 +305,29 @@ public class GlobalExceptionHandler {
         // Malformed JSON or a wrong-typed field (e.g. a text latitude) is a client
         // mistake, not a server fault. Without this it would fall through to the
         // RuntimeException handler below and surface as a 500.
-        log.warn("Unreadable request body: {}", ex.getMessage());
+        log.warn("Unreadable request body: {}", kindAndField(ex.getCause() == null ? ex : ex.getCause()));
         return ResponseEntity.badRequest()
                 .body(new ErrorResponse("We couldn't read that request. Please check the values and try again.",
                         400, LocalDateTime.now()));
     }
 
+    /** Text where a list belongs is a caller's mistake; an answer of ours that cannot be written is not. */
+    @ExceptionHandler(org.springframework.http.converter.HttpMessageConversionException.class)
+    public ResponseEntity<ErrorResponse> handleUnfittingBody(
+            org.springframework.http.converter.HttpMessageConversionException ex) {
+        boolean theirs = ex.getCause() instanceof com.fasterxml.jackson.core.JsonProcessingException wrong
+                && wrong.getProcessor() instanceof com.fasterxml.jackson.core.JsonParser;
+        return theirs ? refuse(ex, 400, UNREADABLE) : handleRuntime(ex);
+    }
+
+    /** Text holding a zero character, which the database cannot keep. */
+    @ExceptionHandler(org.hibernate.exception.DataException.class)
+    public ResponseEntity<ErrorResponse> handleUnstorableText(org.hibernate.exception.DataException ex) {
+        return "22021".equals(ex.getSQLState()) ? refuse(ex, 400, UNREADABLE) : handleRuntime(ex);
+    }
+
     @ExceptionHandler({
-            org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class,
+            MethodArgumentTypeMismatchException.class,
             org.springframework.web.bind.MissingServletRequestParameterException.class,
             org.springframework.web.multipart.support.MissingServletRequestPartException.class,
             org.springframework.web.multipart.MultipartException.class,
@@ -338,7 +366,7 @@ public class GlobalExceptionHandler {
     }
 
     private static ResponseEntity<ErrorResponse> refuse(Exception ex, int status, String message) {
-        log.warn("{}: {}", ex.getClass().getSimpleName(), ex.getMessage());
+        log.warn("{} answered {}", kindAndField(ex), status);
         return ResponseEntity.status(status).body(new ErrorResponse(message, status, LocalDateTime.now()));
     }
 
@@ -346,7 +374,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleIllegalState(IllegalStateException ex) {
         // Business-rule / authorization-state guards (e.g. "Not a participant",
         // "Can only message an active connection") — a 409, not an opaque 500.
-        log.warn("IllegalStateException: {}", ex.getMessage());
+        log.warn("{}", kindAndPlace(ex));
         String msg = ex.getMessage() != null ? ex.getMessage() : "That action isn't allowed right now.";
         return ResponseEntity.status(409)
                 .body(new ErrorResponse(msg, 409, LocalDateTime.now()));
@@ -354,7 +382,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
     public ResponseEntity<ErrorResponse> handleDataIntegrity(org.springframework.dao.DataIntegrityViolationException ex) {
-        log.warn("DataIntegrityViolationException: {}", ex.getMostSpecificCause().getMessage());
+        log.warn("DataIntegrityViolationException: {}", databaseError(ex));
         String msg = duplicateMessage(ex.getMessage());
         return ResponseEntity.badRequest()
                 .body(new ErrorResponse(msg, 400, LocalDateTime.now()));
@@ -390,15 +418,55 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleRuntime(RuntimeException ex) {
         // Log the real cause server-side, but never echo internal exception text
         // (stack-trace fragments, SQL, NPE messages) back to the client.
-        log.error("Unhandled RuntimeException", ex);
+        log.error("Unhandled RuntimeException", withoutMessage(ex));
         return ResponseEntity.status(500)
                 .body(new ErrorResponse("Something went wrong. Please try again.", 500, LocalDateTime.now()));
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGeneral(Exception ex) {
-        log.error("Unhandled exception", ex);
+        log.error("Unhandled exception", withoutMessage(ex));
         return ResponseEntity.internalServerError()
                 .body(new ErrorResponse("Something went wrong. Please try again.", 500, LocalDateTime.now()));
+    }
+
+    // An error's own message often quotes what somebody typed, so the log gets the kind of
+    // error and where it happened, never that message.
+
+    private static String kindAndPlace(Throwable ex) {
+        return ex.getClass().getSimpleName() + Arrays.stream(ex.getStackTrace())
+                .filter(step -> step.getClassName().startsWith("com.towinly."))
+                .findFirst().map(step -> " at " + step).orElse("");
+    }
+
+    private static String kindAndField(Throwable ex) {
+        String field = "";
+        if (ex instanceof JsonMappingException unread) {
+            field = unread.getPath().stream().map(GlobalExceptionHandler::fieldName).collect(Collectors.joining("."));
+        } else if (ex instanceof MethodArgumentTypeMismatchException wrongType) {
+            field = wrongType.getName();
+        }
+        return ex.getClass().getSimpleName() + (field.isEmpty() ? "" : " in " + field);
+    }
+
+    /** A key somebody chose is as private as a value. */
+    private static String fieldName(JsonMappingException.Reference step) {
+        if (step.getFieldName() == null) return "[" + step.getIndex() + "]";
+        return step.getFrom() instanceof Map ? "*" : step.getFieldName();
+    }
+
+    /** A broken rule is named by its constraint or column. Every other database error may quote the value. */
+    private static String databaseError(org.springframework.dao.DataIntegrityViolationException ex) {
+        Throwable cause = ex.getMostSpecificCause();
+        if (!(cause instanceof SQLException refused) || refused.getSQLState() == null) return kindAndPlace(cause);
+        return refused.getSQLState().startsWith("23") ? refused.getMessage() : "SQL state " + refused.getSQLState();
+    }
+
+    /** The same error for the log: every kind and every place, without the messages. */
+    private static Throwable withoutMessage(Throwable ex) {
+        Throwable cause = ex.getCause();
+        Throwable copy = new Throwable(ex.getClass().getName(), cause == null ? null : withoutMessage(cause));
+        copy.setStackTrace(ex.getStackTrace());
+        return copy;
     }
 }

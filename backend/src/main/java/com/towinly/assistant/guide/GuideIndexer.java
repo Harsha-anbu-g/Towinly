@@ -5,12 +5,14 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
@@ -21,7 +23,8 @@ import java.util.stream.Collectors;
  * calls); every later boot finds nothing to do unless the guide was re-exported.
  *
  * <p>Runs after Flyway (an ApplicationRunner starts once the context is ready).
- * Any failure is logged and the boot continues: Ask AI works without the guide.
+ * Any failure is logged and the boot continues: Ask AI works without the guide,
+ * and the pass is tried again every hour until the table matches the file.
  */
 @Slf4j
 @Component
@@ -30,6 +33,7 @@ public class GuideIndexer implements ApplicationRunner {
     private final EmbeddingClient embeddings;
     private final GuideChunkStore store;
     private final Supplier<List<GuideChunk>> corpus;
+    private volatile boolean upToDate;
 
     @Autowired
     public GuideIndexer(EmbeddingClient embeddings, GuideChunkStore store) {
@@ -51,10 +55,16 @@ public class GuideIndexer implements ApplicationRunner {
         }
     }
 
+    @Scheduled(initialDelay = 1, fixedDelay = 1, timeUnit = TimeUnit.HOURS)
+    void tryAgain() {
+        if (!upToDate) run(null);
+    }
+
     /** One pass: insert what is new, delete what is gone. Package-private for tests. */
     void sync() {
         if (!embeddings.isConfigured()) {
             log.info("Guide index: embeddings are not configured; the user guide is not indexed.");
+            upToDate = true;
             return;
         }
         List<GuideChunk> file = corpus.get();
@@ -75,6 +85,7 @@ public class GuideIndexer implements ApplicationRunner {
 
         Set<String> keep = file.stream().map(GuideChunk::hash).collect(Collectors.toSet());
         int removed = inTable.stream().anyMatch(h -> !keep.contains(h)) ? store.deleteAllExcept(new ArrayList<>(keep)) : 0;
+        upToDate = true;
         log.info("Guide index: {} chunks in file, {} embedded now, {} removed", file.size(), missing.size(), removed);
     }
 }

@@ -237,7 +237,7 @@ export default function Feedback() {
               {tr('Full-Stack Engineer · Aspiring Entrepreneur · AI-Driven Developer')}
             </p>
             <p style={{ fontFamily: SFText, fontSize: 'var(--text-xs)', color: 'var(--ink-3)', margin: '0 0 16px' }}>
-              {tr("Master's in Applied Computer Science · Concordia University, Montreal")}
+              {tr("Master's in Applied Computer Science · Concordia University")}
             </p>
 
             <div style={{ height: '1px', background: 'var(--border)', margin: '0 0 16px' }} />

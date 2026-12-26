@@ -1003,8 +1003,8 @@ export default {
     "Marquer comme terminé",
   "Marked as complete":
     "Marqué comme terminé",
-  "Master's in Applied Computer Science · Concordia University, Montreal":
-    "Maîtrise en informatique appliquée · Université Concordia, Montréal",
+  "Master's in Applied Computer Science · Concordia University":
+    "Maîtrise en informatique appliquée · Université Concordia",
   "Match all {PAIRS} pairs to win":
     "Trouvez les {PAIRS} paires pour gagner",
   "Menu":

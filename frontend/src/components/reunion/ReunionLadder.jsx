@@ -19,15 +19,15 @@ export default function ReunionLadder({ stepIndex, done = false }) {
         return (
           <div key={i} style={{ display: 'flex', alignItems: 'center', flex: i > 0 ? 1 : '0 0 auto' }}>
             {i > 0 && (
-              <div style={{ flex: 1, height: 2, background: i <= stepIndex ? 'var(--blue)' : 'var(--border)' }} />
+              <div style={{ flex: 1, height: 2, background: i <= stepIndex ? 'var(--trust-gold)' : 'var(--border)' }} />
             )}
             <div style={{
               width: size, height: size, borderRadius: '50%', boxSizing: 'border-box', flexShrink: 0,
-              background: taken ? 'var(--blue)' : isGoal ? 'var(--blue-wash)' : 'var(--canvas)',
-              border: `${isGoal && !taken ? 1 : 2}px solid ${taken || current ? 'var(--blue)' : isGoal ? 'var(--blue-soft)' : 'var(--border)'}`,
+              background: taken ? 'var(--trust-gold)' : isGoal ? 'var(--green-wash)' : 'var(--canvas)',
+              border: `${isGoal && !taken ? 1 : 2}px solid ${taken || current ? 'var(--trust-gold)' : isGoal ? 'var(--green-line)' : 'var(--border)'}`,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
             }}>
-              {taken && <Check size={10} color="var(--action-ink)" strokeWidth={2.5} aria-hidden="true" />}
+              {taken && <Check size={10} color="var(--canvas)" strokeWidth={2.5} aria-hidden="true" />}
             </div>
           </div>
         );

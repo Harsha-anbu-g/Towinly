@@ -1003,8 +1003,8 @@ export default {
     "முடிந்ததாகக் குறி",
   "Marked as complete":
     "முடிந்ததாகக் குறிக்கப்பட்டது",
-  "Master's in Applied Computer Science · Concordia University, Montreal":
-    "பயன்பாட்டுக் கணினி அறிவியலில் முதுகலை · கான்கார்டியா பல்கலைக்கழகம், மாண்ட்ரியல்",
+  "Master's in Applied Computer Science · Concordia University":
+    "பயன்பாட்டுக் கணினி அறிவியலில் முதுகலை · கான்கார்டியா பல்கலைக்கழகம்",
   "Match all {PAIRS} pairs to win":
     "வெல்ல {PAIRS} ஜோடிகளையும் பொருத்துங்கள்",
   "Menu":

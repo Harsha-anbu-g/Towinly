@@ -261,7 +261,7 @@ export default function FamilyHome() {
               {label}
               {badge > 0 && (
                 <span className="dash-tab-badge" style={{
-                  background: 'var(--red)', color: 'var(--canvas)',
+                  background: 'var(--badge-red)', color: 'var(--canvas)',
                 }}>{badge}</span>
               )}
             </button>

@@ -256,7 +256,7 @@ export default function MessagesInbox({ pane = false, openId = null, openFamily 
             </p>
             {unread > 0 && (
               <span style={{
-                background: 'var(--red)', color: 'var(--canvas)',
+                background: 'var(--badge-red)', color: 'var(--canvas)',
                 fontSize: '13px', fontWeight: 600, fontFamily: SFText,
                 borderRadius: '9999px', padding: '2px 7px',
                 flexShrink: 0, minWidth: '20px', textAlign: 'center',

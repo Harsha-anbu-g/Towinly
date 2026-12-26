@@ -71,7 +71,7 @@ export default function SegmentedTabs({ segments, value, onChange, label = tr('F
                 minWidth: '22px', height: '22px', padding: '0 7px', boxSizing: 'border-box',
                 borderRadius: '9999px', fontSize: 'var(--text-xs)', fontWeight: 600, lineHeight: 1, flexShrink: 0,
                 color: 'var(--canvas)',
-                background: 'var(--red)',
+                background: 'var(--badge-red)',
               }}>{seg.count}</span>
             )}
           </button>

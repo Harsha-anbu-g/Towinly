@@ -63,7 +63,7 @@ function CountBadge({ count }) {
   return (
     <span aria-hidden="true" style={{
       position: 'absolute', top: '2px', right: '0px',
-      background: 'var(--red)', color: 'var(--canvas)', fontSize: '13px',
+      background: 'var(--badge-red)', color: 'var(--canvas)', fontSize: '13px',
       fontWeight: 600, fontFamily: SF, borderRadius: '9999px',
       padding: '1px 5px', minWidth: '16px', textAlign: 'center',
       lineHeight: 1.5, pointerEvents: 'none',

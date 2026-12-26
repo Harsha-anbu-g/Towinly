@@ -74,6 +74,7 @@
 
   /* Semantic */
   --red:        #cc0000;
+  --badge-red:  #c24a45;   /* count badges */
   --red-error:  #d31f1f;   /* form-field errors */
   --red-tint:   #fef2f2;   /* error background */
   --red-soft:   #fca5a5;   /* error border */
@@ -241,6 +242,7 @@
   --border-soft: #33312d;
 
   --red:        #ff6b5e;
+  --badge-red:  #e07b74;
   --red-error:  #f87171;
   --red-tint:   rgba(220, 38, 38, 0.16);
   --red-soft:   rgba(248, 113, 113, 0.45);
@@ -892,6 +894,15 @@ main:focus-visible { outline-offset: -2px; }
   .wide-card > .wide-in.flip > .wide-b { align-content: start; }
   .wide-card:not(.tie) > .wide-in > .wide-b > :first-child { margin-top: 0 !important; padding-top: 0 !important; border-top: 0 !important; }
 }
+.fold { margin-top: 14px; padding-top: 4px; border-top: 1px solid var(--hairline); }
+.fold-btn {
+  width: 100%; min-height: 44px; padding: 8px 0; display: flex; align-items: center; gap: 8px;
+  font: 600 16px/1.25 var(--font-body); text-align: left; color: var(--ink); background: none; border: 0; cursor: pointer;
+}
+.fold-btn > svg { flex-shrink: 0; color: var(--ink-slate); }
+.fold-btn > .fold-arrow { margin-left: auto; transition: transform 150ms ease-out; }
+.fold-btn[aria-expanded="true"] > .fold-arrow { transform: rotate(180deg); }
+.fold-body:not([hidden]) { display: flex; flex-direction: column; gap: 10px; padding-bottom: 4px; }
 .dash-tab-wrap { display: flex; align-items: center; gap: 12px; }
 .side { position: sticky; top: 60px; height: 0; z-index: var(--z-sticky); }
 .side-in {

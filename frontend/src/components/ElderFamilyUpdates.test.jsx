@@ -2,7 +2,7 @@
 // updates group thread in Messages. Sharing off keeps the doorway only when
 // notes already exist (the elder never loses their own history).
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import ElderFamilyUpdates from './ElderFamilyUpdates'
 
 const navigateMock = vi.fn()
@@ -32,16 +32,19 @@ describe('ElderFamilyUpdates (doorway)', () => {
 
   it('shows "Updates your family can see" with the doorway when shared', async () => {
     render(<ElderFamilyUpdates conn={conn()} />)
-    expect(await screen.findByText(/updates your family can see/i)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /family updates/i })).toBeInTheDocument()
+    const arrow = await screen.findByRole('button', { name: /updates your family can see/i })
+    expect(arrow).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('button', { name: /open family updates/i })).not.toBeInTheDocument()
+    fireEvent.click(arrow)
+    expect(arrow).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('button', { name: /open family updates/i })).toBeInTheDocument()
   })
 
   it('keeps the doorway when sharing is off but notes already exist', async () => {
     api.get.mockResolvedValue({ data: { content: [{ id: 'm1' }] } })
     render(<ElderFamilyUpdates conn={conn({ sharedWithFamily: false })} />)
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: /family updates/i })).toBeInTheDocument()
-    )
+    fireEvent.click(await screen.findByRole('button', { name: /updates with Tom Walker/i }))
+    expect(screen.getByRole('button', { name: /open family updates/i })).toBeInTheDocument()
   })
 
   it('shows nothing when sharing is off and no notes exist', async () => {

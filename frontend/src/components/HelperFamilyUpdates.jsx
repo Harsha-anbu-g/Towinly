@@ -3,6 +3,7 @@
 // connection ACTIVE + elder shared it with family + trust >= FIRST_MEET.
 // Note-led, not chat-led — the composer leads with a post-visit prompt and
 // the helper always sees exactly who reads what they write.
+import FamilyFold from './FamilyFold';
 import FamilyThreadLink from './FamilyThreadLink';
 import { tr } from '../i18n';
 
@@ -22,19 +23,13 @@ export default function HelperFamilyUpdates({ conn }) {
   const elderName = conn.otherUserName || 'they';
 
   return (
-    <div style={{ borderTop: '1px solid var(--hairline)', marginTop: '14px', paddingTop: '14px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-      <div>
-        <p style={{ fontSize: '16px', fontWeight: 600, color: 'var(--ink)', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          {tr('Updates for the family')}
-        </p>
-        <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', margin: '4px 0 0' }}>
-          {tr('Their family and {elderName} can read these notes.', { elderName })}
-        </p>
-      </div>
+    <FamilyFold title={tr('Updates for the family')}>
+      <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', margin: 0 }}>
+        {tr('Their family and {elderName} can read these notes.', { elderName })}
+      </p>
       <div>
         <FamilyThreadLink connectionId={conn.id} label={tr('Write or read family updates')} />
       </div>
-    </div>
+    </FamilyFold>
   );
 }

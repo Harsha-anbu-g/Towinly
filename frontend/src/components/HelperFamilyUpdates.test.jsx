@@ -2,7 +2,7 @@
 // updates group thread in Messages — the notes no longer live inline. The
 // double gate is unchanged: conn ACTIVE + sharedWithFamily + trust >= FIRST_MEET.
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import HelperFamilyUpdates from './HelperFamilyUpdates'
 
 const navigateMock = vi.fn()
@@ -19,16 +19,20 @@ const conn = (over = {}) => ({
   ...over,
 })
 
+const openFold = () => fireEvent.click(screen.getByRole('button', { name: /updates for the family/i }))
+
 describe('HelperFamilyUpdates (doorway)', () => {
   it('shows the section with the audience line when the double gate holds', () => {
     render(<HelperFamilyUpdates conn={conn()} />)
-    expect(screen.getByText(/updates for the family/i)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /read family updates/i })).not.toBeInTheDocument()
+    openFold()
     expect(screen.getByText(/their family and Margaret can read these notes/i)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /family updates/i })).toBeInTheDocument()
   })
 
   it('still renders at TRUSTED (above FIRST_MEET)', () => {
     render(<HelperFamilyUpdates conn={conn({ currentTrustLevel: 'TRUSTED' })} />)
+    openFold()
     expect(screen.getByRole('button', { name: /family updates/i })).toBeInTheDocument()
   })
 
@@ -44,7 +48,8 @@ describe('HelperFamilyUpdates (doorway)', () => {
 
   it('the doorway opens the group thread in Messages', () => {
     render(<HelperFamilyUpdates conn={conn()} />)
-    screen.getByRole('button', { name: /family updates/i }).click()
+    openFold()
+    screen.getByRole('button', { name: /read family updates/i }).click()
     expect(navigateMock).toHaveBeenCalledWith('/messages/conn-1?channel=family')
   })
 })

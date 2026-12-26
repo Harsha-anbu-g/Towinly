@@ -35,7 +35,7 @@ function TabBadge({ count }) {
   if (!count) return null;
   return (
     <span aria-hidden="true" className="dash-tab-badge" style={{
-      background: 'var(--red)', color: 'var(--canvas)',
+      background: 'var(--badge-red)', color: 'var(--canvas)',
     }}>{count}</span>
   );
 }

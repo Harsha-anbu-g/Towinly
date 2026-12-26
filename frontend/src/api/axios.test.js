@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import api from './axios'
-import { SIGNED_OUT_EVENT } from '../lib/session'
+import { resetTab, SIGNED_OUT_EVENT } from '../lib/session'
 
 // axios keeps registered interceptors in a public handlers array; invoking
 // them directly lets us test the auth logic without real network calls.
@@ -10,7 +10,7 @@ const responseInterceptor = api.interceptors.response.handlers[0]
 function apiError(status, { withToken = true } = {}) {
   return {
     response: { status },
-    config: { headers: withToken ? { Authorization: 'Bearer abc' } : {} },
+    config: { headers: withToken ? { Authorization: 'Bearer abc123' } : {} },
   }
 }
 
@@ -33,6 +33,7 @@ describe('response interceptor (session handling)', () => {
   beforeEach(() => {
     localStorage.clear()
     sessionStorage.clear()
+    resetTab()
     localStorage.setItem('token', 'abc123')
     // jsdom starts at '/', which counts as an auth page; move off it.
     window.history.pushState({}, '', '/elder-dashboard')

@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { sendSos } from '../api/emergency';
 import { tr } from '../i18n';
-import { forgetSos, isTooOld, rememberSos, unfinishedSos } from '../lib/pendingSos';
+import {
+  forgetSos, isTooOld, mayHaveSosOut, noteSosMayBeOut, rememberSos, unfinishedSos,
+} from '../lib/pendingSos';
 import { useSosCountdown } from '../lib/useSosCountdown';
-import { SOS_NOTICE_MS, sosFailedMessage, sosMaybeSentMessage, sosSentMessage } from '../lib/sosOutcome';
+import {
+  failedSosMayBeOut, SOS_NOTICE_MS, sosFailedMessage, sosMayBeOut, sosMaybeSentMessage, sosSentMessage,
+} from '../lib/sosOutcome';
 import { useAuth } from './useAuth';
 import { SosContext } from './useSos';
 import { useToast } from './useToast';
@@ -24,7 +28,6 @@ export function SosProvider({ children }) {
   const lastPressAt = useRef(0);
   const dueAt = useRef(0);
   const heldKeyAt = useRef(0);
-  const toldAt = useRef(0);
   const userId = user?.userId ?? null;
 
   const sayItDidNotFinish = (words) => {
@@ -36,8 +39,10 @@ export function SosProvider({ children }) {
   async function deliver() {
     setSending(true);
     try {
-      const outcome = sosSentMessage(await sendSos());
+      const answer = await sendSos();
+      const outcome = sosSentMessage(answer);
       forgetSos();
+      if (sosMayBeOut(answer)) noteSosMayBeOut(userId);
       if (outcome.ok) {
         setSent(true);
         setTimeout(() => setSent(false), SENT_LABEL_MS);
@@ -47,6 +52,7 @@ export function SosProvider({ children }) {
       setSent(false);
       if (err?.leavingPage) rememberSos(userId, Date.now());
       else forgetSos();
+      if (failedSosMayBeOut(err)) noteSosMayBeOut(userId);
       return { ok: false, failed: true, text: sosFailedMessage(err) };
     } finally {
       setSending(false);
@@ -66,7 +72,6 @@ export function SosProvider({ children }) {
     if (isTooOld(dueAt.current)) { saySosWasNotSent(); return; }
     const outcome = await send();
     const say = outcome.ok ? toast.success : outcome.failed ? toast.error : toast.warn;
-    toldAt.current = Date.now();
     say(outcome.text, { duration: SOS_NOTICE_MS });
   }
 
@@ -85,8 +90,7 @@ export function SosProvider({ children }) {
     if (inFlight.current || sinceLastPress < DOUBLE_PRESS_MS) return;
     if (cancel()) {
       forgetSos();
-      const firstStillShown = Date.now() - toldAt.current < SOS_NOTICE_MS;
-      toast.info(firstStillShown ? tr('The second SOS was cancelled.') : tr('SOS cancelled. Nothing was sent.'));
+      toast.info(mayHaveSosOut(userId) ? tr('The second SOS was cancelled.') : tr('SOS cancelled. Nothing was sent.'));
       return;
     }
     const due = Date.now() + COUNTDOWN_SECONDS * 1000;
@@ -105,7 +109,11 @@ export function SosProvider({ children }) {
     if (!left) return;
     const canStillSend = !left.stale && left.userId === userId;
     if (left.onItsWay) {
-      if (!canStillSend) { sayItDidNotFinish(sosMaybeSentMessage()); return; }
+      if (!canStillSend) {
+        sayItDidNotFinish(sosMaybeSentMessage());
+        noteSosMayBeOut(left.userId);
+        return;
+      }
       dueAt.current = left.dueAt;
       sendAndSay();
       return;

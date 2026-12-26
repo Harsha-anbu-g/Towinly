@@ -135,7 +135,7 @@ export default function SealedSetup({ family, setup, already = [], saving, onFin
               her afterwards, once she has picked three people and ticked two boxes,
               would be a small cruelty on a screen about her death. */}
           {!setup.emailConfirmed && (
-            <Blocked message={SETUP.before.confirmEmail} to="/settings" label={SETUP.before.confirmEmailLink} />
+            <Blocked message={SETUP.before.confirmEmail} to="/profile" label={SETUP.before.confirmEmailLink} />
           )}
           {setup.emailConfirmed && !setup.hasPassword && (
             <Blocked message={SETUP.before.needsPassword} />

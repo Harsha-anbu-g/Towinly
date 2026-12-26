@@ -165,7 +165,7 @@ describe('choosing when a letter can be read', () => {
       }],
     })
     renderLetters()
-    await user.click(await screen.findByRole('button', { name: 'Change' }))
+    await user.click(await screen.findByRole('button', { name: /^change, /i }))
 
     expect(screen.getByRole('radio', { name: new RegExp(AFTER_IM_GONE) }))
       .toHaveAttribute('aria-checked', 'true')
@@ -248,7 +248,7 @@ describe('when she has no Keyholders yet', () => {
       }],
     })
     renderLetters()
-    await user.click(await screen.findByRole('button', { name: 'Change' }))
+    await user.click(await screen.findByRole('button', { name: /^change, /i }))
 
     const after = screen.getByRole('radio', { name: new RegExp(AFTER_IM_GONE) })
     expect(after).toHaveAttribute('aria-checked', 'true')
@@ -301,5 +301,22 @@ describe('a letter card says which kind it is', () => {
 
     expect(await screen.findByText('They can read this now')).toBeInTheDocument()
     expect(screen.getByText('Held until after you are gone')).toBeInTheDocument()
+  })
+
+  it('says a held letter will not be passed on while there is no Sealed box', async () => {
+    const held = {
+      id: 'e2', kind: 'LETTER', title: 'For Sarah', body: 'Look after the garden.',
+      audience: 'PERSON', audienceUserId: SARAH, audienceUserName: 'Sarah', releaseWhen: 'AFTER', firstReadAt: null,
+    }
+    const warning = 'This letter will not be passed on until you set up your Sealed box.'
+    mockGet({ setup: noBox, letters: [held, { ...held, id: 'e3', releaseWhen: 'NOW' }] })
+    const { unmount } = renderLetters()
+    expect(await screen.findAllByText(warning)).toHaveLength(1)
+    unmount()
+
+    mockGet({ setup: armedBox, letters: [held] })
+    renderLetters()
+    await screen.findByText('Held until after you are gone')
+    expect(screen.queryByText(warning)).not.toBeInTheDocument()
   })
 })

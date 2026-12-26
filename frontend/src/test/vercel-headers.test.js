@@ -62,10 +62,10 @@ describe('vercel.json security headers', () => {
     expect(hsts).toContain('includeSubDomains');
   });
 
-  it('sends a Permissions-Policy that denies camera and microphone', () => {
+  it('sends a Permissions-Policy that denies the camera and keeps the microphone to this site', () => {
     const policy = headerValue('Permissions-Policy') ?? '';
     expect(policy).toContain('camera=()');
-    expect(policy).toContain('microphone=()');
+    expect(policy).toContain('microphone=(self)');
   });
 
   it('blocks framing via CSP frame-ancestors, matching the backend', () => {

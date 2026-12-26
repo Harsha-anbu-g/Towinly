@@ -1,6 +1,7 @@
 import { NO_CAPTURE } from '../lib/analytics';
 import { AUDIENCES, LETTERS, onDay } from './passOnLocks';
 import { tr } from '../i18n';
+import Spoken from './Spoken';
 
 /**
  * One thing she has written, as it sits on her own page.
@@ -13,7 +14,7 @@ import { tr } from '../i18n';
  * person has read it yet. Both are stated plainly — a waiting state that does not
  * say what it is waiting for is the thing people ask about most.
  */
-export default function PassOnItemCard({ item, onChange, onRemove }) {
+export default function PassOnItemCard({ item, boxNotSetUp = false, onChange, onRemove }) {
   const isLetter = item.kind === 'LETTER';
   const audience = AUDIENCES.find(a => a.key === item.audience);
   // Anything but NOW is held. Written this way round so a release value this build
@@ -58,10 +59,19 @@ export default function PassOnItemCard({ item, onChange, onRemove }) {
           )}
         </div>
       )}
+      {held && boxNotSetUp && (
+        <p style={{ fontSize: '16px', color: 'var(--ink-slate)', lineHeight: 1.5, margin: '10px 0 0' }}>
+          {LETTERS.heldWithoutBox}
+        </p>
+      )}
 
       <div className="story-do" style={{ display: 'flex', gap: '10px', marginTop: '16px', flexWrap: 'wrap' }}>
-        <button type="button" onClick={() => onChange(item)} style={ghostBtn}>{tr('Change')}</button>
-        <button type="button" onClick={() => onRemove(item)} style={{ ...ghostBtn, color: 'var(--danger-ink)' }}>{tr('Remove')}</button>
+        <button type="button" onClick={() => onChange(item)} style={ghostBtn}>
+          <Spoken words={`${tr('Change')}, ${item.title}`}>{tr('Change')}</Spoken>
+        </button>
+        <button type="button" onClick={() => onRemove(item)} style={{ ...ghostBtn, color: 'var(--danger-ink)' }}>
+          <Spoken words={`${tr('Remove')}, ${item.title}`}>{tr('Remove')}</Spoken>
+        </button>
       </div>
     </article>
   );

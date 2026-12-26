@@ -15,7 +15,7 @@ export const STEP_EXPLAINS = [
   'Your organiser finds the people, one by one.',
   'A day, a place, a ride for everyone. You approve it.',
   'Everyone is checked in as they arrive.',
-  'Every guest is seen home, then a thank-you to each.',
+  'Every guest is seen home, then you write a thank-you.',
   'Everyone was home safe. The story is yours to keep.',
 ];
 
@@ -72,12 +72,17 @@ export function nextAction(reunion, myRole) {
       };
     }
     case 'PLAN': {
-      const enabled = !!(reunion.plannedOn && reunion.venue);
+      const planned = !!(reunion.plannedOn && reunion.venue);
+      const coming = (reunion.comingCount ?? 0) > 0;
       return {
         show: elder,
-        enabled,
+        enabled: planned && coming,
         label: tr('Approve the plan'),
-        reason: enabled ? null : tr('The plan needs a day and a place first.'),
+        reason: !planned
+          ? tr('The plan needs a day and a place first.')
+          : coming
+            ? null
+            : tr('At least one guest needs to be coming first.'),
         closes: false,
       };
     }

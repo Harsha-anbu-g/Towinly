@@ -1,3 +1,5 @@
+import { hasUnsavedWriting } from './session';
+
 let guard = null;
 
 // Chrome calls these listeners in the order they were added, so this one is added
@@ -13,6 +15,9 @@ export function setLeaveGuard(next) {
   guard = next;
   return () => { if (guard === next) guard = null; };
 }
+
+/** Whether the open page would lose something, typed or picked, if it closed now. */
+export const hasSomethingToLose = () => Boolean(guard?.isWriting()) || hasUnsavedWriting();
 
 /** Do something that clears the page, asking first when half-written words would be lost. */
 export function askBeforeLeaving(go) {

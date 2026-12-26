@@ -20,6 +20,10 @@ describe('reunion steps', () => {
     expect(nextAction({ step: 'FINDING', comingCount: 1 }, 'ELDER').enabled).toBe(true)
     expect(nextAction({ step: 'PLAN', plannedOn: 'Sunday', venue: '' }, 'ELDER').enabled).toBe(false)
     expect(nextAction({ step: 'PLAN', plannedOn: 'Sunday', venue: 'The park' }, 'ELDER').label).toBe('Approve the plan')
+    const nobody = nextAction({ step: 'PLAN', plannedOn: 'Sunday', venue: 'The park', comingCount: 0 }, 'ELDER')
+    expect(nobody.enabled).toBe(false)
+    expect(nobody.reason).toBe('At least one guest needs to be coming first.')
+    expect(nextAction({ step: 'PLAN', plannedOn: 'Sunday', venue: 'The park', comingCount: 1 }, 'ELDER').enabled).toBe(true)
   })
 
   it('the day ends by either side; the send-off closes only when everyone who came is home', () => {

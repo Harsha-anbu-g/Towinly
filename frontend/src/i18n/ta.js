@@ -5,8 +5,6 @@
 export default {
   "*1. Just Connected*: see each other's profile and send a connection request.":
     "*1. இப்போது இணைந்தோம்*: ஒருவர் சுயவிவரத்தை மற்றவர் பார்த்து, இணைப்புக் கோரிக்கை அனுப்புங்கள்.",
-  "*2. Messaging*: send messages and share photos in a private chat.":
-    "*2. செய்தி அனுப்புதல்*: தனிப்பட்ட உரையாடலில் செய்திகளும் புகைப்படங்களும் பகிருங்கள்.",
   "*3. Phone Ready*: share phone numbers and call each other.":
     "*3. தொலைபேசிக்குத் தயார்*: தொலைபேசி எண்களைப் பகிர்ந்து ஒருவரையொருவர் அழையுங்கள்.",
   "*4. Video Ready*: have a video call and meet face to face.":
@@ -155,6 +153,14 @@ export default {
     "வயது {otherUserAge}",
   "Alert after (days)":
     "எத்தனை நாட்களுக்குப் பின் எச்சரிக்கை",
+  "Your alert was already sent. If no one has called you back, please call them or your local emergency number.":
+    "உங்கள் எச்சரிக்கை ஏற்கெனவே அனுப்பப்பட்டது. யாரும் உங்களைத் திரும்ப அழைக்கவில்லை என்றால், அவர்களையோ உங்கள் பகுதியின் அவசர எண்ணையோ அழையுங்கள்.",
+  "Your SOS is still being sent. If no one calls you back, please call them or your local emergency number.":
+    "உங்கள் SOS இன்னும் அனுப்பப்படுகிறது. யாரும் உங்களைத் திரும்ப அழைக்கவில்லை என்றால், அவர்களையோ உங்கள் பகுதியின் அவசர எண்ணையோ அழையுங்கள்.",
+  "You have sent several alerts this hour. Please call your emergency contact directly.":
+    "இந்த ஒரு மணி நேரத்தில் பல எச்சரிக்கைகளை அனுப்பிவிட்டீர்கள். உங்கள் அவசரத் தொடர்பை நேரடியாக அழையுங்கள்.",
+  "Texts may not reach this number. Remove it, then add it again with its country code.":
+    "இந்த எண்ணுக்குக் குறுஞ்செய்தி சேராமல் போகலாம். இதை நீக்கிவிட்டு, நாட்டுக் குறியீட்டுடன் மீண்டும் சேர்க்கவும்.",
   "Alerts after {inactivityDays} inactive days":
     "{inactivityDays} நாட்கள் செயல்பாடு இல்லையெனில் எச்சரிக்கை",
   "Alerts appear here when something needs your attention. Nothing is sent by text or email.":
@@ -167,16 +173,12 @@ export default {
     "எல்லாம் நலம்: {elderName} இன்று வருகை பதிவு செய்தார்.",
   "All rights reserved.":
     "அனைத்து உரிமைகளும் பாதுகாக்கப்பட்டவை.",
-  "All {PAIRS} pairs matched. Your streak keeps going.":
-    "{PAIRS} ஜோடிகளும் பொருந்தின. உங்கள் தொடர் தொடர்கிறது.",
   "Also known through {names}":
     "{names} மூலமும் அறிமுகம்",
   "An elder can invite up to five family members to stay close and step in if they are ever needed.":
     "ஒரு மூத்தவர் ஐந்து குடும்ப உறுப்பினர்கள் வரை அழைக்கலாம்; அவர்கள் அருகில் இருந்து தேவைப்பட்டால் உதவுவார்கள்.",
   "An older person looking for friendship, company, or help with daily tasks.":
     "நட்பு, துணை அல்லது அன்றாட வேலைகளில் உதவியைத் தேடும் மூத்த நபர்.",
-  "Anonymous":
-    "பெயர் இல்லை",
   "Any comments? (optional)":
     "ஏதேனும் கருத்துகள்? (விருப்பம்)",
   "Anyone":
@@ -257,8 +259,6 @@ export default {
     "சுயவிவரக் குறிப்பு",
   "Both":
     "இரண்டும்",
-  "Both of you are verified. Trust is growing.":
-    "நீங்கள் இருவரும் சரிபார்க்கப்பட்டவர்கள். நம்பிக்கை வளர்கிறது.",
   "Bring it back":
     "மீண்டும் கொண்டு வா",
   "Build trust together":
@@ -317,8 +317,6 @@ export default {
     "புதிய கடவுச்சொல்லைத் தேர்ந்தெடுக்கவும்",
   "Choose a password so you can also sign in with your username. Signing in with Google will keep working.":
     "உங்கள் பயனர்பெயருடனும் உள்நுழைய ஒரு கடவுச்சொல்லைத் தேர்ந்தெடுக்கவும். Google மூலம் உள்நுழைவதும் தொடர்ந்து வேலை செய்யும்.",
-  "Choose how you'll use Towinly with the tabs above. You can switch between Elder, Helper, and Family anytime.":
-    "மேலே உள்ள தாவல்களில் Towinly-ஐ எப்படிப் பயன்படுத்துவீர்கள் என்று தேர்ந்தெடுங்கள். மூத்தவர், உதவியாளர், குடும்பம் இடையே எப்போது வேண்டுமானாலும் மாறலாம்.",
   "Cleaning":
     "சுத்தம் செய்தல்",
   "Close":
@@ -769,7 +767,7 @@ export default {
     "உங்கள் அருகிலுள்ள உதவியாளர்கள்",
   "Helpful":
     "உதவிகரமானவர்",
-  "Her stories, and any letter she wrote to you.":
+  "Their stories, and any letter they wrote to you.":
     "அவருடைய கதைகளும், உங்களுக்கு எழுதிய கடிதங்களும்.",
   "Hide password":
     "கடவுச்சொல்லை மறை",
@@ -943,12 +941,8 @@ export default {
     "இருப்பிடம்",
   "Location is turned off for this site":
     "இந்தத் தளத்துக்கு இருப்பிடம் அணைக்கப்பட்டுள்ளது",
-  "Location off. Your request will still reach all helpers.":
-    "இருப்பிடம் அணைக்கப்பட்டுள்ளது. உங்கள் கோரிக்கை இப்போதும் எல்லா உதவியாளர்களையும் சென்றடையும்.",
   "Location on. Nearby helpers will be matched first.":
     "இருப்பிடம் இயக்கத்தில் உள்ளது. அருகிலுள்ள உதவியாளர்கள் முதலில் பொருத்தப்படுவார்கள்.",
-  "Location unavailable, showing all elders":
-    "இருப்பிடம் கிடைக்கவில்லை; எல்லா மூத்தவர்களும் காட்டப்படுகிறார்கள்",
   "Location unavailable, showing all help":
     "இருப்பிடம் கிடைக்கவில்லை; எல்லா உதவிக் கோரிக்கைகளும் காட்டப்படுகின்றன",
   "Location unavailable, showing all helpers":
@@ -1011,8 +1005,6 @@ export default {
     "மெனு",
   "Message":
     "செய்தி",
-  "Message not sent. Tap to retry.":
-    "செய்தி அனுப்பப்படவில்லை. மீண்டும் முயல தட்டுங்கள்.",
   "Message the elders you connect with, safely and simply.":
     "நீங்கள் இணையும் மூத்தவர்களுக்குப் பாதுகாப்பாகவும் எளிதாகவும் செய்தி அனுப்புங்கள்.",
   "Message the people you connect with, safely and simply.":
@@ -1205,8 +1197,6 @@ export default {
     "அடுத்து என்ன செய்வது என்று தெரியவில்லையா? \"இன்று நான் என்ன செய்ய வேண்டும்?\" என்று கேளுங்கள்; அது வழி காட்டும்.",
   "Not verified":
     "சரிபார்க்கப்படவில்லை",
-  "Nothing can be opened by anyone but you. We will check with you once more in seven days before this is settled, and we have written to {names} to ask if they will hold a key.":
-    "உங்களைத் தவிர யாரும் எதையும் திறக்க முடியாது. இது உறுதியாகும் முன் ஏழு நாட்களில் உங்களிடம் மீண்டும் ஒருமுறை கேட்போம், சாவியை வைத்திருக்க விரும்புகிறார்களா என்று {names}-க்கு எழுதியுள்ளோம்.",
   "Nothing here yet. A story can be a small one: how you met, what you learned the hard way, the recipe nobody else has.":
     "இங்கே இன்னும் எதுவும் இல்லை. ஒரு கதை சிறியதாகவும் இருக்கலாம்: நீங்கள் எப்படிச் சந்தித்தீர்கள், கஷ்டப்பட்டுக் கற்றுக்கொண்டது, வேறு யாரிடமும் இல்லாத சமையல் குறிப்பு.",
   "Nothing in progress yet. Once you choose a helper, the help shows here to mark complete.":
@@ -1263,8 +1253,6 @@ export default {
     "நீங்கள் நம்பிக்கை வளர்த்த உதவியாளர்கள் மட்டும்.",
   "Only then does somebody here pass on what is in the box. None of this happens by itself, and there is no button anywhere that opens the box.":
     "அதன் பிறகுதான் இங்குள்ள ஒருவர் பெட்டியிலுள்ளதை ஒப்படைப்பார். இவை எதுவும் தானாக நடக்காது, பெட்டியைத் திறக்கும் பொத்தான் எங்கும் இல்லை.",
-  "Only you can open your box. Every single time it is opened we write down when, and you can see that list.":
-    "உங்கள் பெட்டியை நீங்கள் மட்டுமே திறக்க முடியும். ஒவ்வொரு முறை திறக்கப்படும்போதும் நேரத்தைக் குறித்து வைக்கிறோம், அந்தப் பட்டியலை நீங்கள் பார்க்கலாம்.",
   "Open":
     "திறந்தது",
   "Open family updates":
@@ -1408,7 +1396,7 @@ export default {
   "Rather talk than type? Tap the microphone and speak your question.":
     "தட்டச்சு செய்வதைவிடப் பேச விருப்பமா? மைக்ரோஃபோனைத் தட்டி உங்கள் கேள்வியைச் சொல்லுங்கள்.",
   "Re-enter new password":
-    "புதிய கடவுச்சொல்லை மீண்டும் உள்ளிடவும்",
+    "மீண்டும் உள்ளிடவும்",
   "Read aloud":
     "சத்தமாகப் படி",
   "Read the small updates thread on a shared friendship, together with your parent and their helper.":
@@ -1509,8 +1497,6 @@ export default {
     "எல்லா அவசரத் தொடர்புகளுக்கும் SOS அனுப்பப்பட்டது.",
   "SOS sent to {sent} of your {total} emergency contacts. Call them to be sure.":
     "உங்கள் {total} அவசரத் தொடர்புகளில் {sent} பேருக்கு SOS அனுப்பப்பட்டது. உறுதிசெய்ய அவர்களை அழையுங்கள்.",
-  "SOS: Call All Contacts Now":
-    "SOS: எல்லாத் தொடர்புகளையும் இப்போதே அழை",
   "Safety Concern":
     "பாதுகாப்புக் கவலை",
   "Save":
@@ -1603,8 +1589,6 @@ export default {
     "பாலினம்",
   "Share Your Feedback":
     "உங்கள் கருத்தைப் பகிருங்கள்",
-  "Share a friendship first":
-    "முதலில் ஒரு நட்பைப் பகிருங்கள்",
   "Share feedback":
     "கருத்தைப் பகிர்",
   "Share location to reach nearby helpers first":
@@ -1617,8 +1601,6 @@ export default {
     "அருகிலுள்ள மூத்தவர்களைப் பார்க்க, மேலே உங்கள் இருப்பிடத்தைப் பகிருங்கள்.",
   "Sharing":
     "பகிர்வு",
-  "Sharing is off, so your family can't see these notes. You and {helperName} still can. Use the switch above to share again.":
-    "பகிர்வு அணைக்கப்பட்டுள்ளது; எனவே உங்கள் குடும்பத்தால் இந்தக் குறிப்புகளைப் பார்க்க முடியாது. நீங்களும் {helperName}-உம் இப்போதும் பார்க்கலாம். மீண்டும் பகிர மேலே உள்ள சுவிட்சைப் பயன்படுத்துங்கள்.",
   "Sharing is what your family can see. Act for me is what they can do. Both start off, and only you can change them.":
     "பகிர்வு என்பது உங்கள் குடும்பம் எதைப் பார்க்கலாம் என்பது. எனக்காகச் செயல்பட என்பது அவர்கள் என்ன செய்யலாம் என்பது. இரண்டும் முதலில் அணைக்கப்பட்டிருக்கும், நீங்கள் மட்டுமே மாற்ற முடியும்.",
   "Sharing lets {name} see. These let {name} act. Each one stays off until you turn it on, and their name is always on whatever they do.":
@@ -1671,8 +1653,6 @@ export default {
     "எங்கள் பக்கம் ஏதோ தவறு நடந்தது. மீண்டும் முயலுங்கள்.",
   "Something went wrong. Please try again.":
     "ஏதோ தவறு நடந்தது. மீண்டும் முயலவும்.",
-  "Sorry, I couldn't answer just now. Please try again in a moment, or use the Feedback button and the Towinly team will help.":
-    "மன்னிக்கவும், இப்போது பதில் சொல்ல முடியவில்லை. சிறிது நேரத்தில் மீண்டும் முயலுங்கள், அல்லது கருத்து பொத்தானைப் பயன்படுத்துங்கள்; Towinly குழு உதவும்.",
   "Spam":
     "ஸ்பேம்",
   "Speak your question":
@@ -1789,8 +1769,8 @@ export default {
     "மூத்தவர் எல்லா உதவியாளர்களையும் பார்த்து ஒருவரைத் தேர்ந்தெடுக்கிறார்.",
   "The five tiers":
     "ஐந்து நிலைகள்",
-  "The helper suggests marking you as here today. Your family will see it.":
-    "நீங்கள் இன்று இங்கே இருப்பதாகக் குறிக்க உதவியாளர் பரிந்துரைக்கிறது. உங்கள் குடும்பம் அதைப் பார்க்கும்.",
+  "The helper suggests marking you as here today.":
+    "நீங்கள் இன்று இங்கே இருப்பதாகக் குறிக்க உதவியாளர் பரிந்துரைக்கிறது.",
   "The helper wants to post this request for you:":
     "உதவியாளர் உங்களுக்காக இந்தக் கோரிக்கையை வெளியிட விரும்புகிறது:",
   "The page tells you by name who will see it before you tap.":
@@ -1801,8 +1781,6 @@ export default {
     "உங்களுக்கு மட்டுமே தெரிந்தவை.",
   "The tortoise logo: steady and patient, because trust grows slowly and surely.":
     "ஆமை லோகோ: நிதானமும் பொறுமையும், ஏனெனில் நம்பிக்கை மெதுவாக, உறுதியாக வளர்கிறது.",
-  "The tortoise only answers questions. It never changes anything on your account, and it never shares your details with anyone else. If it can't help, use the Feedback button and the Towinly team will step in.":
-    "ஆமை கேள்விகளுக்கு மட்டுமே பதில் சொல்லும். உங்கள் கணக்கில் எதையும் மாற்றாது; உங்கள் விவரங்களை வேறு யாருடனும் பகிராது. அதனால் உதவ முடியாவிட்டால், கருத்து பொத்தானைப் பயன்படுத்துங்கள்; Towinly குழு உதவும்.",
   "The winter we lost the roof":
     "கூரையை இழந்த அந்தக் குளிர்காலம்",
   "Their family":
@@ -1859,8 +1837,6 @@ export default {
     "நீங்கள் சேமிக்கப் போவது இது",
   "This isn't a university project. Towinly is my future startup.":
     "இது பல்கலைக்கழகத் திட்டம் அல்ல. Towinly என் எதிர்கால ஸ்டார்ட்அப்.",
-  "This link is invalid or has expired. Please sign up again to get a fresh one.":
-    "இந்த இணைப்பு தவறானது அல்லது காலாவதியானது. புதியதைப் பெற மீண்டும் பதிவு செய்யவும்.",
   "This link may have been removed. Go back to see who you are linked with now.":
     "இந்த இணைப்பு நீக்கப்பட்டிருக்கலாம். இப்போது யாருடன் இணைந்துள்ளீர்கள் என்று பார்க்கத் திரும்பிச் செல்லுங்கள்.",
   "This page is only accessible after signing in with Google.":
@@ -1982,7 +1958,7 @@ export default {
   "Undo the whole setup?":
     "முழு அமைப்பையும் செயல்தவிர்க்கவா?",
   "Update":
-    "புதுப்பி",
+    "செய்தி",
   "Update password":
     "கடவுச்சொல்லைப் புதுப்பி",
   "Updates for the family":
@@ -2014,7 +1990,7 @@ export default {
   "Username must be 3-20 characters: lowercase letters, numbers, underscores only":
     "பயனர்பெயர் 3 முதல் 20 எழுத்துகள் இருக்க வேண்டும்: சிறிய எழுத்துகள், எண்கள், அடிக்கோடுகள் மட்டும்",
   "Username, Gmail, or phone":
-    "பயனர்பெயர், Gmail அல்லது தொலைபேசி",
+    "பயனர்பெயர், Gmail, தொலைபேசி",
   "Username, email or phone":
     "பயனர்பெயர், மின்னஞ்சல் அல்லது தொலைபேசி",
   "Verification":
@@ -2055,8 +2031,6 @@ export default {
     "உங்கள் சாவிக் காப்பாளர்கள் இதைத் திறக்கக் கேட்கும் பகுதியை நாங்கள் உருவாக்கி வருகிறோம். அது இன்னும் தயாராகவில்லை; தயாராகும் வரை அதை இயக்க மாட்டோம். எனவே இன்று நீங்கள் இரண்டு விஷயங்கள் செய்யுங்கள்: நீங்கள் நம்பும் நபர்களைக் குறிப்பிடுங்கள், இது இருப்பது அவர்களுக்குத் தெரியட்டும்; ஒரு பக்கத் தாளைச் சேமித்து உங்கள் உயிலுடன் வைத்திருங்கள்.",
   "We could not finish that. Please try again.":
     "அதை முடிக்க முடியவில்லை. மீண்டும் முயலவும்.",
-  "We could not get your copy ready. Please try again.":
-    "உங்கள் நகலைத் தயாரிக்க முடியவில்லை. மீண்டும் முயலவும்.",
   "We could not open that page.":
     "அந்தப் பக்கத்தைத் திறக்க முடியவில்லை.",
   "We could not open that. Please try again.":
@@ -2211,8 +2185,6 @@ export default {
     "நீங்கள் இருவருக்கும் {names} தெரியும்",
   "You can change your mind whenever you like.":
     "எப்போது வேண்டுமானாலும் மனம் மாற்றிக்கொள்ளலாம்.",
-  "You can log back in any time with your email and password.":
-    "உங்கள் மின்னஞ்சல், கடவுச்சொல்லுடன் எப்போது வேண்டுமானாலும் மீண்டும் உள்நுழையலாம்.",
   "You can message each other while this friendship stays shared.":
     "இந்த நட்பு பகிரப்பட்டிருக்கும் வரை ஒருவருக்கொருவர் செய்தி அனுப்பலாம்.",
   "You can never be shut out of your own box. If you forget your password you reset it the way you always do, and your box is still there.":
@@ -2231,8 +2203,6 @@ export default {
     "ஒவ்வொன்றையும் யார் பார்க்கலாம் என்று நீங்களே தேர்ந்தெடுக்கிறீர்கள்.",
   "You found them all":
     "எல்லாவற்றையும் கண்டுபிடித்துவிட்டீர்கள்",
-  "You got {matchedCount} of {PAIRS}. Streak still counts.":
-    "{PAIRS}-இல் {matchedCount} கண்டுபிடித்தீர்கள். தொடர் இப்போதும் கணக்கில் வரும்.",
   "You have no emergency contacts yet, so no one was alerted. Please call your local emergency number.":
     "உங்களுக்கு இன்னும் அவசரத் தொடர்புகள் இல்லை, அதனால் யாருக்கும் எச்சரிக்கை போகவில்லை. உங்கள் பகுதியின் அவசர எண்ணை அழையுங்கள்.",
   "You have no friendships yet. Once you do, you choose here which ones your family can see.":
@@ -2325,8 +2295,6 @@ export default {
     "உங்கள் தினசரி வருகைப் பதிவு",
   "Your data stays private":
     "உங்கள் தரவு தனிப்பட்டதாகவே இருக்கும்",
-  "Your family can only act on a friendship you share with them. Turn one on under Sharing.":
-    "நீங்கள் பகிரும் நட்பில் மட்டுமே உங்கள் குடும்பம் செயல்பட முடியும். 'பகிர்வு' பகுதியில் ஒன்றை இயக்குங்கள்.",
   "Your family can see how this friendship is going. They cannot change anything here.":
     "இந்த நட்பு எப்படிப் போகிறது என்று உங்கள் குடும்பம் பார்க்கலாம். இங்கே அவர்களால் எதையும் மாற்ற முடியாது.",
   "Your family can see you're safe.":
@@ -2628,8 +2596,6 @@ export default {
     "ஒரு புதிய விருப்பம்",
   "A public place or a family home. Never your own.":
     "பொது இடம் அல்லது குடும்பத்தினர் வீடு. உங்கள் சொந்த வீடு வேண்டாம்.",
-  "A thank-you to each guest":
-    "ஒவ்வொரு விருந்தினருக்கும் ஒரு நன்றி",
   "Add to the list":
     "பட்டியலில் சேர்",
   "After":
@@ -2676,8 +2642,6 @@ export default {
     "இப்போது திட்டத்தைச் சேமிக்க முடியவில்லை. மீண்டும் முயலவும்.",
   "Could not save the wish right now. Please try again.":
     "இப்போது விருப்பத்தைச் சேமிக்க முடியவில்லை. மீண்டும் முயலவும்.",
-  "Every guest is seen home, then a thank-you to each.":
-    "ஒவ்வொரு விருந்தினரும் வீடு சேர்க்கப்படுவார், பிறகு ஒவ்வொருவருக்கும் ஒரு நன்றி.",
   "Every guest who came needs to be home first.":
     "வந்த ஒவ்வொரு விருந்தினரும் முதலில் வீடு சேர வேண்டும்.",
   "Everyone is checked in as they arrive.":
@@ -2694,8 +2658,6 @@ export default {
     "{name} க்காக",
   "Found":
     "கண்டுபிடித்தோம்",
-  "Goes to everyone who came, with Towinly’s name on it.":
-    "Towinly பெயருடன், வந்த எல்லோருக்கும் செல்லும்.",
   "Guests":
     "விருந்தினர்கள்",
   "Helper you fully trust":
@@ -2802,8 +2764,8 @@ export default {
     "யார் யாரை அழைத்து வருவார், யார் வீடு சேர்ப்பார்.",
   "Who covers what":
     "யார் எதைச் செலவு செய்வார்",
-  "Who do you want to see again?":
-    "யாரை மீண்டும் பார்க்க விரும்புகிறீர்கள்?",
+  "Who do you want to see?":
+    "யாரை மீண்டும் பார்க்க?",
   "Who plans":
     "யார் திட்டமிடுவார்",
   "Wish":
@@ -2982,8 +2944,174 @@ export default {
     "{hours} மணி",
   "{mins}m":
     "{mins} நிமி",
+  "Nothing can be opened by anyone but you. You have seven days to undo this. We have written to {names} to ask if they will hold a key.":
+    "உங்களைத் தவிர யாரும் எதையும் திறக்க முடியாது. இதைச் செயல்தவிர்க்க உங்களுக்கு ஏழு நாட்கள் உள்ளன. சாவியை வைத்திருக்க விரும்புகிறார்களா என்று {names}-க்கு எழுதியுள்ளோம்.",
+  "Letters held until after you are gone will not be passed on unless you set this up again.":
+    "நீங்கள் மறைந்த பிறகு வரை வைத்திருக்கும் கடிதங்கள், இதை நீங்கள் மீண்டும் அமைக்காவிட்டால் ஒப்படைக்கப்படாது.",
+  "This letter will not be passed on until you set up your Sealed box.":
+    "உங்கள் முத்திரைப் பெட்டியை அமைக்கும் வரை இந்தக் கடிதம் ஒப்படைக்கப்படாது.",
+  "Only you can open your box. Every single time it is opened we write down when. That list is in the copy of your data, which you can ask for in the phone app.":
+    "உங்கள் பெட்டியை நீங்கள் மட்டுமே திறக்க முடியும். ஒவ்வொரு முறை திறக்கப்படும்போதும் நேரத்தைக் குறித்து வைக்கிறோம். அந்தப் பட்டியல் உங்கள் தரவின் நகலில் இருக்கும், அதை ஃபோன் செயலியில் கேட்டுப் பெறலாம்.",
+  "A thank-you to your guests":
+    "உங்கள் விருந்தினர்களுக்கு ஒரு நன்றி",
+  "We keep this with the reunion. Please pass it on to your guests yourself.":
+    "இதை இந்த மீள்சந்திப்புடன் வைத்திருப்போம். உங்கள் விருந்தினர்களிடம் இதை நீங்களே தெரிவியுங்கள்.",
+  "Every guest is seen home, then you write a thank-you.":
+    "ஒவ்வொரு விருந்தினரும் வீடு சேர்க்கப்படுவார், பிறகு நீங்கள் ஒரு நன்றி எழுதுவீர்கள்.",
+  "At least one guest needs to be coming first.":
+    "முதலில் குறைந்தது ஒரு விருந்தினர் வருவதாக இருக்க வேண்டும்.",
+  "Is the day over?":
+    "நாள் முடிந்துவிட்டதா?",
+  "Nobody is marked as arrived yet. You can still do that on the next step.":
+    "யாரும் இன்னும் வந்ததாகக் குறிக்கப்படவில்லை. அடுத்த படியிலும் நீங்கள் குறிக்கலாம்.",
+  "Yes, it is over":
+    "ஆம், முடிந்துவிட்டது",
+  "Not yet":
+    "இன்னும் இல்லை",
+  "Did not come":
+    "வரவில்லை",
+  "You hold a key for {name}.":
+    "{name}-க்காக நீங்கள் ஒரு சாவியை வைத்திருக்கிறீர்கள்.",
+  "Give the key back":
+    "சாவியைத் திருப்பிக் கொடுங்கள்",
+  "Give the key back?":
+    "சாவியைத் திருப்பிக் கொடுக்கவா?",
+  "{name} will see that you no longer hold a key.":
+    "நீங்கள் இனி சாவியை வைத்திருக்கவில்லை என்பதை {name} பார்ப்பார்.",
+  "Give it back":
+    "திருப்பிக் கொடுங்கள்",
+  "Keep the key":
+    "சாவியை வைத்திருங்கள்",
+  "You no longer hold a key for {name}.":
+    "{name}-க்காக நீங்கள் இனி சாவியை வைத்திருக்கவில்லை.",
+  "Ask AI has answered all it can today. Please come back tomorrow.":
+    "இன்று AI முடிந்த அளவு பதிலளித்துவிட்டது. நாளை மீண்டும் வாருங்கள்.",
+  "You paused this chat. You can still write to each other through your other parent.":
+    "இந்த உரையாடலை நிறுத்தி வைத்தீர்கள். உங்கள் மற்றொரு பெற்றோர் வழியாக இன்னும் ஒருவருக்கொருவர் எழுதலாம்.",
+  "Moving a friendship forward and leaving a review only work for a friendship you share with your family.":
+    "நட்பை முன்னேற்றுவதும் மதிப்புரை எழுதுவதும் நீங்கள் குடும்பத்துடன் பகிரும் நட்புக்கு மட்டுமே வேலை செய்யும்.",
+  "It replaces any review {parent} already wrote about {firstName}.":
+    "{parent} ஏற்கனவே {firstName} பற்றி எழுதிய மதிப்புரைக்குப் பதிலாக இது இருக்கும்.",
+  "Show earlier messages":
+    "முந்தைய செய்திகளைக் காட்டு",
+  "Could not load earlier messages. Please try again.":
+    "முந்தைய செய்திகளைக் காட்ட முடியவில்லை. மீண்டும் முயலுங்கள்.",
+  "This message is full. Send it, then write the rest in a new one.":
+    "இந்தச் செய்தி நிறைந்துவிட்டது. இதை அனுப்பி, மீதியைப் புதிய செய்தியில் எழுதுங்கள்.",
+  "Ready to share social media? Exchange your pages when comfortable.":
+    "சமூக ஊடகத்தைப் பகிரத் தயாரா? வசதியாக இருக்கும்போது உங்கள் பக்கங்களைப் பகிருங்கள்.",
+  "Message not sent. Press Send to try again.":
+    "செய்தி அனுப்பப்படவில்லை. மீண்டும் முயல அனுப்பு என்பதை அழுத்துங்கள்.",
+  "We could not tell if that account was deleted. Please check the list.":
+    "அந்தக் கணக்கு நீக்கப்பட்டதா என்று தெரியவில்லை. பட்டியலைப் பாருங்கள்.",
+  "You checked in today.":
+    "இன்று வருகை பதிவு செய்தீர்கள்.",
+  "You can log back in any time.":
+    "எப்போது வேண்டுமானாலும் மீண்டும் உள்நுழையலாம்.",
+  "You can post without a location. Helpers will see it lower in their list.":
+    "இடம் இல்லாமலும் பதிவிடலாம். உதவியாளர்களின் பட்டியலில் அது கீழே தெரியும்.",
+  "Sharing is off, so your family can't see these notes. You and {helperName} still can.":
+    "பகிர்வு நிறுத்தப்பட்டுள்ளது, அதனால் உங்கள் குடும்பம் இந்தக் குறிப்புகளைப் பார்க்க முடியாது. நீங்களும் {helperName}-உம் பார்க்கலாம்.",
+  "Share again on your Family page":
+    "குடும்பப் பக்கத்தில் மீண்டும் பகிருங்கள்",
+  "SOS: Text All Contacts Now":
+    "SOS: எல்லா தொடர்புகளுக்கும் இப்போதே குறுஞ்செய்தி அனுப்பு",
+  "Enter between 1 and 30 days.":
+    "1 முதல் 30 நாட்களுக்குள் உள்ளிடவும்.",
+  "*2. Messaging*: send messages in a private chat.":
+    "*2. செய்தி அனுப்புதல்*: தனிப்பட்ட உரையாடலில் செய்திகளைப் பகிருங்கள்.",
+  "All {PAIRS} pairs matched. Slow and steady wins.":
+    "{PAIRS} ஜோடிகளும் பொருந்தின. நிதானமே வெற்றி.",
+  "An account is already logged in on this browser.":
+    "இந்த உலாவியில் ஒரு கணக்கு ஏற்கனவே உள்நுழைந்துள்ளது.",
+  "Card {n}, face down":
+    "அட்டை {n}, மூடியுள்ளது",
+  "Card {n}, found: {num}":
+    "அட்டை {n}, கண்டுபிடிக்கப்பட்டது: {num}",
+  "Card {n}, shows {num}":
+    "அட்டை {n}, காட்டுவது {num}",
+  "Could not load that language. Please reload the page and try again.":
+    "அந்த மொழியை ஏற்ற முடியவில்லை. பக்கத்தை மீண்டும் ஏற்றி முயலுங்கள்.",
+  "Could not reach Towinly":
+    "Towinly-ஐ அணுக முடியவில்லை",
+  "Could not reach Towinly. Please try again.":
+    "Towinly-ஐ அணுக முடியவில்லை. மீண்டும் முயலுங்கள்.",
+  "Daily check-in":
+    "தினசரி வருகைப் பதிவு",
+  "Google has not confirmed that email address yet. Please confirm it with Google, then try again.":
+    "அந்த மின்னஞ்சல் முகவரியை Google இன்னும் உறுதிப்படுத்தவில்லை. Google-இல் உறுதிப்படுத்திவிட்டு மீண்டும் முயலுங்கள்.",
+  "Log out and use another account":
+    "வெளியேறி வேறு கணக்கைப் பயன்படுத்துங்கள்",
+  "Pick your guide with the tabs above. Each tab shows the guide for that kind of account.":
+    "மேலே உள்ள தாவல்களில் உங்கள் வழிகாட்டியைத் தேர்ந்தெடுங்கள். ஒவ்வொரு தாவலும் அந்த வகைக் கணக்கின் வழிகாட்டியைக் காட்டும்.",
+  "Please add your age or your date of birth.":
+    "உங்கள் வயதை அல்லது பிறந்த தேதியைச் சேர்க்கவும்.",
+  "Please check your age.":
+    "உங்கள் வயதைச் சரிபார்க்கவும்.",
+  "Please use 80 or less.":
+    "80 அல்லது அதற்குக் குறைவாக உள்ளிடவும்.",
+  "Sorry, I couldn't answer just now. Please try again in a moment, or use Give feedback in the menu and the Towinly team will help.":
+    "மன்னிக்கவும், இப்போது பதில் சொல்ல முடியவில்லை. சிறிது நேரத்தில் மீண்டும் முயலுங்கள், அல்லது மெனுவில் \"கருத்து தெரிவியுங்கள்\" என்பதைப் பயன்படுத்துங்கள்; Towinly குழு உதவும்.",
+  "Stay with this account":
+    "இந்தக் கணக்கிலேயே தொடருங்கள்",
+  "The microphone is off for this page. Allow it in your browser, or type your question.":
+    "இந்தப் பக்கத்திற்கு மைக்ரோஃபோன் அணைக்கப்பட்டுள்ளது. உங்கள் உலாவியில் அனுமதியுங்கள், அல்லது கேள்வியைத் தட்டச்சு செய்யுங்கள்.",
+  "The tortoise answers questions. It can also check you in or post a help request, and only after you say yes. It never shares your details with anyone else. If it can't help, use Give feedback in the menu and the Towinly team will step in.":
+    "ஆமை கேள்விகளுக்குப் பதில் சொல்லும். நீங்கள் ஆம் என்று சொன்ன பிறகு மட்டும், உங்கள் வருகையைப் பதிவு செய்யவும் உதவிக் கோரிக்கையை இடவும் அதனால் முடியும். உங்கள் விவரங்களை வேறு யாருடனும் பகிராது. அதனால் உதவ முடியாவிட்டால், மெனுவில் \"கருத்து தெரிவியுங்கள்\" என்பதைப் பயன்படுத்துங்கள்; Towinly குழு உதவும்.",
+  "This account is suspended. Please write to help@towinly.com.":
+    "இந்தக் கணக்கு இடைநிறுத்தப்பட்டுள்ளது. help@towinly.com-க்கு எழுதவும்.",
+  "This link is invalid, has expired, or was already used. If you confirmed your email before, just log in. If not, please sign up again to get a fresh one.":
+    "இந்த இணைப்பு தவறானது, காலாவதியானது அல்லது ஏற்கனவே பயன்படுத்தப்பட்டது. மின்னஞ்சலை முன்பே உறுதிப்படுத்தியிருந்தால் உள்நுழையுங்கள். இல்லையெனில், புதியதைப் பெற மீண்டும் பதிவு செய்யவும்.",
+  "Towinly is for people aged 18 and over.":
+    "Towinly 18 வயது மற்றும் அதற்கு மேற்பட்டவர்களுக்கானது.",
+  "We could not check your link just now. Your link may still be good.":
+    "இப்போது உங்கள் இணைப்பைச் சரிபார்க்க முடியவில்லை. அது இன்னும் செல்லுபடியாகலாம்.",
+  "We could not save your place. Please try again.":
+    "உங்கள் இடத்தைச் சேமிக்க முடியவில்லை. மீண்டும் முயலுங்கள்.",
+  "You got {matchedCount} of {PAIRS}. No rush, try again whenever you like.":
+    "{PAIRS}-இல் {matchedCount} கண்டுபிடித்தீர்கள். அவசரமில்லை, எப்போது வேண்டுமானாலும் மீண்டும் முயலுங்கள்.",
+  "Your date of birth can't be removed here, only changed.":
+    "உங்கள் பிறந்த தேதியை இங்கே நீக்க முடியாது, மாற்ற மட்டுமே முடியும்.",
+  "Your town can't be removed here, only changed.":
+    "உங்கள் ஊரை இங்கே நீக்க முடியாது, மாற்ற மட்டுமே முடியும்.",
+  "Your username needs at least one letter.":
+    "உங்கள் பயனர்பெயரில் குறைந்தது ஒரு எழுத்தாவது இருக்க வேண்டும்.",
+  "{name} is logged in on this browser.":
+    "{name} இந்த உலாவியில் உள்நுழைந்துள்ளார்.",
+  "Waiting for {firstName} to accept the next step.":
+    "{firstName} அடுத்த படியை ஏற்கக் காத்திருக்கிறது.",
+  "The guest list stays, and you can wish again later.":
+    "விருந்தினர் பட்டியல் அப்படியே இருக்கும், பிறகு மீண்டும் விரும்பலாம்.",
+  "Nothing can be opened by anyone but you. You have seven days to undo this. Nobody is holding a key right now. You can choose other people below.":
+    "உங்களைத் தவிர யாரும் எதையும் திறக்க முடியாது. இதைச் செயல்தவிர்க்க உங்களுக்கு ஏழு நாட்கள் உள்ளன. இப்போது யாரும் சாவியை வைத்திருக்கவில்லை. கீழே வேறு நபர்களைத் தேர்ந்தெடுக்கலாம்.",
+  "You have pressed SOS many times. Please call your local emergency number.":
+    "நீங்கள் SOS-ஐப் பலமுறை அழுத்திவிட்டீர்கள். உங்கள் பகுதி அவசர எண்ணை அழையுங்கள்.",
+  "Your family will see your alert in Towinly. We do not know if your text messages arrived. If it is urgent, call them now.":
+    "உங்கள் குடும்பம் Towinly-இல் உங்கள் எச்சரிக்கையைப் பார்க்கும். உங்கள் குறுஞ்செய்திகள் சென்றடைந்தனவா என்று எங்களுக்குத் தெரியவில்லை. அவசரமென்றால் இப்போதே அவர்களை அழையுங்கள்.",
+  "Location off. Showing people near your saved town.":
+    "இருப்பிடம் அணைக்கப்பட்டுள்ளது. நீங்கள் சேமித்த ஊருக்கு அருகில் உள்ளவர்கள் காட்டப்படுகிறார்கள்.",
+  "Location is turned off":
+    "இருப்பிடம் அணைக்கப்பட்டுள்ளது",
+  "Cancel SOS: it sends in 1 second":
+    "SOS-ஐ ரத்துசெய்யுங்கள்: 1 விநாடியில் அனுப்பப்படும்",
+  "Accept {name}":
+    "ஏற்கவும்: {name}",
+  "Decline {name}":
+    "மறு: {name}",
+  "Not now, {name}":
+    "இப்போது வேண்டாம், {name}",
+  "We could not tell if your request was posted. Please look in Posted Help before you post it again.":
+    "உங்கள் கோரிக்கை பதிவானதா என்று தெரியவில்லை. மீண்டும் பதிவிடும் முன் பதிவிட்ட உதவிகளில் பாருங்கள்.",
+  "We could not tell if that was saved. When you next log in, try your new password first, then your old one.":
+    "அது சேமிக்கப்பட்டதா என்று எங்களால் அறிய முடியவில்லை. அடுத்த முறை உள்நுழையும்போது, முதலில் புதிய கடவுச்சொல்லையும், பிறகு பழையதையும் முயலுங்கள்.",
+  "We could not tell if that friendship was ended. Please look at your list.":
+    "அந்த நட்பு முடிக்கப்பட்டதா என்று எங்களால் அறிய முடியவில்லை. உங்கள் பட்டியலைப் பாருங்கள்.",
   "Friendships, how they are today, and what you can do":
     "நட்புகள், இன்று அவர்கள் எப்படி இருக்கிறார்கள், நீங்கள் என்ன செய்யலாம்",
+  "This link does not work any more. Your new password may already be saved. Try to log in with it.":
+    "இந்த இணைப்பு இனி வேலை செய்யாது. உங்கள் புதிய கடவுச்சொல் ஏற்கெனவே சேமிக்கப்பட்டிருக்கலாம். அதைக் கொண்டு உள்நுழைந்து பாருங்கள்.",
+  "We could not tell if that was saved. Check your connection and try again.":
+    "அது சேமிக்கப்பட்டதா என்று தெரியவில்லை. உங்கள் இணைப்பைச் சரிபார்த்து மீண்டும் முயலுங்கள்.",
   "{otherUserName} wants to be your friend":
     "{otherUserName} உங்கள் நண்பராக விரும்புகிறார்",
   "You and {otherUserName} are now friends":

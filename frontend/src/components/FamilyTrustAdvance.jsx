@@ -17,10 +17,12 @@ export default function FamilyTrustAdvance({
   helperName,
   elderName,
   currentTrustLevel,
+  waitingForHelper,
   onChanged,
 }) {
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
+  const [takenAt, setTakenAt] = useState(null);
 
   const parent = elderName || tr('your parent');
   const firstName = (helperName || 'them').split(' ')[0];
@@ -28,12 +30,21 @@ export default function FamilyTrustAdvance({
   // At the top of the ladder there is no next step to take.
   if (!connectionId || currentTrustLevel === 'TRUSTED') return null;
 
+  if (waitingForHelper || takenAt === currentTrustLevel) {
+    return (
+      <p style={{ fontSize: '16px', color: 'var(--ink-slate)', fontFamily: SFText, margin: '12px 0 0', lineHeight: 1.5 }}>
+        {tr('Waiting for {firstName} to accept the next step.', { firstName })}
+      </p>
+    );
+  }
+
   async function advance() {
     setBusy(true);
     try {
       // No elder id in the body on purpose: the connection already names both
       // seats, so the server works out whose seat this caller may take.
       await confirmTrust(connectionId);
+      setTakenAt(currentTrustLevel);
       toast.success(tr('Step taken for {parent}. {firstName} will see you moved it.', { parent, firstName }));
       onChanged?.();
     } catch (err) {

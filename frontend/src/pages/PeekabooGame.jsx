@@ -62,15 +62,16 @@ export default function PeekabooGame() {
   // Derived, never synced: lost when the clock runs out, won when every pair
   // is matched. Computing this during render replaces the two
   // setState-in-effect calls the hooks rules flag.
-  const phase = timeLeft <= 0 ? 'lost' : cards.every(c => c.matched) ? 'won' : 'playing';
+  const allFound = cards.every(c => c.matched || c.flipped);
+  const phase = cards.every(c => c.matched) ? 'won' : timeLeft <= 0 && !allFound ? 'lost' : 'playing';
 
   useEffect(() => { loadStage(); }, []);
 
   useEffect(() => {
-    if (phase !== 'playing') return;
+    if (phase !== 'playing' || allFound) return;
     const t = setTimeout(() => setTimeLeft(n => n - 1), 1000);
     return () => clearTimeout(t);
-  }, [timeLeft, phase]);
+  }, [timeLeft, phase, allFound]);
 
   function flip(idx) {
     if (locked || phase !== 'playing') return;
@@ -111,7 +112,7 @@ export default function PeekabooGame() {
 
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '18px', gap: '16px' }}>
-          <div>
+          <div style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
             <h1 className="page-title" style={{ color: GREEN, margin: 0 }}>
               {tr('Peekaboo')}
             </h1>
@@ -193,6 +194,11 @@ export default function PeekabooGame() {
               const fill = card.matched ? SKY : revealed ? FLIPPED : BODY;
               return (
                 <g key={card.id} onClick={() => flip(i)}
+                  role="button" tabIndex={0} className="peekaboo-card" aria-disabled={card.matched}
+                  aria-label={card.matched ? tr('Card {n}, found: {num}', { n: i + 1, num: card.num })
+                    : revealed ? tr('Card {n}, shows {num}', { n: i + 1, num: card.num })
+                    : tr('Card {n}, face down', { n: i + 1 })}
+                  onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(i); } }}
                   style={{ cursor: card.matched ? 'default' : 'pointer' }}>
                   <polygon
                     points={hexPoints(cx, cy, 36, 3)}
@@ -233,21 +239,21 @@ export default function PeekabooGame() {
       {/* Result overlay */}
       {phase !== 'playing' && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 'var(--z-modal)' }}>
-          <div style={{ background: 'var(--canvas)', borderRadius: '18px', padding: '48px 40px', maxWidth: '340px', width: '90%', textAlign: 'center', border: '1px solid var(--border)' }}>
+          <div role="dialog" aria-modal="true" aria-labelledby="peekaboo-result" style={{ background: 'var(--canvas)', borderRadius: '18px', padding: '48px 40px', maxWidth: '340px', width: '90%', textAlign: 'center', border: '1px solid var(--border)' }}>
             <div style={{ marginBottom: '16px' }}>
               <LogoStage act="greet" size={104}>
                 <TortoiseMark size="100%" title={tr('tortoise')} />
               </LogoStage>
             </div>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-xl)', fontWeight: 400, color: 'var(--ink)', margin: '0 0 10px', letterSpacing: '-0.02em' }}>
+            <h2 id="peekaboo-result" style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-xl)', fontWeight: 400, color: 'var(--ink)', margin: '0 0 10px', letterSpacing: '-0.02em' }}>
               {phase === 'won' ? tr('You found them all') : tr("Time's up")}
             </h2>
             <p style={{ fontSize: '16px', color: 'var(--ink-3)', margin: '0 0 28px', lineHeight: 1.55, fontFamily: SFT }}>
               {phase === 'won'
-                ? tr('All {PAIRS} pairs matched. Your streak keeps going.', { PAIRS })
-                : tr('You got {matchedCount} of {PAIRS}. Streak still counts.', { matchedCount, PAIRS })}
+                ? tr('All {PAIRS} pairs matched. Slow and steady wins.', { PAIRS })
+                : tr('You got {matchedCount} of {PAIRS}. No rush, try again whenever you like.', { matchedCount, PAIRS })}
             </p>
-            <button onClick={() => navigate('/dashboard')} style={{ width: '100%', background: GREEN, color: 'var(--canvas)', border: 'none', borderRadius: '9999px', padding: '16px 0', fontSize: '17px', fontWeight: 600, fontFamily: SFT, cursor: 'pointer' }}>
+            <button autoFocus onClick={() => navigate('/dashboard')} style={{ width: '100%', background: GREEN, color: 'var(--canvas)', border: 'none', borderRadius: '9999px', padding: '16px 0', fontSize: '17px', fontWeight: 600, fontFamily: SFT, cursor: 'pointer' }}>
               {tr('Continue to Dashboard')}
             </button>
           </div>

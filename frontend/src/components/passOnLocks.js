@@ -157,6 +157,7 @@ export const LETTERS = {
    * daughter for after her death should be a word she can read without flinching.
    */
   get heldUntilGone() { return tr('Held until after you are gone'); },
+  get heldWithoutBox() { return tr('This letter will not be passed on until you set up your Sealed box.'); },
   get noneToWriteTo() { return tr('There is nobody to write to yet. Add someone to your family list, or build up trust with a helper, and they will appear here.'); },
 
   // ── when the person she named can read it ──
@@ -209,8 +210,8 @@ export const SEALED_BOX = {
       tr('It is scrambled before we save it, and the key that unscrambles it is not kept anywhere near '
         + 'it. If someone stole our records, they could not read a word of what you wrote. If someone '
         + 'broke into the company itself, they could. We are not going to tell you otherwise.'),
-      tr('Only you can open your box. Every single time it is opened we write down when, and you can '
-        + 'see that list.'),
+      tr('Only you can open your box. Every single time it is opened we write down when. That list is '
+        + 'in the copy of your data, which you can ask for in the phone app.'),
       tr('You can never be shut out of your own box. If you forget your password you reset it the way '
         + 'you always do, and your box is still there.'),
     ];
@@ -308,11 +309,13 @@ export const SETUP = {
   settling: {
     get title() { return tr('Your box is set up.'); },
     body: (names) =>
-      tr('Nothing can be opened by anyone but you. We will check with you once more in seven days before this is settled, and we have written to {names} to ask if they will hold a key.', { names }),
+      tr('Nothing can be opened by anyone but you. You have seven days to undo this. We have written to {names} to ask if they will hold a key.', { names }),
+    get nobody() { return tr('Nothing can be opened by anyone but you. You have seven days to undo this. Nobody is holding a key right now. You can choose other people below.'); },
     get undo() { return tr('If this was not your idea, undo it'); },
     /** Asked once, in her words, because the undo takes every key back with it. */
     get confirmTitle() { return tr('Undo the whole setup?'); },
     get confirmMessage() { return tr('Your box stays exactly as it is, and everything you wrote stays where it is. The people you asked will stop being asked, and nobody is told you did this.'); },
+    get heldLetters() { return tr('Letters held until after you are gone will not be passed on unless you set this up again.'); },
     get confirmYes() { return tr('Yes, undo it'); },
     get confirmNo() { return tr('Leave it as it is'); },
     get undone() { return tr('That is undone. Nobody is holding a key.'); },
@@ -380,7 +383,7 @@ export const SEALED_ITEMS = {
   get askPassword() { return tr('Type your password to see this.'); },
   get passwordLabel() { return tr('Your password'); },
   get show() { return tr('Show it to me'); },
-  showing: 'Opening…',
+  get showing() { return tr('Opening…'); },
   get neverMind() { return tr('Never mind'); },
   /** On a shared family laptop, being able to put it away again matters as much as opening it. */
   get hide() { return tr('Hide this again'); },
@@ -419,12 +422,14 @@ export const SEALED_ITEMS = {
  * only thing standing between that and her bank details — so it must end somewhere she can
  * actually go, not in a feedback form.
  *
- * `prefix` is how the screen knows it is looking at that refusal rather than a wrong password.
- * It is the opening of the server's sentence, and it is only ever used to decide whether to
- * show the contact line — the words on screen are always the server's own.
+ * `matches` is how the screen knows it is looking at that refusal rather than a wrong password.
+ * It reads the opening of the server's sentence, in English or in the reader's language, and it
+ * is only ever used to decide whether to show the contact line — the words on screen are always
+ * the server's own.
  */
 export const FROZEN = {
-  get prefix() { return tr('You changed your password recently.'); },
+  matches: sentence => sentence.startsWith('You changed your password recently.')
+    || sentence.startsWith(tr('You changed your password recently.')),
   /**
    * @param email the configured release address, from the server. When there is none she is
    *   told that plainly — see `RELEASE_CONTACT` for why an invented address is worse than
@@ -507,7 +512,6 @@ export const SHEET = {
   get failedToSave() { return tr('We could not save that file. Please try again.'); },
   get back() { return tr('Go back to my sealed box'); },
   get loading() { return tr('Getting your copy ready…'); },
-  get failed() { return tr('We could not get your copy ready. Please try again.'); },
   lastSaved: when => tr('You last saved a copy on {when}.', { when }),
   get neverSaved() { return tr('You have not saved a copy yet.'); },
   /** What she is looking at, above the copy itself. */
@@ -623,7 +627,7 @@ export const FROM_PAGE = {
   get back() { return tr('Go back'); },
   /** The way in, from the profile of the person whose page it is. */
   linkFromProfile: name => tr('What {name} passes on', { name }),
-  get linkBlurb() { return tr('Her stories, and any letter she wrote to you.'); },
+  get linkBlurb() { return tr('Their stories, and any letter they wrote to you.'); },
 };
 
 /**
@@ -650,7 +654,7 @@ export const REPORT_STORY = {
   get notePrompt() { return tr('Tell us more (you can skip this)'); },
   get send() { return tr('Send this to Towinly'); },
   get cancel() { return tr('Never mind'); },
-  sending: 'Sending…',
+  get sending() { return tr('Sending…'); },
   get sent() { return tr('Thank you. Somebody at Towinly will read this.'); },
   get failed() { return tr('We could not send that. Please try again.'); },
 };
@@ -683,6 +687,18 @@ export const KEYHOLDER_ASK = {
   get failed() { return tr('We could not send your answer. Please try again.'); },
   accepted: name => tr('Thank you. {name} will see that you said yes.', { name }),
   get declined() { return tr('That is fine. Nothing more is needed from you.'); },
+};
+
+/** The quiet way back for somebody who said yes to holding a key. */
+export const KEY_I_HOLD = {
+  line: name => tr('You hold a key for {name}.', { name }),
+  get button() { return tr('Give the key back'); },
+  get title() { return tr('Give the key back?'); },
+  message: name => tr('{name} will see that you no longer hold a key.', { name }),
+  get confirm() { return tr('Give it back'); },
+  get cancel() { return tr('Keep the key'); },
+  done: name => tr('You no longer hold a key for {name}.', { name }),
+  get failed() { return tr('Could not do that right now. Please try again.'); },
 };
 
 /** Taking something down is permanent, so it is asked for in plain words. */

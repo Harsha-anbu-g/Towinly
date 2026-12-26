@@ -1,7 +1,7 @@
 // Step 4, the plan, in words the elder reads. The organiser writes it; the
 // elder reads it and approves from the page. The form seeds once and keeps
 // what is typed; a refetch never wipes a half-written plan.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { reunionErrorLine, setReunionPlan } from '../../api/reunions';
 import { useToast } from '../../context/useToast';
 import { tr } from '../../i18n';
@@ -19,7 +19,7 @@ function Line({ title, value }) {
   );
 }
 
-export default function PlanCard({ reunion, canEdit, primary = true, onChange }) {
+export default function PlanCard({ reunion, canEdit, primary = true, onChange, onWriting }) {
   const { toast } = useToast();
   const [plannedOn, setPlannedOn] = useState(reunion.plannedOn ?? '');
   const [venue, setVenue] = useState(reunion.venue ?? '');
@@ -27,12 +27,20 @@ export default function PlanCard({ reunion, canEdit, primary = true, onChange })
   const [food, setFood] = useState(reunion.food ?? '');
   const [budget, setBudget] = useState(reunion.budget ?? '');
   const [saving, setSaving] = useState(false);
+  const typed = JSON.stringify([plannedOn, venue, rides, food, budget].map((words) => words.trim()));
+  const [saved, setSaved] = useState(typed);
+  const isWriting = canEdit && typed !== saved;
+  useEffect(() => {
+    onWriting?.(isWriting);
+    return () => onWriting?.(false);
+  }, [isWriting, onWriting]);
 
   async function save(e) {
     e.preventDefault();
     setSaving(true);
     try {
       const fresh = await setReunionPlan({ reunionId: reunion.id, plannedOn, venue, rides, food, budget });
+      setSaved(typed);
       toast.success(tr('Plan saved.'));
       onChange?.(fresh);
     } catch (err) {

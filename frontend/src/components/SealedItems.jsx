@@ -3,6 +3,7 @@ import SealedItemCard from './SealedItemCard';
 import SealedItemForm from './SealedItemForm';
 import { SEALED_ITEMS } from './passOnLocks';
 import { tr } from '../i18n';
+import { askBeforeLeaving } from '../lib/leaveQuestion';
 
 /**
  * What is actually in her Sealed box — the half of the tab that has anything in it.
@@ -22,6 +23,7 @@ import { tr } from '../i18n';
  *
  * Props:
  *   items    — [{ id, label, kindHint }] as the server's list route returned them, names only
+ *   canAdd   — false once the set-up is undone: she can still see, open and delete what is in it
  *   saving   — true while a save is in flight
  *   releaseContactEmail — passed straight down to the cards, which need it only for the
  *                         refusal after a password change
@@ -30,7 +32,7 @@ import { tr } from '../i18n';
  *   onReveal(item, password) → Promise<{ label, body }>
  */
 export default function SealedItems({
-  items, saving, releaseContactEmail, onAdd, onRemove, onReveal,
+  items, canAdd = true, saving, releaseContactEmail, onAdd, onRemove, onReveal,
 }) {
   const [adding, setAdding] = useState(false);
   const inside = items || [];
@@ -65,8 +67,8 @@ export default function SealedItems({
         />
       ))}
 
-      {adding ? (
-        <SealedItemForm saving={saving} onSave={save} onCancel={() => setAdding(false)} />
+      {!canAdd ? null : adding ? (
+        <SealedItemForm saving={saving} onSave={save} onCancel={() => askBeforeLeaving(() => setAdding(false))} />
       ) : (
         <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '4px' }}>
           <button type="button" onClick={() => setAdding(true)} style={fillBtn}>

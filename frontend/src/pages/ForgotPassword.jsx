@@ -17,7 +17,7 @@ export default function ForgotPassword() {
     setLoading(true);
     setError('');
     try {
-      await requestPasswordReset({ email });
+      await requestPasswordReset({ email: email.trim() });
       setSent(true);
     } catch (err) {
       setError(friendlyAuthError(err, tr('Something went wrong. Please try again.')));

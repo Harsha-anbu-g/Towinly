@@ -22,8 +22,11 @@ import { useSeenIds } from '../lib/useSeenIds';
 import Avatar from '../components/ui/Avatar';
 import DiscoverCard from '../components/DiscoverCard';
 import { parseServerDate } from '../lib/utils';
+import { closeAndFocus } from '../lib/focusBack';
 import { toInitials } from '../lib/initials';
+import { useOpenTabInView } from '../lib/useOpenTabInView';
 import { tr } from '../i18n';
+import Spoken from '../components/Spoken';
 import { useWide } from '../lib/useWide';
 
 function TabBadge({ count }) {
@@ -120,7 +123,7 @@ function postedAgo(iso) {
 // One request card, shared by all three Browse Needs sub-tabs. The action area
 // on the right derives entirely from the request's own status + the helper's
 // application status, so the same card works in Available / Applied / Completed.
-function NeedCard({ need, index, applying, onApply, onWithdraw, onOpenProfile }) {
+function NeedCard({ need, index, applying, withdrawing, onApply, onWithdraw, onOpenProfile }) {
   const mine = need.myApplicationStatus;                 // null | PENDING | ACCEPTED | REJECTED
   const isCompleted = need.status === 'COMPLETED';
   const greenPill = { height: '40px', display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '0 18px', background: 'var(--surface-2)', color: 'var(--green-deep)', borderRadius: '9999px', fontSize: 'var(--text-sm)', fontWeight: 600 };
@@ -132,7 +135,7 @@ function NeedCard({ need, index, applying, onApply, onWithdraw, onOpenProfile })
       animation: `fadeSlideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) ${index * 0.05}s both`,
     }}>
       <div className="offer" style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '14px', flexWrap: 'wrap' }}>
-        <div className="offer-text" style={{ flex: 1, minWidth: 0 }}>
+        <div className="offer-text" style={{ flex: '1 1 140px', minWidth: 0 }}>
           <div>
           <p style={{ fontFamily: 'var(--font-display)', fontWeight: 400, fontSize: 'var(--text-base)', letterSpacing: '-0.01em', color: 'var(--ink)', margin: 0, lineHeight: 1.3 }}>{need.title}</p>
           {need.description && <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate-dark)', margin: '10px 0 0', lineHeight: 1.5, whiteSpace: 'pre-line' }}>{need.description}</p>}
@@ -175,7 +178,7 @@ function NeedCard({ need, index, applying, onApply, onWithdraw, onOpenProfile })
             <>
               <span style={{ height: '40px', display: 'inline-flex', alignItems: 'center', padding: '0 18px', background: 'var(--surface-2)', color: 'var(--ink-slate)', borderRadius: '9999px', fontSize: 'var(--text-sm)', fontWeight: 600 }}>{tr('Waiting to hear back')}</span>
               <span style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', textAlign: 'right', maxWidth: '230px', lineHeight: 1.4 }}>{tr('The elder reviews all helpers and picks one.')}</span>
-              <button onClick={() => onWithdraw(need.id)}
+              <button onClick={() => onWithdraw(need.id)} disabled={withdrawing === need.id}
                 style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', background: 'none', border: 'none', cursor: 'pointer', padding: '13px 10px', minHeight: '44px' }}>{' '}{tr('Withdraw')}
               </button>
             </>
@@ -251,6 +254,7 @@ export default function HelperDashboard() {
   const [helperPeersState, setHelperPeersState] = useState('idle'); // idle | loading | error | ready
   const [discovering, setDiscovering] = useState(false);
   const [discoverError, setDiscoverError] = useState(false);
+  const [needsPlace, setNeedsPlace] = useState(false);
   // Which tab/section is open lives in the URL (?tab=…&eseg=…) so a full page
   // refresh restores the view the user was on instead of snapping back to the
   // default. replace:true keeps tab switches out of the back-button history.
@@ -282,7 +286,8 @@ export default function HelperDashboard() {
   const [applying, setApplying] = useState(null);
   const [connectingTo, setConnectingTo] = useState(null);
   const [endingConn, setEndingConn] = useState(null);
-  const [connectMsg, setConnectMsg] = useState({});
+  const tabRow = useOpenTabInView(tab);
+  const [connectError, setConnectError] = useState({});
   const [respondingConn, setRespondingConn] = useState(null);
   const [confirmingTrust, setConfirmingTrust] = useState(null);
   const [reviewingConn, setReviewingConn] = useState(null);
@@ -292,6 +297,10 @@ export default function HelperDashboard() {
   const [loading, setLoading] = useState(true);
   const [friendsFailed, setFriendsFailed] = useState(false);
   const [needsFailed, setNeedsFailed] = useState(false);
+  const [needsLoaded, setNeedsLoaded] = useState(false);
+  const [appliedLoaded, setAppliedLoaded] = useState(false);
+  const [withdrawing, setWithdrawing] = useState(null);
+  const needsRun = useRef(0);
   const [elderQuery, setElderQuery] = useState('');
   const [appliedFailed, setAppliedFailed] = useState(false);
   const [location, setLocation] = useState(null);
@@ -299,14 +308,19 @@ export default function HelperDashboard() {
   const [radiusKm, setRadiusKm] = useState(25);
 
   async function loadNeeds(loc) {
+    const run = ++needsRun.current;
+    const isLatest = () => run === needsRun.current;
     try {
-      const coords = loc ?? location;
-      setNeeds(await requestsApi.findOpenRequests(coords, radiusKm));
+      const found = await requestsApi.findOpenRequests(loc ?? location, radiusKm);
+      if (!isLatest()) return;
+      setNeeds(found);
       setNeedsFailed(false);
-    } catch { setNeedsFailed(true); }
+    } catch { if (isLatest()) setNeedsFailed(true); }
+    if (isLatest()) setNeedsLoaded(true);
   }
   async function loadMyApplications() {
     try { setMyApplications(await requestsApi.listMyApplications()); setAppliedFailed(false); } catch { setAppliedFailed(true); }
+    setAppliedLoaded(true);
   }
   async function loadConnections(silent = false) {
     if (!silent) setLoading(true);
@@ -322,12 +336,16 @@ export default function HelperDashboard() {
     const isLatest = () => run === eldersRun.current;
     setDiscovering(true);
     setDiscoverError(false);
+    setNeedsPlace(false);
     try {
       const coords = loc ?? location;
       const found = await friendsApi.discoverElders(coords, radiusKm);
       if (isLatest()) setElders(found);
-    } catch {
-      if (isLatest()) setDiscoverError(true);
+    } catch (err) {
+      if (isLatest()) {
+        setDiscoverError(true);
+        setNeedsPlace(err?.response?.status === 400);
+      }
     } finally {
       if (isLatest()) setDiscovering(false);
     }
@@ -372,6 +390,7 @@ export default function HelperDashboard() {
         setLocation(loc); setLocationStatus('granted');
         saveProfileLocation(loc).catch(() => {});
         loadNeeds(loc);
+        loadElders(loc);
       },
       err => {
         // err.code: 1 = PERMISSION_DENIED (blocked), 2 = POSITION_UNAVAILABLE, 3 = TIMEOUT.
@@ -410,18 +429,26 @@ export default function HelperDashboard() {
   useEffect(() => {
     const onFocus = () => { loadNeeds(); loadMyApplications(); loadConnections(true); };
     window.addEventListener('focus', onFocus);
-    return () => window.removeEventListener('focus', onFocus);
+    window.addEventListener('towinly:changed', onFocus);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      window.removeEventListener('towinly:changed', onFocus);
+    };
   // location/radius are the real inputs; the loaders themselves are re-created
   // each render and would churn the listener if listed.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location, radiusKm]);
 
   async function withdrawApplication(needId) {
+    setWithdrawing(needId);
     try {
       await requestsApi.withdrawApplication(needId);
       await Promise.all([loadNeeds(), loadMyApplications()]);
       toast.info(tr('Application withdrawn.'));
-    } catch { toast.error(tr('Could not withdraw. Try again.')); }
+    } catch (err) {
+      toast.error(err?.response?.data?.message || tr('Could not withdraw. Try again.'));
+      if (err?.response) { loadNeeds(); loadMyApplications(); }
+    } finally { setWithdrawing(null); }
   }
 
   async function apply(needId) {
@@ -432,17 +459,20 @@ export default function HelperDashboard() {
       await Promise.all([loadNeeds(), loadMyApplications()]);
     } catch (err) {
       toast.error(err?.response?.data?.message || tr('Could not apply.'));
+      if (err?.response) { loadNeeds(); loadMyApplications(); }
     } finally { setApplying(null); }
   }
 
   async function connectToElder(elderId) {
     setConnectingTo(elderId);
+    setConnectError(prev => ({ ...prev, [elderId]: null }));
     try {
-      await friendsApi.sendConnectionRequest(elderId);
-      setConnectMsg(prev => ({...prev, [elderId]: 'Requested'}));
-      await loadConnections();
+      const asked = await friendsApi.sendConnectionRequest(elderId);
+      if (asked?.id) setConnections(prev => [...prev.filter(c => c.id !== asked.id), asked]);
+      await loadConnections(true);
     } catch (err) {
-      setConnectMsg(prev => ({...prev, [elderId]: err?.response?.data?.message || tr('Could not connect.')}));
+      setConnectError(prev => ({ ...prev, [elderId]: err?.response?.data?.message || tr('Could not connect.') }));
+      loadConnections(true);
     } finally { setConnectingTo(null); }
   }
 
@@ -451,9 +481,12 @@ export default function HelperDashboard() {
     try {
       await friendsApi.respondToConnection(connId, accept);
       if (accept) toast.success(tr('Connection accepted'));
-      await loadConnections();
+      await loadConnections(true);
     }
-    catch (err) { toast.error(err?.response?.data?.message || tr('Could not respond to request.')); }
+    catch (err) {
+      toast.error(err?.response?.data?.message || tr('Could not respond to request.'));
+      if (err?.response) loadConnections(true);
+    }
     finally { setRespondingConn(null); }
   }
 
@@ -461,8 +494,13 @@ export default function HelperDashboard() {
     try {
       await friendsApi.endConnection(connId);
       toast.info(tr('Connection ended.'));
-      await loadConnections();
-    } catch (err) { toast.error(err?.response?.data?.message || tr('Could not end connection.')); }
+      await loadConnections(true);
+    } catch (err) {
+      toast.error(err?.response
+        ? err.response.data?.message || tr('Could not end connection.')
+        : tr('We could not tell if that friendship was ended. Please look at your list.'));
+      loadConnections(true);
+    }
   }
 
   async function confirmTrust(connId) {
@@ -470,9 +508,12 @@ export default function HelperDashboard() {
     try {
       await friendsApi.confirmTrust(connId);
       toast.success(tr('Trust level confirmed'));
-      await loadConnections();
+      await loadConnections(true);
     }
-    catch { toast.error(tr('Could not advance trust level. Try again.')); }
+    catch (err) {
+      toast.error(err?.response?.data?.message || tr('Could not advance trust level. Try again.'));
+      if (err?.response) loadConnections(true);
+    }
     finally { setConfirmingTrust(null); }
   }
 
@@ -514,8 +555,8 @@ export default function HelperDashboard() {
   };
   const statusFor = id => connectedElderIds.has(id) ? 'connected'
     : inviteFrom(id) ? 'invited'
-    : (requestedElderIds.has(id) || connectMsg[id] === 'Requested') ? 'requested'
-    : (connectMsg[id] || null);
+    : requestedElderIds.has(id) ? 'requested'
+    : null;
   const friendsSegments = [
     { id: 'find',      label: tr('Find Friends') },
     { id: 'invites',   label: tr('New Invites'),      count: incomingRequests.length, notify: true },
@@ -525,7 +566,7 @@ export default function HelperDashboard() {
   // My Elders badge now tracks only established (ACTIVE) connections — pending
   // requests carry their own badge on the Requests tab.
   // Only elder friendships badge My Elders: helper friends (PEER) just chat.
-  const connTokens = connections.filter(c => c.status === 'ACTIVE' && c.type !== 'PEER').map(c => `${c.id}:${c.status}`);
+  const connTokens = connections.filter(c => c.status === 'ACTIVE' && !['PEER', 'FAMILY'].includes(c.type)).map(c => `${c.id}:${c.status}`);
   const needTokens = needs.map(n => n.id);
   const connBadge = seenConn.unseenCount(connTokens);
   const browseBadge = seenNeeds.unseenCount(needTokens);
@@ -550,7 +591,9 @@ export default function HelperDashboard() {
         {locationStatus === 'granted' && (forHelp
           ? tr('Showing help within {radiusKm} km of you', { radiusKm })
           : tr('Showing elders within {radiusKm} km of you', { radiusKm }))}
-        {locationStatus === 'denied' && (forHelp ? tr('Location unavailable, showing all help') : tr('Location unavailable, showing all elders'))}
+        {locationStatus === 'denied' && (forHelp ? tr('Location unavailable, showing all help')
+          : needsPlace || discoverError ? tr('Location is turned off')
+            : tr('Location off. Showing people near your saved town.'))}
         {locationStatus === 'blocked' && tr('Location is turned off for this site')}
         {locationStatus === 'idle' && tr('Detecting location...')}
       </span>
@@ -662,11 +705,15 @@ export default function HelperDashboard() {
           <div className="card-actions btn-row" style={{ display: 'flex', gap: '8px', marginTop: '14px' }}>
             <button onClick={() => respondToConnection(conn.id, true)} disabled={respondingConn === conn.id}
               style={{ flex: 1, height: '44px', background: 'var(--blue-wash)', color: 'var(--blue-deep)', border: '1px solid var(--blue-soft)', borderRadius: '9999px', fontSize: 'var(--text-sm)', fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>
-              {respondingConn === conn.id ? tr('Accepting…') : tr('Accept')}
+              <Spoken words={tr('Accept {name}', { name: conn.otherUserName })}>
+                {respondingConn === conn.id ? tr('Accepting…') : tr('Accept')}
+              </Spoken>
             </button>
             <button onClick={() => respondToConnection(conn.id, false)} disabled={respondingConn === conn.id}
               style={{ flex: 1, height: '44px', background: 'var(--canvas)', color: 'var(--ink-slate)', border: '1px solid var(--border)', borderRadius: '9999px', fontSize: 'var(--text-sm)', fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>
-              {tr('Decline')}
+              <Spoken words={tr('Decline {name}', { name: conn.otherUserName })}>
+                {tr('Decline')}
+              </Spoken>
             </button>
           </div>
         </div>
@@ -708,7 +755,7 @@ export default function HelperDashboard() {
 
   const tabBar = (
     <div className="dash-tab-wrap">
-      <div className="dash-tab-scroll" role="tablist" aria-orientation={wide ? 'vertical' : undefined} aria-label={tr('Dashboard sections')}>
+      <div ref={tabRow} className="dash-tab-scroll" role="tablist" aria-orientation={wide ? 'vertical' : undefined} aria-label={tr('Dashboard sections')}>
         {tabs.map(([id, label, badge]) => {
           const active = tab === id;
           return (
@@ -766,7 +813,7 @@ export default function HelperDashboard() {
                   </div>
                   <p style={{ fontSize: '17px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>{tr('No connections yet')}</p>
                   <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', marginBottom: '20px', maxWidth: '280px', margin: '0 auto 20px' }}>{tr('Find elders near you and send a friend request to get started.')}</p>
-                  <button onClick={() => { setTab('requests'); setFriendsSeg('find'); }} className="btn-primary" style={{ padding: '10px 24px', fontSize: 'var(--text-sm)' }}>
+                  <button onClick={() => setTab('requests')} className="btn-primary" style={{ padding: '10px 24px', fontSize: 'var(--text-sm)' }}>
                     {tr('Add Friends')}
                   </button>
                 </div>
@@ -835,14 +882,14 @@ export default function HelperDashboard() {
                               </span>
                             )}
                             {endingConn !== conn.id && (
-                              <button onClick={() => setEndingConn(conn.id)} className="btn-text" style={{ color: 'var(--danger-ink)', minHeight: '44px', marginLeft: 'auto' }}>{tr('End')}</button>
+                              <button id={`end-${conn.id}`} onClick={() => setEndingConn(conn.id)} className="btn-text" style={{ color: 'var(--danger-ink)', minHeight: '44px', marginLeft: 'auto' }}>{tr('End')}</button>
                             )}
                           </div>
                           {endingConn === conn.id && (
                           <div className="card-actions" style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '14px', flexWrap: 'wrap' }}>
                             <span style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', flex: 1, minWidth: '160px' }}>{conn.otherUserName ? tr('End your connection with {name}?', { name: conn.otherUserName }) : tr('End your connection with this elder?')}</span>
                             <button onClick={() => { setEndingConn(null); endConnection(conn.id); }} style={{ height: '44px', padding: '0 16px', background: 'var(--red-deep)', color: '#fff', border: 'none', borderRadius: '9999px', fontSize: 'var(--text-sm)', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>{tr('Yes, end')}</button>
-                            <button autoFocus onClick={() => setEndingConn(null)} style={{ height: '44px', padding: '0 16px', background: 'var(--canvas)', color: 'var(--ink-slate)', border: '1px solid var(--border)', borderRadius: '9999px', fontSize: 'var(--text-sm)', cursor: 'pointer', fontFamily: 'inherit' }}>{tr('Keep')}</button>
+                            <button autoFocus onClick={() => closeAndFocus(() => setEndingConn(null), `end-${conn.id}`)} style={{ height: '44px', padding: '0 16px', background: 'var(--canvas)', color: 'var(--ink-slate)', border: '1px solid var(--border)', borderRadius: '9999px', fontSize: 'var(--text-sm)', cursor: 'pointer', fontFamily: 'inherit' }}>{tr('Keep')}</button>
                           </div>
                           )}
 
@@ -1028,7 +1075,10 @@ export default function HelperDashboard() {
               {/* Available — location-aware empty state */}
               {browseSeg === 'available' && needsFailed && availableNeeds.length === 0 && <LoadFailed onRetry={() => loadNeeds()} />}
               {browseSeg !== 'available' && appliedFailed && browseList.length === 0 && <LoadFailed onRetry={loadMyApplications} />}
-              {browseSeg === 'available' && !needsFailed && availableNeeds.length === 0 && locationStatus !== 'asking' && (
+              {!(browseSeg === 'available' ? needsLoaded : appliedLoaded) && (
+                <div aria-hidden style={{ background: 'var(--surface)', borderRadius: '18px', height: '96px', animation: 'skeleton-pulse 1.5s ease-in-out infinite' }} />
+              )}
+              {browseSeg === 'available' && needsLoaded && !needsFailed && availableNeeds.length === 0 && locationStatus !== 'asking' && (
                 <div className="empty" style={{ background: 'var(--canvas)', borderRadius: '18px', textAlign: 'center', padding: '64px 24px', border: '1px solid var(--border)' }}>
                   <div style={{ width: '56px', height: '56px', borderRadius: '50%', background: 'var(--surface)', margin: '0 auto 16px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -1045,12 +1095,12 @@ export default function HelperDashboard() {
               )}
 
               {/* Applied / Completed — friendly segment empty states */}
-              {browseSeg === 'applied' && !appliedFailed && appliedNeeds.length === 0 && (
+              {browseSeg === 'applied' && appliedLoaded && !appliedFailed && appliedNeeds.length === 0 && (
                 <SegmentEmpty icon={<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5"/></svg>}>
                   {tr('You haven\'t offered to help with anything yet. Find one under Available and tap "Offer to Help."')}
                 </SegmentEmpty>
               )}
-              {browseSeg === 'completed' && !appliedFailed && completedNeeds.length === 0 && (
+              {browseSeg === 'completed' && appliedLoaded && !appliedFailed && completedNeeds.length === 0 && (
                 <SegmentEmpty icon={<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>}>
                   {tr('No completed help yet. Help you gave shows up here once the elder marks it done.')}
                 </SegmentEmpty>
@@ -1059,7 +1109,7 @@ export default function HelperDashboard() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div className="rows">
                 {browseList.map((need, i) => (
-                  <NeedCard key={need.id} need={need} index={i} applying={applying}
+                  <NeedCard key={need.id} need={need} index={i} applying={applying} withdrawing={withdrawing}
                     onApply={apply} onWithdraw={withdrawApplication}
                     onOpenProfile={(id) => navigate(`/user/${id}`)} />
                 ))}
@@ -1093,7 +1143,12 @@ export default function HelperDashboard() {
               )}
 
               {/* Fetch failed — be honest and give a retry (H9) */}
-              {!discovering && discoverError && (
+              {!discovering && needsPlace && (
+                <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', textAlign: 'center', margin: 0 }}>
+                  {tr('Share your location above to see elders near you.')}
+                </p>
+              )}
+              {!discovering && discoverError && !needsPlace && (
                 <div className="empty" style={{ background: 'var(--canvas)', borderRadius: '18px', textAlign: 'center', padding: '40px 24px', border: '1px solid var(--red-line)' }}>
                   <p style={{ fontSize: '16px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px' }}>{tr("Couldn't load elders")}</p>
                   <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', marginBottom: '18px' }}>{tr('Something went wrong on our side. Please try again.')}</p>
@@ -1123,12 +1178,13 @@ export default function HelperDashboard() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <div className="rows">
               {[...elders].sort((a, b) => {
-                const rank = u => connectedElderIds.has(u.userId) ? 2 : (requestedElderIds.has(u.userId) || connectMsg[u.userId] === 'Requested') ? 1 : 0;
+                const rank = u => connectedElderIds.has(u.userId) ? 2 : requestedElderIds.has(u.userId) ? 1 : 0;
                 return rank(a) - rank(b);
               }).map((elder, i) => (
                 <DiscoverCard key={elder.userId} person={elder} index={i} fallbackName={tr('Elder')}
                   tags={elder.interests || []}
                   status={statusFor(elder.userId)}
+                  error={connectError[elder.userId]}
                   adding={connectingTo === elder.userId}
                   onAdd={() => addOrAccept(elder.userId)}
                   onView={() => navigate(`/user/${elder.userId}`)} />
@@ -1159,12 +1215,13 @@ export default function HelperDashboard() {
                   )}
                   <div className="rows">
                   {[...helperPeers].sort((a, b) => {
-                    const rank = u => connectedElderIds.has(u.userId) ? 2 : (requestedElderIds.has(u.userId) || connectMsg[u.userId] === 'Requested') ? 1 : 0;
+                    const rank = u => connectedElderIds.has(u.userId) ? 2 : requestedElderIds.has(u.userId) ? 1 : 0;
                     return rank(a) - rank(b);
                   }).map((peer, i) => (
                     <DiscoverCard key={peer.userId} person={peer} index={i} fallbackName={tr('Helper')}
                       tags={peer.skillsOffered || []}
                       status={statusFor(peer.userId)}
+                      error={connectError[peer.userId]}
                       adding={connectingTo === peer.userId}
                       onAdd={() => addOrAccept(peer.userId)}
                       onView={() => navigate(`/user/${peer.userId}`)} />

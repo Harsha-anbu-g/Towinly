@@ -118,7 +118,7 @@ export const STEPS = [
           <MiniCard title={tr('Family')}>{tr('A son, daughter, or relative who watches over their elder and helps from anywhere.')}</MiniCard>
         </CardGrid>
         <NoteBox>
-          {tr("Choose how you'll use Towinly with the tabs above. You can switch between Elder, Helper, and Family anytime.")}
+          {tr("Pick your guide with the tabs above. Each tab shows the guide for that kind of account.")}
         </NoteBox>
       </>
     ),
@@ -185,7 +185,7 @@ export const STEPS = [
         </Lead>
         <Bullets items={[
           <>{emphasize(tr('*1. Just Connected*: see each other\'s profile and send a connection request.'), (part) => <strong>{part}</strong>)}</>,
-          <>{emphasize(tr('*2. Messaging*: send messages and share photos in a private chat.'), (part) => <strong>{part}</strong>)}</>,
+          <>{emphasize(tr('*2. Messaging*: send messages in a private chat.'), (part) => <strong>{part}</strong>)}</>,
           <>{emphasize(tr('*3. Phone Ready*: share phone numbers and call each other.'), (part) => <strong>{part}</strong>)}</>,
           <>{emphasize(tr('*4. Video Ready*: have a video call and meet face to face.'), (part) => <strong>{part}</strong>)}</>,
           <>{emphasize(tr('*5. Social Media*: both share their Instagram, Facebook, or other social profiles.'), (part) => <strong>{part}</strong>)}</>,
@@ -273,7 +273,7 @@ export const STEPS = [
           tr('It replies in short, simple words, any time of day.'),
         ]} />
         <NoteBox>
-          {tr("The tortoise only answers questions. It never changes anything on your account, and it never shares your details with anyone else. If it can't help, use the Feedback button and the Towinly team will step in.")}
+          {tr("The tortoise answers questions. It can also check you in or post a help request, and only after you say yes. It never shares your details with anyone else. If it can't help, use Give feedback in the menu and the Towinly team will step in.")}
         </NoteBox>
       </>
     ),

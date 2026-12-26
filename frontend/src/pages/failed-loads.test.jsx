@@ -45,7 +45,7 @@ describe('emergency contacts', () => {
     answer({ '/emergency/contacts': ok([]) })
     api.post.mockReturnValue(new Promise(() => {}))
     show(<EmergencyContacts />)
-    await userEvent.click(screen.getByRole('button', { name: 'SOS: Call All Contacts Now' }))
+    await userEvent.click(screen.getByRole('button', { name: 'SOS: Text All Contacts Now' }))
     const busy = screen.getByRole('button', { name: 'Sending…' })
     expect(busy).toBeDisabled()
     await userEvent.click(busy)

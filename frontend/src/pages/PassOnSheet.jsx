@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import NavBar from '../components/NavBar';
 import BlurFade from '../components/magic/BlurFade';
+import LoadFailed from '../components/LoadFailed';
 import { getKeySheet, confirmKeySheetSaved } from '../api/passon';
 import { useToast } from '../context/useToast';
 import { NO_CAPTURE } from '../lib/analytics';
@@ -37,6 +38,7 @@ export default function PassOnSheet() {
   const [savedAt, setSavedAt] = useState(null);
 
   const load = useCallback(() => {
+    setFailed(false);
     getKeySheet()
       .then((response) => {
         setData(response);
@@ -98,7 +100,7 @@ export default function PassOnSheet() {
           <p className="page-lead">{SHEET.pageLead}</p>
         </BlurFade>
 
-        {failed && <Plain>{SHEET.failed}</Plain>}
+        {failed && <LoadFailed onRetry={load} style={{ marginTop: '24px' }} />}
         {!failed && !sheet && <Plain>{SHEET.loading}</Plain>}
 
         {sheet && (

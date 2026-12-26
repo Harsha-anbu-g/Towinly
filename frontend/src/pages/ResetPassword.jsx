@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { resetPassword } from '../api/auth';
+import GoToLogIn from '../components/GoToLogIn';
 import SmoothInput from '../components/SmoothInput';
 import NoteCard from '../components/NoteCard';
 import { tr } from '../i18n';
@@ -13,6 +14,7 @@ export default function ResetPassword() {
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [unsure, setUnsure] = useState(false);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -24,7 +26,14 @@ export default function ResetPassword() {
       await resetPassword({ token, newPassword: pw });
       setDone(true);
     } catch (err) {
-      setError(err?.response?.data?.message || tr('This reset link is invalid or has expired.'));
+      if (!err?.response) setUnsure(true);
+      if (unsure && err?.response?.data?.code === 'RESET_LINK') {
+        setError(tr('This link does not work any more. Your new password may already be saved. Try to log in with it.'));
+        return;
+      }
+      setError(err?.response?.data?.message || (err?.response?.status === 400
+        ? tr('This reset link is invalid or has expired.')
+        : tr('Could not reach Towinly. Please try again.')));
     } finally {
       setLoading(false);
     }
@@ -57,7 +66,7 @@ export default function ResetPassword() {
       <NoteCard>
         <h1 className="page-title">{tr('Password updated')}</h1>
         <p style={{ color: 'var(--slate)', marginBottom: 24 }}>{tr('You can now log in with your new password.')}</p>
-        <Link to="/login" style={linkStyle}>{tr('Go to log in →')}</Link>
+        <GoToLogIn style={linkStyle} />
       </NoteCard>
     );
   }

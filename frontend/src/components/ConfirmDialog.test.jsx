@@ -33,6 +33,25 @@ describe('ConfirmDialog', () => {
     expect(onConfirm).toHaveBeenCalledTimes(1)
   })
 
+  it('reads the message out as part of the question', () => {
+    show({ message: 'Nobody can bring it back.' })
+    expect(screen.getByRole('dialog')).toHaveAccessibleDescription('Nobody can bring it back.')
+  })
+
+  it('sends once on a double press, and cannot be backed out of while it sends', async () => {
+    let finish
+    const onConfirm = vi.fn(() => new Promise((done) => { finish = done }))
+    const { onCancel } = show({ onConfirm })
+    await userEvent.dblClick(screen.getByRole('button', { name: 'Remove' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Keep' }))
+    await userEvent.keyboard('{Escape}')
+    expect(onConfirm).toHaveBeenCalledTimes(1)
+    expect(onCancel).not.toHaveBeenCalled()
+    expect(screen.getByRole('dialog')).toContainElement(document.activeElement)
+    finish()
+    expect(await screen.findByRole('button', { name: 'Remove' })).toHaveAttribute('aria-disabled', 'false')
+  })
+
   it('keeps Tab inside the dialog in both directions', async () => {
     show({ danger: true })
     await userEvent.tab()

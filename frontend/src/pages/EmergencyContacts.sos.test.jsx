@@ -19,7 +19,7 @@ import { SosProvider } from '../context/SosContext'
 import EmergencyContacts from './EmergencyContacts'
 import { sosTable, asAxios, WEBSITE_SAYS } from '../test/sosDecisionTable'
 
-const SOS = 'SOS: Call All Contacts Now'
+const SOS = 'SOS: Text All Contacts Now'
 const SOS_SENT = 'SOS Sent'
 const CALL = 'Could not send SOS. Please call your emergency contact directly.'
 
@@ -71,5 +71,39 @@ describe('the SOS button on the Emergency Contacts page', () => {
 
     expect(await screen.findByText(message)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: SOS_SENT })).not.toBeInTheDocument()
+  })
+})
+
+describe('a contact saved without a country code', () => {
+  it('says no text can reach it, and only that one', async () => {
+    api.get.mockResolvedValue({
+      data: [
+        { id: 'e1', name: 'Sarah', phone: '647 555 0123', inactivityDays: 5, needsCountryCode: true },
+        { id: 'e2', name: 'Tom', phone: '+16475550123', inactivityDays: 5, needsCountryCode: false },
+      ],
+    })
+    render(<SosProvider><EmergencyContacts /></SosProvider>)
+    expect(await screen.findByText('Tom')).toBeInTheDocument()
+    expect(screen.getAllByText(/Texts may not reach this number/)).toHaveLength(1)
+  })
+})
+
+describe('adding a saved number again with its country code', () => {
+  it('shows the person once, without the line about texts', async () => {
+    const old = { id: 'e1', name: 'Nina', phone: '5145550199', inactivityDays: 5, needsCountryCode: true }
+    const whole = { id: 'e2', name: 'Nina', phone: '+15145550199', inactivityDays: 5, needsCountryCode: false }
+    api.get.mockResolvedValueOnce({ data: [old] }).mockResolvedValue({ data: [whole] })
+    api.post.mockResolvedValue({ data: whole })
+    render(<SosProvider><EmergencyContacts /></SosProvider>)
+    expect(await screen.findByText(/Texts may not reach this number/)).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: '+ Add Contact' }))
+    await userEvent.type(document.getElementById('ec-name'), 'Nina')
+    await userEvent.type(document.getElementById('ec-phone'), '+1 514 555 0199')
+    await userEvent.click(screen.getByRole('button', { name: 'Add Contact' }))
+
+    expect(await screen.findByText('+15145550199')).toBeInTheDocument()
+    expect(screen.getAllByText('Nina')).toHaveLength(1)
+    expect(screen.queryByText(/Texts may not reach this number/)).toBeNull()
   })
 })

@@ -21,9 +21,11 @@ import { pollVisible } from '../lib/pollVisible';
 import SmoothInput from '../components/SmoothInput';
 import KeyholderAsk from '../components/KeyholderAsk';
 import Avatar from '../components/ui/Avatar';
+import { useOpenTabInView } from '../lib/useOpenTabInView';
 import { parseServerDate } from '../lib/utils';
 import { dateLocale, tr } from '../i18n';
 import emphasize from '../i18n/emphasize';
+import Spoken from '../components/Spoken';
 // The per-parent detail — trust ladders, guardian actions, the updates thread —
 // now lives on FamilyParent.jsx, so this page imports none of it.
 
@@ -147,6 +149,7 @@ export default function FamilyHome() {
   const wide = useWide();
   const [searchParams] = useSearchParams();
   const [tab, setTab] = useState(['add', 'news'].includes(searchParams.get('tab')) ? searchParams.get('tab') : 'parents');
+  const tabRow = useOpenTabInView(tab);
   const [loaded, setLoaded] = useState(false);
   const [form, setForm] = useState({ identifier: '', relationship: '' });
   const [sending, setSending] = useState(false);
@@ -245,7 +248,7 @@ export default function FamilyHome() {
 
   const tabBar = (
     <div className="dash-tab-wrap">
-      <div className="dash-tab-scroll" role="tablist" aria-orientation={wide && user?.role === 'FAMILY' ? 'vertical' : undefined} aria-label={tr('Family sections')}>
+      <div ref={tabRow} className="dash-tab-scroll" role="tablist" aria-orientation={wide && user?.role === 'FAMILY' ? 'vertical' : undefined} aria-label={tr('Family sections')}>
         {[['parents', tr('My Parents'), 0, Users], ['add', tr('Add Parent'), 0, UserPlus], ['news', tr('News'), alerts.length, Newspaper]].map(([id, label, badge, Icon]) => {
           const active = tab === id;
           return (
@@ -319,10 +322,14 @@ export default function FamilyHome() {
                       disabled={busyId === r.id}
                       style={{ ...ghostBtn, flex: 1, color: 'var(--blue-deep)', borderColor: 'var(--blue-soft)' }}
                     >
-                      {tr('Accept')}
+                      <Spoken words={tr('Accept {name}', { name: r.otherUserName })}>
+                        {tr('Accept')}
+                      </Spoken>
                     </button>
                     <button onClick={() => respond(r.id, false)} disabled={busyId === r.id} style={{ ...ghostBtn, flex: 1 }}>
-                      {tr('Not now')}
+                      <Spoken words={tr('Not now, {name}', { name: r.otherUserName })}>
+                        {tr('Not now')}
+                      </Spoken>
                     </button>
                   </div>
                 </div>
@@ -518,9 +525,9 @@ export default function FamilyHome() {
               </div>
               </div>
               {formMsg && (
-                <p className="danger-text" style={{ fontSize: 'var(--text-sm)', fontWeight: 500, margin: 0 }}>{formMsg}</p>
+                <p role="alert" className="danger-text" style={{ fontSize: 'var(--text-sm)', fontWeight: 500, margin: 0 }}>{formMsg}</p>
               )}
-              <div className="btn-row" style={{ display: 'flex', gap: '10px' }}>
+              <div className="btn-row" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                 <button type="submit" disabled={sending} style={{ ...fillBtn, flex: 1, fontSize: '16px' }}>
                   {sending ? tr('Sending…') : tr('Send request')}
                 </button>

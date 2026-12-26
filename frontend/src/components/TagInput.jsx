@@ -1,20 +1,17 @@
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { tr } from '../i18n';
+import { withTyped } from '../lib/tags';
 import Spoken from './Spoken';
 
 const SKY_TINT = 'var(--blue-tint)';
 const SKY_BORDER = 'var(--blue-soft)';
 
-// `id` goes on the real text input so a <label htmlFor> can point at it.
-export default function TagInput({ id, value = [], onChange, placeholder = tr('Type and press Enter…'), style }) {
-  const [inputVal, setInputVal] = useState('');
+// `id` goes on the real text input so a <label htmlFor> can point at it. The word being typed
+// belongs to the page (`draft`), so a save or a question before leaving can count it.
+export default function TagInput({
+  id, value = [], onChange, draft = '', onDraft, placeholder = tr('Type and press Enter…'), style,
+}) {
   const inputRef = useRef(null);
-
-  function addTag(raw) {
-    const tag = raw.trim();
-    if (!tag || value.includes(tag)) return;
-    onChange([...value, tag]);
-  }
 
   function removeTag(idx) {
     onChange(value.filter((_, i) => i !== idx));
@@ -23,9 +20,9 @@ export default function TagInput({ id, value = [], onChange, placeholder = tr('T
   function handleKeyDown(e) {
     if (e.key === 'Enter') {
       e.preventDefault();
-      addTag(inputVal);
-      setInputVal('');
-    } else if (e.key === 'Backspace' && inputVal === '' && value.length > 0) {
+      onChange(withTyped(value, draft));
+      onDraft('');
+    } else if (e.key === 'Backspace' && draft === '' && value.length > 0) {
       removeTag(value.length - 1);
     }
   }
@@ -83,15 +80,18 @@ export default function TagInput({ id, value = [], onChange, placeholder = tr('T
               justifyContent: 'center',
             }}
           >
-            <Spoken words={tr('Remove {tag}', { tag })}>×</Spoken>
+            <Spoken words={tr('Remove {tag}', { tag })}>
+              ×
+            </Spoken>
           </button>
         </span>
       ))}
       <input
         id={id}
         ref={inputRef}
-        value={inputVal}
-        onChange={e => setInputVal(e.target.value)}
+        value={draft}
+        maxLength={100}
+        onChange={e => onDraft(e.target.value)}
         onKeyDown={handleKeyDown}
         placeholder={value.length === 0 ? placeholder : ''}
         style={{

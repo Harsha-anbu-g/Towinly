@@ -63,9 +63,9 @@ const notSetUp = {
   keyTruthAck: KEY_TRUTH_ACK,
 }
 
-const mockGet = ({ setup = notSetUp, links = threeOnHerList, keyholders = [], sealed = [] } = {}) => {
+const mockGet = ({ setup = notSetUp, links = threeOnHerList, keyholders = [], sealed = [], letters = [] } = {}) => {
   api.get.mockImplementation((url) => {
-    if (url === '/passon/mine') return Promise.resolve({ data: { stories: [], letters: [] } })
+    if (url === '/passon/mine') return Promise.resolve({ data: { stories: [], letters } })
     if (url === '/family/links') return Promise.resolve({ data: links })
     if (url === '/connections') return Promise.resolve({ data: [] })
     if (url === '/passon/setup') return Promise.resolve({ data: setup })
@@ -284,9 +284,8 @@ describe('the seven days', () => {
 
     expect(await screen.findByText('Your box is set up.')).toBeInTheDocument()
     expect(screen.getByText(
-      'Nothing can be opened by anyone but you. We will check with you once more in seven days '
-      + 'before this is settled, and we have written to Sarah, David and Ruth to ask if they will '
-      + 'hold a key.',
+      'Nothing can be opened by anyone but you. You have seven days to undo this. '
+      + 'We have written to Sarah, David and Ruth to ask if they will hold a key.',
     )).toBeInTheDocument()
   })
 
@@ -307,6 +306,30 @@ describe('the seven days', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Yes, undo it' }))
 
     await waitFor(() => expect(api.post).toHaveBeenCalledWith('/passon/undo'))
+  })
+
+  it('warns about held letters before undoing, and only when there are some', async () => {
+    const letter = { id: 'e1', kind: 'LETTER', title: 'For Sarah', body: 'Dear Sarah', audience: 'PERSON', audienceUserId: SARAH }
+    const undoWords = async (letters) => {
+      mockGet({ setup: settling, keyholders: asked, letters })
+      const { unmount } = render(
+        <MemoryRouter initialEntries={['/what-i-pass-on?tab=sealed']}><PassOn /></MemoryRouter>,
+      )
+      await userEvent.setup().click(await screen.findByRole('button', { name: 'If this was not your idea, undo it' }))
+      const words = (await screen.findByRole('dialog')).textContent
+      unmount()
+      return words
+    }
+    const warning = 'Letters held until after you are gone will not be passed on unless you set this up again.'
+    expect(await undoWords([{ ...letter, releaseWhen: 'NOW' }])).not.toContain(warning)
+    expect(await undoWords([{ ...letter, releaseWhen: 'AFTER' }])).toContain(warning)
+  })
+
+  it('keeps what is in the box in reach after the set-up is undone, with nothing new to add', async () => {
+    mockGet({ setup: notSetUp, sealed: [{ id: 's1', label: 'House deeds', createdAt: '2026-08-05T10:00:00' }] })
+    render(<MemoryRouter initialEntries={['/what-i-pass-on?tab=sealed']}><PassOn /></MemoryRouter>)
+    expect(await screen.findByText('House deeds')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Put something in|Add/ })).not.toBeInTheDocument()
   })
 
   it('shows each person with a real status, and never a made-up one', async () => {

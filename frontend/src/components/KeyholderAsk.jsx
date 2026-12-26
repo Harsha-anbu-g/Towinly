@@ -80,8 +80,8 @@ function AskCard({ ask, answered, error, sending, onAnswer }) {
   const showThreshold = ask.approvalsNeeded > 0 && ask.keyholderCount > 0;
 
   return (
-    <section style={cardStyle} aria-label={KEYHOLDER_ASK.heading(name)}>
-      <h2 style={headingStyle}>{KEYHOLDER_ASK.heading(name)}</h2>
+    <section style={cardStyle} aria-labelledby={`ask-${ask.id}`}>
+      <h2 id={`ask-${ask.id}`} style={headingStyle}>{KEYHOLDER_ASK.heading(name)}</h2>
 
       <p style={bodyStyle}>{KEYHOLDER_ASK.body(name)}</p>
 
@@ -97,7 +97,7 @@ function AskCard({ ask, answered, error, sending, onAnswer }) {
         </p>
       ) : (
         <>
-          {error && <p style={errorStyle}>{error}</p>}
+          {error && <p role="alert" style={errorStyle}>{error}</p>}
           <div className="btn-row" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '16px' }}>
             {/* Same size, same weight, side by side. Neither answer is the easy one. */}
             <button type="button" disabled={sending} onClick={() => onAnswer(ask, true)} style={answerBtn}>

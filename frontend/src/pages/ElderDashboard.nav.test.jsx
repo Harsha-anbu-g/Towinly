@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { Link, MemoryRouter } from 'react-router-dom'
 
 vi.mock('../api/axios', () => ({
   default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
@@ -24,7 +24,7 @@ const nina = {
 
 const withNeeds = (applications) => {
   api.get.mockImplementation((url) => {
-    if (url === '/needs/mine') {
+    if (url === '/needs/mine?size=50') {
       return Promise.resolve({ data: { content: [{ id: 'n1', title: 'A ride to the clinic', status: 'OPEN', category: 'TRANSPORTATION', applications }] } })
     }
     if (url === '/passon/summary') return Promise.resolve({ data: { stories: 0, letters: 0, shut: false } })
@@ -72,6 +72,77 @@ describe('Elder dashboard places', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Ask Help' }))
     expect(await screen.findByRole('region', { name: 'Ask Help' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Ask Help' })).not.toBeInTheDocument()
+  })
+
+  it('opens the request form from a link that asks for it', async () => {
+    renderAt('/dashboard?post=1')
+    expect(await screen.findByRole('region', { name: 'Ask Help' })).toBeInTheDocument()
+  })
+
+  it('asks before a half-written request is left behind', async () => {
+    render(<MemoryRouter initialEntries={['/dashboard?tab=post']}>
+      <Link to="/profile">Profile</Link><ElderDashboard />
+    </MemoryRouter>)
+    const form = await screen.findByRole('region', { name: 'Ask Help' })
+    await userEvent.type(within(form).getByLabelText('What do you need help with?'), 'A ride')
+    fireEvent.click(screen.getByRole('link', { name: 'Profile' }))
+    expect(await screen.findByText('Leave without saving?')).toBeInTheDocument()
+  })
+
+  it('keeps a half-written request between tabs, and still asks before the page is left', async () => {
+    render(<MemoryRouter initialEntries={['/dashboard?tab=post']}>
+      <Link to="/profile">Profile</Link><ElderDashboard />
+    </MemoryRouter>)
+    await userEvent.type(await screen.findByLabelText('What do you need help with?'), 'A ride')
+    await userEvent.click(screen.getByRole('tab', { name: /Posted Help/ }))
+    expect(screen.queryByText('Leave without saving?')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('link', { name: 'Profile' }))
+    expect(await screen.findByText('Leave without saving?')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Keep writing' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Ask Help' }))
+    expect(await screen.findByLabelText('What do you need help with?')).toHaveValue('A ride')
+  })
+
+  it('puts the keyboard back on Cancel when a request is kept', async () => {
+    renderAt('/dashboard?tab=needs')
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Keep' }))
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus()
+  })
+
+  it('puts the keyboard back on End when a friendship is kept', async () => {
+    api.get.mockImplementation((url) => {
+      if (url === '/connections') {
+        return Promise.resolve({ data: [{ id: 'c1', type: 'SOCIAL', status: 'ACTIVE', otherUserName: 'Nina', otherUserId: 'h1', otherUserRole: 'HELPER', currentTrustLevel: 'TRUSTED' }] })
+      }
+      if (url === '/passon/summary') return Promise.resolve({ data: { stories: 0, letters: 0, shut: false } })
+      return Promise.resolve({ data: url === '/needs/mine?size=50' ? { content: [] } : [] })
+    })
+    renderAt('/dashboard?hseg=active')
+    await userEvent.click(await screen.findByRole('button', { name: 'End' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Keep' }))
+    expect(screen.getByRole('button', { name: 'End' })).toHaveFocus()
+  })
+
+  it('takes an invite away when the server says it is no longer there', async () => {
+    const invite = {
+      id: 'c9', type: 'SOCIAL', status: 'PENDING', otherUserName: 'Nina', otherUserId: 'h1', otherUserRole: 'HELPER',
+      initiatedByMe: false,
+    }
+    let asks = 0
+    api.get.mockImplementation((url) => {
+      if (url === '/connections') { asks += 1; return Promise.resolve({ data: asks === 1 ? [invite] : [] }) }
+      if (url === '/passon/summary') return Promise.resolve({ data: { stories: 0, letters: 0, shut: false } })
+      return Promise.resolve({ data: url === '/needs/mine?size=50' ? { content: [] } : [] })
+    })
+    const gone = Promise.reject({ response: { status: 409, data: { message: 'Gone' } } })
+    gone.catch(() => {})
+    api.put.mockReturnValue(gone); api.post.mockReturnValue(gone)
+    renderAt('/dashboard?tab=friends&fseg=invites')
+    const accept = await screen.findByRole('button', { name: /accept/i })
+    const before = asks
+    fireEvent.click(accept)
+    await waitFor(() => expect(asks).toBeGreaterThan(before))
   })
 
   it('shows the same proof on a helper who applies as on their person card', async () => {

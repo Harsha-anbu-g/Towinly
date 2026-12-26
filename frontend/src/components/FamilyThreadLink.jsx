@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { tr } from '../i18n';
+import { askBeforeLeaving } from '../lib/leaveQuestion';
 
 const SFText = `-apple-system, 'SF Pro Text', system-ui, sans-serif`;
 
@@ -10,7 +11,7 @@ export default function FamilyThreadLink({ connectionId, label = tr('Open family
   return (
     <button
       type="button"
-      onClick={() => navigate(`/messages/${connectionId}?channel=family`)}
+      onClick={() => askBeforeLeaving(() => navigate(`/messages/${connectionId}?channel=family`))}
       style={{
         display: 'inline-flex', alignItems: 'center', gap: '8px',
         height: '44px', padding: '0 18px', borderRadius: '9999px',

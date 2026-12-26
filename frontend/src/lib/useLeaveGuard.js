@@ -11,8 +11,9 @@ const opensHere = (event, link) => event.button === 0 && !event.metaKey && !even
  * Back button, a reload or a closed tab, or cleared by a new language or a log-out.
  * @param {() => boolean} isWriting whether there is something to lose right now
  * @param {(leave: () => void) => void} ask show the question; call leave() if they agree
+ * @param {boolean} [keptHere] the words stay while the address keeps the same path, as on a page with tabs
  */
-export function useLeaveGuard(isWriting, ask) {
+export function useLeaveGuard(isWriting, ask, keptHere = false) {
   const navigate = useNavigate();
   const latest = useRef({ isWriting, ask, navigate });
   useEffect(() => { latest.current = { isWriting, ask, navigate }; });
@@ -25,14 +26,16 @@ export function useLeaveGuard(isWriting, ask) {
     const onClick = (event) => {
       const link = event.target.closest?.('a[href]');
       if (!link || !opensHere(event, link) || !latest.current.isWriting()) return;
-      if (link.pathname === window.location.pathname && link.search === window.location.search) return;
+      if (link.pathname === window.location.pathname && (keptHere || link.search === window.location.search)) return;
       event.preventDefault();
       event.stopPropagation();
       const to = link.pathname + link.search + link.hash;
       latest.current.ask(() => latest.current.navigate(to));
     };
     const onBack = (event) => {
-      if (leaving || !latest.current.isWriting()) return;
+      if (leaving) { leaving = false; return; }
+      if (!latest.current.isWriting()) return;
+      if (keptHere && window.location.pathname === new URL(here.url).pathname) return;
       event.stopImmediatePropagation();
       window.history.pushState(here.state, '', here.url);
       latest.current.ask(() => { leaving = true; window.history.back(); });
@@ -53,5 +56,5 @@ export function useLeaveGuard(isWriting, ask) {
       release();
       window.removeEventListener('beforeunload', onClose);
     };
-  }, []);
+  }, [keptHere]);
 }

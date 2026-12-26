@@ -19,7 +19,7 @@ export async function postHelpRequest({ title, description = null, category, urg
 
 /** Return the signed-in elder's requests. */
 export async function listMyHelpRequests() {
-  return (await api.get('/needs/mine')).data.content ?? [];
+  return (await api.get('/needs/mine?size=50')).data.content ?? [];
 }
 
 /** Find open requests near coordinates within a radius in kilometres, or all open requests. */

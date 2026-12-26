@@ -19,7 +19,7 @@ const WORDS = {
   'Add a clear photo of yourself.': () => tr('Add a clear photo of yourself.'),
   'Write a few lines about yourself.': () => tr('Write a few lines about yourself.'),
   'Add your date of birth.': () => tr('Add your date of birth.'),
-  'Add what you do — it helps others feel comfortable.': () => tr('Add what you do. It helps others feel comfortable.'),
+  'Add what you do. It helps others feel comfortable.': () => tr('Add what you do. It helps others feel comfortable.'),
   'Add at least one. Shared interests start friendships.': () => tr('Add at least one. Shared interests start friendships.'),
   'Link your Facebook or Instagram.': () => tr('Link your Facebook or Instagram.'),
 };

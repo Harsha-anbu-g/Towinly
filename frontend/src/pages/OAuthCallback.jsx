@@ -6,6 +6,12 @@ import { landingPathForRole } from '../lib/landingPath';
 import { clearGoogleStart, startedGoogleHere } from '../lib/session';
 import { tr } from '../i18n';
 
+const refusalWords = (code) => {
+  if (code === 'account_suspended') return tr('This account is suspended. Please write to help@towinly.com.');
+  if (code === 'email_not_verified') return tr('Google has not confirmed that email address yet. Please confirm it with Google, then try again.');
+  return tr('Could not connect with Google. Please try again.');
+};
+
 export default function OAuthCallback() {
   const [searchParams] = useSearchParams();
   const { login } = useAuth();
@@ -15,7 +21,7 @@ export default function OAuthCallback() {
   // initial state instead of setting state synchronously inside the effect.
   const [error, setError] = useState(() =>
     (searchParams.get('error') || !searchParams.get('code') || !startedHere)
-      ? tr('Could not connect with Google. Please try again.')
+      ? refusalWords(searchParams.get('error'))
       : ''
   );
 
@@ -41,8 +47,8 @@ export default function OAuthCallback() {
           });
         }
       })
-      .catch(() => {
-        setError(tr('Something went wrong. Please try again.'));
+      .catch((err) => {
+        setError(err?.response?.data?.message || tr('Something went wrong. Please try again.'));
       });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -56,7 +62,7 @@ export default function OAuthCallback() {
     }}>
       {error ? (
         <div style={{ textAlign: 'center', maxWidth: '380px' }}>
-          <div style={{
+          <div role="alert" style={{
             background: 'var(--red-tint)', border: '1px solid var(--red-line)',
             borderRadius: '14px', padding: '20px 24px',
             fontSize: '16px', color: 'var(--red-error)', marginBottom: '20px',

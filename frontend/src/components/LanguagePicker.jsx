@@ -6,6 +6,7 @@
 // their language before anything else, and in the account menu once signed in.
 // The choice applies at once (main.jsx repaints the whole site) and is
 // remembered in this browser.
+import { useState } from 'react';
 import { Globe } from 'lucide-react';
 import { LANGUAGES, setLanguage, tr, useLanguage } from '../i18n';
 import { askBeforeLeaving } from '../lib/leaveQuestion';
@@ -14,6 +15,11 @@ const SF = '-apple-system, "SF Pro Text", system-ui, sans-serif';
 
 export default function LanguagePicker({ style, align = 'center' }) {
   const lang = useLanguage();
+  const [failed, setFailed] = useState(false);
+  const choose = async (code) => {
+    setFailed(false);
+    if (await setLanguage(code) === false) setFailed(true);
+  };
   return (
     <div
       role="radiogroup"
@@ -34,7 +40,7 @@ export default function LanguagePicker({ style, align = 'center' }) {
             role="radio"
             aria-checked={on}
             lang={code}
-            onClick={() => { if (!on) askBeforeLeaving(() => setLanguage(code)); }}
+            onClick={() => { if (!on) askBeforeLeaving(() => choose(code)); }}
             style={{
               minHeight: '44px', padding: '0 8px', borderRadius: '9999px', whiteSpace: 'nowrap',
               border: 'none', cursor: 'pointer', fontFamily: SF, fontSize: 'var(--text-sm)',
@@ -47,6 +53,11 @@ export default function LanguagePicker({ style, align = 'center' }) {
           </button>
         );
       })}
+      {failed && (
+        <p role="alert" style={{ flexBasis: '100%', margin: 0, textAlign: align === 'start' ? 'left' : 'center', fontFamily: SF, fontSize: 'var(--text-sm)', color: 'var(--red-error)' }}>
+          {tr('Could not load that language. Please reload the page and try again.')}
+        </p>
+      )}
     </div>
   );
 }

@@ -2,7 +2,7 @@
 // (/register?role=HELPER). The form opens on that role; anything else falls
 // back to Elder. The demo box sits above the form, as on log-in.
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import Register from './Register'
 
@@ -27,6 +27,15 @@ describe('Register role preset', () => {
   it('picks no role for a missing or unknown role, so nobody signs up as the wrong one', () => {
     open('/register?role=ADMIN')
     for (const role of [/^elder/i, /^helper/i, /^family/i]) expect(pressed(role)).toBe('false')
+  })
+
+  it('takes the who-are-you question off the form once a role is chosen', () => {
+    open('/register')
+    fireEvent.submit(document.querySelector('form'))
+    const asked = () => screen.queryAllByRole('alert').some((a) => /who are you joining as/i.test(a.textContent))
+    expect(asked()).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: /^helper/i }))
+    expect(asked()).toBe(false)
   })
 
   it('offers the demo on the sign-up page, for people who only want to look', () => {

@@ -7,6 +7,9 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import DeleteUserButton from './DeleteUserButton'
 
+const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }))
+vi.mock('../context/useToast', () => ({ useToast: () => ({ toast }) }))
+
 vi.mock('../api/axios', () => ({
   default: { get: vi.fn(), delete: vi.fn() },
 }))
@@ -94,7 +97,7 @@ describe('DeleteUserButton', () => {
 
   it('says nothing was removed when the delete itself fails', async () => {
     const user = userEvent.setup()
-    api.delete.mockRejectedValue(new Error('boom'))
+    api.delete.mockRejectedValue({ response: { status: 500 } })
     const onDeleted = vi.fn()
     render(<DeleteUserButton userId="u1" onDeleted={onDeleted} />)
     await user.click(screen.getByRole('button', { name: 'Delete' }))
@@ -104,5 +107,18 @@ describe('DeleteUserButton', () => {
 
     expect(await screen.findByText('That account could not be deleted. Nothing was removed.')).toBeInTheDocument()
     expect(onDeleted).not.toHaveBeenCalled()
+  })
+
+  it('says it cannot tell, and loads the list again, when the answer never came', async () => {
+    const user = userEvent.setup()
+    api.delete.mockRejectedValue(new Error('Network Error'))
+    const onDeleted = vi.fn()
+    render(<DeleteUserButton userId="u1" onDeleted={onDeleted} />)
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    await screen.findByText(/3 stories/)
+    await user.click(screen.getByRole('button', { name: 'Delete account' }))
+
+    await waitFor(() => expect(onDeleted).toHaveBeenCalled())
+    expect(toast.error).toHaveBeenCalledWith('We could not tell if that account was deleted. Please check the list.')
   })
 })

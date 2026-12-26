@@ -10,6 +10,7 @@ import {
   requestFamilyPower,
 } from '../api/family';
 import { useToast } from '../context/useToast';
+import { askBeforeLeaving } from '../lib/leaveQuestion';
 import TrustBadge from '../components/TrustBadge';
 import TrustJourney from '../components/TrustJourney';
 import LoadFailed from '../components/LoadFailed';
@@ -17,8 +18,10 @@ import SegmentedTabs from '../components/SegmentedTabs';
 import FamilyHelperUpdates from '../components/FamilyHelperUpdates';
 import FamilyHelperConnect from '../components/FamilyHelperConnect';
 import FamilyNeedsForParent from '../components/FamilyNeedsForParent';
+import LeaveDialog from '../components/LeaveDialog';
 import FamilyTrustAdvance from '../components/FamilyTrustAdvance';
 import FamilyReviewForParent from '../components/FamilyReviewForParent';
+import KeyIHold from '../components/KeyIHold';
 import { POWERS } from '../components/familyPowers';
 import { SHARING_GIVES } from '../components/sharingGives';
 import Avatar from '../components/ui/Avatar';
@@ -80,7 +83,7 @@ const CheckInChip = ({ checkedIn }) => (
     border: checkedIn
       ? '1px solid color-mix(in srgb, var(--green-deep) 25%, transparent)'
       : '1px solid var(--border)',
-    borderRadius: '9999px', padding: '5px 12px', whiteSpace: 'nowrap',
+    borderRadius: '16px', padding: '5px 12px',
   }}>
     {checkedIn ? <CheckIcon /> : <ClockIcon />}
     {checkedIn ? tr('Checked in today') : tr('No check-in yet today')}
@@ -119,10 +122,16 @@ export default function FamilyParent() {
   // to drop you into the middle of the next. 'nearest' only moves the page when
   // the strip has actually scrolled away, and it moves without animation —
   // navigation is not the place for motion.
-  const changeTab = (next) => {
+  const reviewing = useRef(new Set());
+  const onWriting = useCallback((is, review) => {
+    if (is) reviewing.current.add(review);
+    else reviewing.current.delete(review);
+  }, []);
+  const isReviewing = useCallback(() => reviewing.current.size > 0, []);
+  const changeTab = (next) => askBeforeLeaving(() => {
     setTab(next);
     tabsRef.current?.scrollIntoView({ block: 'nearest' });
-  };
+  });
 
   const load = useCallback(() => {
     return Promise.all([
@@ -181,7 +190,7 @@ export default function FamilyParent() {
   };
 
   const backBtn = (
-    <button type="button" className="page-back" onClick={() => navigate('/family-home')}>{tr('My Parents')}</button>
+    <button type="button" className="page-back" onClick={() => askBeforeLeaving(() => navigate('/family-home'))}>{tr('My Parents')}</button>
   );
 
   if (loaded && !link && failed.links) {
@@ -237,7 +246,7 @@ export default function FamilyParent() {
             </div>
             <button
               type="button"
-              onClick={messageParent}
+              onClick={() => askBeforeLeaving(messageParent)}
               disabled={openingChat}
               style={{
                 display: 'inline-flex', alignItems: 'center', gap: '8px', flexShrink: 0,
@@ -282,6 +291,7 @@ export default function FamilyParent() {
         {tab === 'friendships' && j && (
           <BlurFade delay={3}>
             <div role="tabpanel" aria-labelledby="panel-friendships" style={{ marginTop: '18px' }}>
+              <LeaveDialog isWriting={isReviewing} />
               <h2 id="panel-friendships" style={{ ...sectionH, fontSize: 'var(--text-lg)' }}>
                 {tr('Friendships shared with you')}
               </h2>
@@ -335,32 +345,32 @@ export default function FamilyParent() {
                           second "see their full profile" line saying the same. */}
                       <button
                         type="button"
-                        onClick={() => navigate(`/user/${h.helperUserId}`)}
+                        onClick={() => askBeforeLeaving(() => navigate(`/user/${h.helperUserId}`))}
                         style={{
                           display: 'flex', alignItems: 'center', gap: '12px', width: '100%',
                           background: 'none', border: 'none', padding: 0, margin: 0,
                           cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit',
                         }}
                       >
-<Spoken words={tr("View {helperName}'s profile", { helperName: h.helperName })}>
-                        <Avatar name={h.helperName} photoUrl={h.helperPhotoUrl} size={44} />
-                        <span style={{
-                          flex: 1, minWidth: 0, display: 'flex', alignItems: 'center',
-                          gap: '8px', flexWrap: 'wrap',
-                        }}>
+                        <Spoken words={tr("View {helperName}'s profile", { helperName: h.helperName })}>
+                          <Avatar name={h.helperName} photoUrl={h.helperPhotoUrl} size={44} />
                           <span style={{
-                            fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--blue-deep)',
-                            fontFamily: SF, textDecoration: 'underline', textUnderlineOffset: '2px',
+                            flex: 1, minWidth: 0, display: 'flex', alignItems: 'center',
+                            gap: '8px', flexWrap: 'wrap',
                           }}>
-                            {h.helperName}
+                            <span style={{
+                              fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--blue-deep)',
+                              fontFamily: SF, textDecoration: 'underline', textUnderlineOffset: '2px',
+                            }}>
+                              {h.helperName}
+                            </span>
+                            <TrustBadge tier={h.tier} score={h.trustScore} />
                           </span>
-                          <TrustBadge tier={h.tier} score={h.trustScore} />
-                        </span>
-                        <svg width="9" height="15" viewBox="0 0 10 16" fill="none" aria-hidden="true"
-                          style={{ flexShrink: 0, color: 'var(--ink-4)' }}>
-                          <path d="M1.5 1L8.5 8L1.5 15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-</Spoken>
+                          <svg width="9" height="15" viewBox="0 0 10 16" fill="none" aria-hidden="true"
+                            style={{ flexShrink: 0, color: 'var(--ink-4)' }}>
+                            <path d="M1.5 1L8.5 8L1.5 15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                          </svg>
+                        </Spoken>
                       </button>
 
                       <TrustJourney
@@ -390,6 +400,7 @@ export default function FamilyParent() {
                         helper={h}
                         standing={standings.find(s => s.standingConnectionId === h.connectionId)}
                         standingsLoaded={standingsLoaded}
+                        stillOpen={standings.some(s => !s.paused && s.helperUserId === h.helperUserId)}
                         elderName={elderName}
                         onChanged={load}
                       />
@@ -409,6 +420,7 @@ export default function FamilyParent() {
                               helperName={h.helperName}
                               elderName={elderName}
                               currentTrustLevel={h.currentTrustLevel}
+                              waitingForHelper={h.waitingForHelper}
                               onChanged={load}
                             />
                           )}
@@ -417,6 +429,7 @@ export default function FamilyParent() {
                               helper={h}
                               elderId={j.elderId}
                               elderName={elderName}
+                              onWriting={onWriting}
                             />
                           )}
                         </div>
@@ -529,7 +542,9 @@ export default function FamilyParent() {
                             cursor: askingPower ? 'wait' : 'pointer', whiteSpace: 'nowrap',
                           }}
                         >
-                          {askingPower === p.key ? tr('Asking…') : tr('Ask {firstName}', { firstName })}
+                          <Spoken words={`${tr('Ask {firstName}', { firstName })}, ${p.title}`}>
+                            {askingPower === p.key ? tr('Asking…') : tr('Ask {firstName}', { firstName })}
+                          </Spoken>
                         </button>
                       )}
                     </div>
@@ -551,6 +566,8 @@ export default function FamilyParent() {
                   ))}
                 </ul>
               </div>
+
+              <KeyIHold ownerId={elderId} name={elderName} />
               </div>
             </div>
           </BlurFade>

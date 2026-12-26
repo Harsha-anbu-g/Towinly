@@ -48,7 +48,7 @@ function shapeRequest(a) {
 const ACTIONS = {
   checkInToday: {
     title: () => tr('Check in today?'),
-    message: () => tr('The helper suggests marking you as here today. Your family will see it.'),
+    message: () => tr('The helper suggests marking you as here today.'),
     confirmLabel: () => tr('Yes, check in'),
     run: () => checkInToday(),
     done: () => tr('Done. You are checked in for today.'),
@@ -74,8 +74,16 @@ const ACTIONS = {
     run: (a) => postHelpRequest(shapeRequest(a)),
     done: () => tr('Done. Your request is posted. Helpers nearby can see it now.'),
     failed: () => tr('Could not post the request. Please use Post Help.'),
+    unsure: () => tr('We could not tell if your request was posted. Please look in Posted Help before you post it again.'),
   },
 };
+
+/** No answer, or a server fault, may come after the work was done. A refusal says why in its own words. */
+function failureSentence(entry, error) {
+  const status = error?.response?.status;
+  if (entry.unsure && (!status || status >= 500)) return entry.unsure();
+  return (status < 500 && error.response.data?.message) || entry.failed();
+}
 
 /**
  * Offer one proposed action: confirm in the site's dialog, then call the site's own function.
@@ -99,7 +107,9 @@ export async function runAssistantAction(action, { confirm }) {
   try {
     await entry.run(args);
     return entry.done();
-  } catch {
-    return entry.failed();
+  } catch (e) {
+    return failureSentence(entry, e);
+  } finally {
+    window.dispatchEvent(new Event('towinly:changed'));
   }
 }

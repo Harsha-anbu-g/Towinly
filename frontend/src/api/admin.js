@@ -1,43 +1,58 @@
 import api from './axios';
 
+const PAGE_SIZE = 100;
+/** The most rows one admin list holds. */
+export const ADMIN_LIST_LIMIT = 2000;
+
+/** Read every page of an admin list, newest first, up to ADMIN_LIST_LIMIT rows. */
+async function readAllPages(url, params = {}) {
+  const rows = new Map();
+  for (let page = 0; page < ADMIN_LIST_LIMIT / PAGE_SIZE; page += 1) {
+    const data = (await api.get(url, { params: { ...params, page, size: PAGE_SIZE } }))?.data ?? [];
+    data.forEach((row) => rows.set(row.id ?? row.userId, row));
+    if (data.length < PAGE_SIZE) break;
+  }
+  return [...rows.values()];
+}
+
 /** Return all connections for review. */
 export async function listAdminConnections() {
-  return (await api.get('/admin/connections'))?.data;
+  return readAllPages('/admin/connections');
 }
 
 /** Return accounts for review. */
 export async function listAdminUsers() {
-  return (await api.get('/admin/users'))?.data;
+  return readAllPages('/admin/users');
 }
 
 /** Return feedback for review. */
 export async function listAdminFeedback() {
-  return (await api.get('/admin/feedback'))?.data;
+  return readAllPages('/admin/feedback');
 }
 
 /** Return abuse reports for review. */
 export async function listAdminReports() {
-  return (await api.get('/admin/reports'))?.data;
+  return readAllPages('/admin/reports');
 }
 
 /** Return identity checks for review. */
 export async function listAdminVerifications() {
-  return (await api.get('/admin/verifications'))?.data;
+  return readAllPages('/admin/verifications');
 }
 
 /** Return messages for review. */
 export async function listAdminMessages() {
-  return (await api.get('/admin/messages'))?.data;
+  return readAllPages('/admin/messages');
 }
 
 /** Return help requests for review. */
 export async function listAdminRequests() {
-  return (await api.get('/admin/needs'))?.data;
+  return readAllPages('/admin/needs');
 }
 
 /** Return reviews, optionally limited to safety concerns. */
 export async function listAdminReviews(safetyOnly) {
-  return (await api.get(`/admin/reviews?safetyOnly=${safetyOnly}`))?.data;
+  return readAllPages('/admin/reviews', { safetyOnly: !!safetyOnly });
 }
 
 /** Return what deleting this account would affect. */

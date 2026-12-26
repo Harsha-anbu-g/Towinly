@@ -51,11 +51,11 @@ describe('Profile main action', () => {
 
   it('offers Accept when they sent the request, and then Message', async () => {
     mock({ connections: [{ id: 'c1', otherUserId: ELDER, status: 'PENDING', initiatedByMe: false }] })
-    api.post.mockResolvedValueOnce({ data: { id: 'c1', status: 'ACTIVE' } })
+    api.post.mockResolvedValueOnce({ data: { id: 'c9', status: 'ACTIVE' } })
     open()
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Accept' }))
     expect(api.post).toHaveBeenCalledWith('/connections/c1/respond', { accept: true })
-    expect(await screen.findByRole('link', { name: 'Message' })).toHaveAttribute('href', '/messages/c1')
+    expect(await screen.findByRole('link', { name: 'Message' })).toHaveAttribute('href', '/messages/c9')
     expect(screen.queryByText('Requested')).not.toBeInTheDocument()
   })
 

@@ -23,6 +23,7 @@ import { SHARING_GIVES } from '../components/sharingGives';
 import FamilyShareToggle from '../components/FamilyShareToggle';
 import Avatar from '../components/ui/Avatar';
 import { tr } from '../i18n';
+import Spoken from '../components/Spoken';
 import { useWide } from '../lib/useWide';
 
 const SF = `-apple-system, 'SF Pro Display', system-ui, sans-serif`;
@@ -91,6 +92,7 @@ export default function MyFamily({ embedded = false }) {
   const { toast } = useToast();
   const [family, setFamily] = useState({ activeLinks: [], incomingRequests: [], outgoingRequests: [] });
   const [loaded, setLoaded] = useState(false);
+  const [linksKnown, setLinksKnown] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
   const [form, setForm] = useState({ identifier: '', relationship: '' });
   const [sending, setSending] = useState(false);
@@ -113,7 +115,7 @@ export default function MyFamily({ embedded = false }) {
   const load = useCallback(() => {
     return Promise.all([
       listFamilyLinks()
-        .then(r => { setFamily(r); setFailed(f => ({ ...f, links: false })); })
+        .then(r => { setFamily(r); setLinksKnown(true); setFailed(f => ({ ...f, links: false })); })
         .catch(() => setFailed(f => ({ ...f, links: true }))),
       // My own friendships — each one carries its own Watching switch.
       // FAMILY-type connections are the family chats themselves (e.g. with a
@@ -145,9 +147,10 @@ export default function MyFamily({ embedded = false }) {
     }
   };
 
-  const active = family.activeLinks || [];
-  const incoming = family.incomingRequests || [];
-  const outgoing = family.outgoingRequests || [];
+  const asElder = (rows) => (rows || []).filter(l => l.iAmElder);
+  const active = asElder(family.activeLinks);
+  const incoming = asElder(family.incomingRequests);
+  const outgoing = asElder(family.outgoingRequests);
   // Consent flow: open asks from family members, flattened across active links.
   // Each one becomes an approval card on the My family tab.
   const powerAsks = active.flatMap(l =>
@@ -247,9 +250,11 @@ export default function MyFamily({ embedded = false }) {
         <BlurFade delay={2}>
           <h1 className="page-title">
             {tr('My Family')}
-            <span style={{ fontSize: '16px', fontWeight: 400, color: 'var(--ink-3)', marginLeft: '8px' }}>
-              ({seatCount}/{FAMILY_MAX})
-            </span>
+            {linksKnown && (
+              <span style={{ fontSize: '16px', fontWeight: 400, color: 'var(--ink-3)', marginLeft: '8px' }}>
+                ({seatCount}/{FAMILY_MAX})
+              </span>
+            )}
           </h1>
         </BlurFade>
 
@@ -427,10 +432,14 @@ export default function MyFamily({ embedded = false }) {
                         color: 'var(--blue-deep)', borderColor: 'var(--blue-soft)',
                       }}
                     >
-                      {tr('Accept')}
+                      <Spoken words={tr('Accept {name}', { name: r.otherUserName })}>
+                        {tr('Accept')}
+                      </Spoken>
                     </button>
                     <button onClick={() => respond(r.id, false)} disabled={busyId === r.id} style={{ ...ghostBtn, flex: 1 }}>
-                      {tr('Not now')}
+                      <Spoken words={tr('Not now, {name}', { name: r.otherUserName })}>
+                        {tr('Not now')}
+                      </Spoken>
                     </button>
                   </div>
                 </div>
@@ -530,7 +539,9 @@ export default function MyFamily({ embedded = false }) {
                   </button>
                   {!wide && mainButton(l)}
                   <button onClick={() => setPendingRemove(l)} style={{ ...ghostBtn, flex: 1, color: 'var(--danger-ink)' }}>
-                    {tr('Remove')}
+                    <Spoken words={`${tr('Remove')}, ${l.otherUserName}`}>
+                      {tr('Remove')}
+                    </Spoken>
                   </button>
                 </div>
               </div>
@@ -620,20 +631,13 @@ export default function MyFamily({ embedded = false }) {
 
               <section aria-labelledby="family-acting" className="beside" style={{ marginTop: '24px' }}>
                 <h2 id="family-acting" style={controlsH}>{tr('Act for me')}</h2>
-                  {/* Acting inherits watching: a family member can only act on a
-                      friendship you let them watch. With nothing shared there is
-                      nothing to act on, so the switches wait rather than promise
-                      a power that would reach nothing. */}
-                  {!connections.some(c => c.sharedWithFamily) ? (
-                    <div className="empty" style={{ ...cardStyle, padding: '32px 24px', textAlign: 'center' }}>
-                      <p style={{ fontSize: '16px', fontWeight: 600, color: 'var(--ink)', marginBottom: '6px', fontFamily: SF }}>
-                        {tr('Share a friendship first')}
-                      </p>
-                      <p style={{ fontSize: '16px', color: 'var(--ink-3)', margin: 0, lineHeight: 1.5 }}>
-                        {tr('Your family can only act on a friendship you share with them. Turn one on under Sharing.')}
-                      </p>
-                    </div>
-                  ) : active.map(l => (
+                  {/* Asking for help needs no shared friendship, so its switch always shows. */}
+                  {!connections.some(c => c.sharedWithFamily) && (
+                    <p style={{ fontSize: '16px', color: 'var(--ink-3)', margin: '0 0 12px', lineHeight: 1.5 }}>
+                      {tr('Moving a friendship forward and leaving a review only work for a friendship you share with your family.')}
+                    </p>
+                  )}
+                  {active.map(l => (
                     <div key={l.id} style={cardStyle}>
                       <p style={{ fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--ink)', fontFamily: SF, margin: 0 }}>
                         {l.otherUserName}

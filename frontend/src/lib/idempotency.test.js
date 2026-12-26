@@ -62,4 +62,44 @@ describe('idempotency keys', () => {
     const config = attachIdempotencyKey({ method: 'put', url: '/profile/photo', data: form, headers: {} })
     expect(config.headers[IDEMPOTENCY_HEADER]).toBeUndefined()
   })
+
+  it('never sends a second SOS as a retry of the first', () => {
+    const sos = () => attachIdempotencyKey({ method: 'post', url: '/emergency/sos', data: null, headers: {} });
+    expect(sos().headers[IDEMPOTENCY_HEADER]).toBeUndefined();
+  });
+
+  it('two writes that differ only after the question mark get their own keys', () => {
+    const step = (from) => ({ method: 'post', url: '/reunions/r1/advance', params: { from }, headers: {} })
+    const first = attachIdempotencyKey(step('PLANNED'))
+    settleIdempotencyKey(first, false)
+    const other = attachIdempotencyKey(step('INVITED'))
+    expect(other.headers[IDEMPOTENCY_HEADER]).not.toBe(first.headers[IDEMPOTENCY_HEADER])
+    const retry = attachIdempotencyKey(step('PLANNED'))
+    expect(retry.headers[IDEMPOTENCY_HEADER]).toBe(first.headers[IDEMPOTENCY_HEADER])
+  })
+
+  const write = (method, url, data) => ({ method, url, data, headers: {} })
+  it.each([
+    ['block', ['post', '/blocks', { blockedUserId: 'u1' }], ['delete', '/blocks/u1']],
+    ['pause', ['post', '/trust/c1/pause'], ['post', '/trust/c1/resume']],
+    ['offer', ['post', '/needs/n1/apply'], ['delete', '/needs/n1/apply']],
+    ['add a contact', ['post', '/emergency/contacts', { phone: '1' }], ['delete', '/emergency/contacts/k1']],
+    ['ask to be friends', ['post', '/connections/request', { targetUserId: 'u1' }], ['delete', '/connections/c1']],
+    ['close the box', ['post', '/passon/arm', {}], ['post', '/passon/undo', {}]],
+    ['share', ['post', '/connections/c1/family-visibility', { visible: true }], ['post', '/connections/c1/family-visibility', { visible: false }]],
+  ])('%s, undo it, do it again: the last one is a new action', (_name, act, undo) => {
+    const lost = attachIdempotencyKey(write(...act))
+    settleIdempotencyKey(lost, false)
+    settleIdempotencyKey(attachIdempotencyKey(write(...undo)), true)
+    const again = attachIdempotencyKey(write(...act))
+    expect(again.headers[IDEMPOTENCY_HEADER]).not.toBe(lost.headers[IDEMPOTENCY_HEADER])
+  })
+
+  it('another message getting through does not turn a retry into a second message', () => {
+    const lost = attachIdempotencyKey(send('Are you home?'))
+    settleIdempotencyKey(lost, false)
+    settleIdempotencyKey(attachIdempotencyKey(send('Hello')), true)
+    const retry = attachIdempotencyKey(send('Are you home?'))
+    expect(retry.headers[IDEMPOTENCY_HEADER]).toBe(lost.headers[IDEMPOTENCY_HEADER])
+  })
 })

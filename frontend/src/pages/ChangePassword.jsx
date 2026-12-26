@@ -4,6 +4,7 @@ import NavBar from '../components/NavBar';
 import BlurFade from '../components/magic/BlurFade';
 import { getMyProfile } from '../api/profile';
 import { setFirstPassword, changePassword } from '../api/auth';
+import LoadFailed from '../components/LoadFailed';
 import SmoothInput from '../components/SmoothInput';
 import { useAuth } from '../context/useAuth';
 import { tr } from '../i18n';
@@ -27,12 +28,12 @@ export default function ChangePassword() {
   const [done, setDone] = useState(false);
   // null while loading; false = Google-only account setting its first password
   const [hasPassword, setHasPassword] = useState(null);
+  const [failed, setFailed] = useState(false);
 
-  useEffect(() => {
-    getMyProfile()
-      .then(r => setHasPassword(r.hasPassword !== false))
-      .catch(() => setHasPassword(true));
-  }, []);
+  const load = () => getMyProfile()
+    .then(r => { setHasPassword(r.hasPassword !== false); setFailed(false); })
+    .catch(() => setFailed(true));
+  useEffect(() => { load(); }, []);
 
   const settingFirst = hasPassword === false;
 
@@ -51,6 +52,17 @@ export default function ChangePassword() {
       setDone(true);
       setPw({ current: '', next: '', confirm: '' });
     } catch (err) {
+      if (!err?.response && settingFirst) {
+        // The answer got lost, so ask whether the password is there now.
+        const mine = await getMyProfile().catch(() => null);
+        if (mine?.hasPassword) { setDone(true); setPw({ current: '', next: '', confirm: '' }); }
+        else setMsg(mine ? tr('Could not reach Towinly. Please try again.') : tr('We could not tell if that was saved. Check your connection and try again.'));
+        return;
+      }
+      if (!err?.response) {
+        setMsg(tr('We could not tell if that was saved. When you next log in, try your new password first, then your old one.'));
+        return;
+      }
       setMsg(err?.response?.data?.message || (settingFirst ? tr('Could not set password.') : tr('Could not change password.')));
     } finally { setSaving(false); }
   }
@@ -62,7 +74,8 @@ export default function ChangePassword() {
 
         <button type="button" className="page-back" onClick={() => navigate('/profile')}>{tr('Back to profile')}</button>
 
-        {hasPassword !== null && (
+        {failed && <LoadFailed onRetry={load} />}
+        {!failed && hasPassword !== null && (
         <BlurFade delay={1}>
           <h1 className="page-title">
             {settingFirst ? tr('Set a Password') : tr('Change Password')}
@@ -109,7 +122,7 @@ export default function ChangePassword() {
                 </div>
                 </div>
                 {msg && (
-                  <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', fontWeight: 500, margin: 0 }}>
+                  <p role="alert" style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', fontWeight: 500, margin: 0 }}>
                     {msg}
                   </p>
                 )}

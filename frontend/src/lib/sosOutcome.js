@@ -16,6 +16,19 @@ export const SOS_NOTICE_MS = 15000;
 // longer than that is not that sentence.
 const MAX_SERVER_WORDS = 200;
 
+// The server's own sentences for a press it held back, in the reader's language.
+const HELD_BACK = {
+  'Your alert was already sent. If no one has called you back, please call them or your local emergency number.': () =>
+    tr('Your alert was already sent. If no one has called you back, please call them or your local emergency number.'),
+  'Your SOS is still being sent. If no one calls you back, please call them or your local emergency number.': () =>
+    tr('Your SOS is still being sent. If no one calls you back, please call them or your local emergency number.'),
+  'You have sent several alerts this hour. Please call your emergency contact directly.': () =>
+    tr('You have sent several alerts this hour. Please call your emergency contact directly.'),
+  'You have pressed SOS many times. Please call your local emergency number.': () =>
+    tr('You have pressed SOS many times. Please call your local emergency number.'),
+};
+const TOO_MANY_PRESSES = 'You have pressed SOS many times. Please call your local emergency number.';
+
 const CALL_YOUR_CONTACT = () => tr('Could not send SOS. Please call your emergency contact directly.');
 const NOBODY_ON_FILE = () =>
   tr('You have no emergency contacts yet, so no one was alerted. Please call your local emergency number.');
@@ -45,6 +58,19 @@ function readFacts(data) {
   return { sent, total, family: data.familyAlerted === true };
 }
 
+/** Whether anyone may have the alert, after an answer the server gave. */
+export function sosMayBeOut(outcome) {
+  const facts = readFacts(outcome);
+  return !facts || facts.sent > 0 || facts.family;
+}
+
+/** Whether anyone may have the alert, after an SOS that failed. */
+export function failedSosMayBeOut(error) {
+  if (readFacts(error?.response?.data)) return false;
+  if (error?.response?.status === 429) return error.response.data?.message !== TOO_MANY_PRESSES;
+  return noOneKnows(error);
+}
+
 const reachedNoOne = (total) => (total === 0 ? NOBODY_ON_FILE() : CALL_YOUR_CONTACT());
 
 /**
@@ -71,6 +97,12 @@ export function sosSentMessage(outcome) {
       text: tr('SOS sent to {sent} of your {total} emergency contacts. Call them to be sure.', { sent, total }),
     };
   }
+  if (family && outcome.unsure === true) {
+    return {
+      ok: false,
+      text: tr('Your family will see your alert in Towinly. We do not know if your text messages arrived. If it is urgent, call them now.'),
+    };
+  }
   if (family) {
     return {
       ok: false,
@@ -93,7 +125,7 @@ export function sosFailedMessage(error) {
   // which say the first alert went out. No other answer gets to replace ours.
   const words = response?.data?.message;
   if (response?.status === 429 && typeof words === 'string' && words.trim()) {
-    return words.trim().slice(0, MAX_SERVER_WORDS);
+    return HELD_BACK[words.trim()]?.() ?? words.trim().slice(0, MAX_SERVER_WORDS);
   }
   if (noOneKnows(error)) return sosMaybeSentMessage();
   return CALL_YOUR_CONTACT();

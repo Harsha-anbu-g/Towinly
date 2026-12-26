@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { listMyConnections } from '../api/connections';
 import { getFamilyJourney } from '../api/family';
-import { getUserProfile, listMessages, markMessagesSeen, reportUser, sendMessage } from '../api/messages';
+import { getUserProfile, listEarlierMessages, listMessages, markMessagesSeen, reportUser, sendMessage } from '../api/messages';
+import { useGoBack } from '../lib/useGoBack';
 import { pollVisible } from '../lib/pollVisible';
 import { parseServerDate } from '../lib/utils';
+import LeaveDialog from '../components/LeaveDialog';
 import BlockButton from '../components/BlockButton';
 import LoadFailed from '../components/LoadFailed';
 import NavBar from '../components/NavBar';
@@ -22,7 +24,7 @@ const TRUST_LABELS = {
   get MESSAGING() { return tr('Messaging'); },
   get PHONE_CALL() { return tr('Phone Ready'); },
   get VIDEO_CALL() { return tr('Video Ready'); },
-  get VERIFIED() { return tr('Verified'); },
+  get VERIFIED() { return tr('Social Media'); },
   get FIRST_MEET() { return tr('Ready to Meet'); },
   get TRUSTED() { return tr('Fully Trusted'); },
 };
@@ -30,11 +32,15 @@ const TRUST_LABELS = {
 const TRUST_BANNERS = {
   PHONE_CALL: { get text() { return tr('Ready for a phone call? Share your number when comfortable.'); } },
   VIDEO_CALL:  { get text() { return tr('Time for a video call? Exchange details when ready.'); } },
-  VERIFIED:    { get text() { return tr('Both of you are verified. Trust is growing.'); } },
+  VERIFIED:    { get text() { return tr('Ready to share social media? Exchange your pages when comfortable.'); } },
   FIRST_MEET:  { get text() { return tr('Planning your first meet? Choose a public place.'); } },
   TRUSTED:     { get text() { return tr('Fully trusted connection. Enjoy your friendship.'); } },
 };
 
+
+const PAGE_SIZE = 50;
+const MESSAGE_LIMIT = 2000;
+const NEAR_END_PX = 120;
 
 const SF = `-apple-system, 'SF Pro Display', system-ui, sans-serif`;
 const SFText = `-apple-system, 'SF Pro Text', system-ui, sans-serif`;
@@ -74,11 +80,19 @@ function OpenChat(props) {
 }
 
 function Thread({ connectionId, isFamilyThread, myUserId, onChange, text, setText, sending, setSending }) {
+  const goBack = useGoBack('/messages');
   const navigate = useNavigate();
   const { toast } = useToast();
   const sendVersion = useRef(0);
 
-  const [messages, setMessages] = useState([]);
+  const [newestPage, setNewestPage] = useState([]);
+  const [kept, setKept] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [loadingEarlier, setLoadingEarlier] = useState(false);
+  const messages = useMemo(() => {
+    const shown = new Set(newestPage.map(m => m.id));
+    return [...kept.filter(m => !shown.has(m.id)), ...newestPage];
+  }, [kept, newestPage]);
   const [sent, setSent] = useState(false);
   const [loadState, setLoadState] = useState('loading');
   const [friendship, setFriendship] = useState(undefined);
@@ -97,6 +111,9 @@ function Thread({ connectionId, isFamilyThread, myUserId, onChange, text, setTex
   const [reportMsg, setReportMsg] = useState('');
   const bottomRef = useRef(null);
   const lastMsgIdRef = useRef(null);
+  const listRef = useRef(null);
+  const nearEnd = useRef(true);
+  const heightBefore = useRef(null);
 
   const loadFriendship = useCallback(() => {
     return listMyConnections().then(rows => {
@@ -141,6 +158,12 @@ function Thread({ connectionId, isFamilyThread, myUserId, onChange, text, setTex
   useEffect(() => { loadFriendship(); }, [loadFriendship, attempt]);
 
   useEffect(() => {
+    const onVisible = () => { if (!document.hidden) loadFriendship(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [loadFriendship]);
+
+  useEffect(() => {
     let previous;
     let acknowledged;
     const stop = pollVisible(async signal => {
@@ -148,7 +171,7 @@ function Thread({ connectionId, isFamilyThread, myUserId, onChange, text, setTex
       try {
         const page = await listMessages(connectionId, isFamilyThread, previous, signal);
         if (signal.aborted || document.hidden || sendVersion.current !== version) return;
-        if (previous !== page) setMessages(page.rows);
+        if (previous !== page) { setNewestPage(page.rows); setTotal(page.total); }
         previous = page;
         setLoadState('ready');
         if (isFamilyThread || !myUserId) return;
@@ -169,14 +192,34 @@ function Thread({ connectionId, isFamilyThread, myUserId, onChange, text, setTex
   }, [connectionId, isFamilyThread, myUserId, attempt, onChange]);
 
   useEffect(() => {
-    // Only auto-scroll when a genuinely new message arrives — never yank the
-    // user back down on the 5-second poll while they're reading older messages.
-    const newest = messages.length ? messages[messages.length - 1].id : null;
-    if (newest && newest !== lastMsgIdRef.current) {
-      lastMsgIdRef.current = newest;
-      bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }
-  }, [messages]);
+    // Scroll to a new message on the first load, when it is the person's own, or
+    // when they are already near the end. Never while they read older ones.
+    const newest = messages.at(-1);
+    if (!newest || newest.id === lastMsgIdRef.current) return;
+    const first = !lastMsgIdRef.current;
+    lastMsgIdRef.current = newest.id;
+    const mine = newest.senderId === myUserId || newest.actedByUserId === myUserId;
+    if (first || mine || nearEnd.current) bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, myUserId]);
+
+  // Older messages are added above, so the ones being read stay where they are.
+  useLayoutEffect(() => {
+    if (heightBefore.current == null || !listRef.current) return;
+    listRef.current.scrollTop += listRef.current.scrollHeight - heightBefore.current;
+    heightBefore.current = null;
+  }, [kept]);
+
+  async function showEarlier() {
+    setLoadingEarlier(true);
+    try {
+      const older = await listEarlierMessages(connectionId, isFamilyThread, Math.floor(messages.length / PAGE_SIZE));
+      const onScreen = new Set(messages.map(m => m.id));
+      heightBefore.current = listRef.current?.scrollHeight ?? null;
+      setKept([...older.filter(m => !onScreen.has(m.id)), ...messages]);
+    } catch {
+      toast.error(tr('Could not load earlier messages. Please try again.'));
+    } finally { setLoadingEarlier(false); }
+  }
 
   async function send(e) {
     e.preventDefault();
@@ -186,13 +229,17 @@ function Thread({ connectionId, isFamilyThread, myUserId, onChange, text, setTex
     try {
       const saved = await sendMessage(connectionId, isFamilyThread, words.trim());
       sendVersion.current += 1;
-      setMessages(prev => prev.some(m => m.id === saved.id) ? prev : [...prev, saved]);
+      setNewestPage(prev => prev.some(m => m.id === saved.id) ? prev : [...prev, saved]);
       setText(now => (now === words ? '' : now));
       onChange();
       setSent(true);
       setTimeout(() => setSent(false), 1200);
     } catch (err) {
-      toast.error(err?.response?.data?.message || tr('Message not sent. Tap to retry.'));
+      const status = err?.response?.status;
+      if ([403, 404, 409].includes(status)) loadFriendship();
+      toast.error(status === 409
+        ? tr('This chat is closed right now.')
+        : err?.response?.data?.message || tr('Message not sent. Press Send to try again.'));
     } finally { setSending(false); }
   }
 
@@ -216,8 +263,11 @@ function Thread({ connectionId, isFamilyThread, myUserId, onChange, text, setTex
     : loadState === 'closed' ? 'closed'
       : friendship?.status === 'PAUSED' ? 'paused'
         : friendship && friendship.status !== 'ACTIVE' ? 'closed'
-        : earnsTrust && !isFamilyThread && friendship.currentTrustLevel === 'DISCOVERED' ? 'trust'
+        : earnsTrust && !isFamilyThread && !friendship.openToFamily && friendship.currentTrustLevel === 'DISCOVERED' ? 'trust'
           : null;
+  const mayOpen = lock !== null && lock !== 'gone';
+  useEffect(() => (mayOpen ? pollVisible(loadFriendship, 5000) : undefined), [mayOpen, loadFriendship]);
+  const isWriting = () => !lock && text.trim() !== '';
   const failed = loadState === 'failed' || (friendsFailed && !friendship && !isFamilyThread);
   const banner = trustLevel ? TRUST_BANNERS[trustLevel] : null;
 
@@ -250,7 +300,7 @@ function Thread({ connectionId, isFamilyThread, myUserId, onChange, text, setTex
         top: 0,
         zIndex: 10,
       }}>
-        <button onClick={() => navigate(-1)} aria-label={tr('Back')} className="chat-back" style={{
+        <button onClick={goBack} aria-label={tr('Back')} className="chat-back" style={{
           background: 'none',
           border: 'none',
           cursor: 'pointer',
@@ -290,7 +340,7 @@ function Thread({ connectionId, isFamilyThread, myUserId, onChange, text, setTex
               <span style={{ fontWeight: 400, color: 'var(--ink-3)' }}> ({otherContext})</span>
             )}
           </p>
-          {trustLevel && (
+          {trustLevel && lock !== 'closed' && (
             <div className="chat-trust-pill" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginTop: '4px', background: 'var(--slate-tint)', padding: '3px 10px', borderRadius: '9999px' }}>
               <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: 'var(--ink-slate)', flexShrink: 0 }} />
               <span style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--ink-slate)' }}>
@@ -320,7 +370,7 @@ function Thread({ connectionId, isFamilyThread, myUserId, onChange, text, setTex
       )}
 
       {/* One consolidated trust hint (replaces the two stacked strips) */}
-      {!isFamilyThread && trustLevel && (
+      {!isFamilyThread && trustLevel && lock !== 'closed' && (
         <div className="chat-row" style={{ background: 'var(--sky-ghost)', borderBottom: '1px solid var(--sky-hairline)', padding: '12px 20px', display: 'flex', alignItems: 'center', gap: '10px' }}>
           <TrustShell size={18} color="var(--trust-gold)" style={{ flexShrink: 0 }} aria-hidden="true" />
           <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', fontWeight: 500, fontFamily: SFText, margin: 0 }}>
@@ -387,7 +437,10 @@ function Thread({ connectionId, isFamilyThread, myUserId, onChange, text, setTex
       )}
 
       {/* Messages list */}
-      <div className="chat-row" style={{
+      <main ref={listRef} onScroll={e => {
+        const { scrollHeight, scrollTop, clientHeight } = e.currentTarget;
+        nearEnd.current = scrollHeight - scrollTop - clientHeight < NEAR_END_PX;
+      }} className="chat-row" style={{
         flex: 1,
         overflowY: 'auto',
         padding: '20px 20px',
@@ -418,6 +471,13 @@ function Thread({ connectionId, isFamilyThread, myUserId, onChange, text, setTex
               <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-4)' }}>{tr('No messages yet. Send the first message to {otherName}.', { otherName })}</p>
             )}
           </div>
+        )}
+
+        {messages.length > 0 && total > messages.length && (
+          <button type="button" className="ghost-btn" onClick={showEarlier} disabled={loadingEarlier}
+            style={{ alignSelf: 'center', minHeight: '44px', flexShrink: 0 }}>
+            {loadingEarlier ? tr('Loading…') : tr('Show earlier messages')}
+          </button>
         )}
 
         {messages.map((m, idx) => {
@@ -488,7 +548,7 @@ function Thread({ connectionId, isFamilyThread, myUserId, onChange, text, setTex
                   background: isMe ? 'var(--blue-tint)' : 'var(--bubble-in)',
                   color: 'var(--ink)',
                 }}>
-                  <p style={{ fontSize: '16px', lineHeight: 1.45, fontFamily: SFText, overflowWrap: 'anywhere' }}>{m.content}</p>
+                  <p style={{ fontSize: '16px', lineHeight: 1.45, fontFamily: SFText, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{m.content}</p>
                   <p style={{
                     fontSize: '13px',
                     marginTop: '4px',
@@ -502,7 +562,7 @@ function Thread({ connectionId, isFamilyThread, myUserId, onChange, text, setTex
           );
         })}
         <div ref={bottomRef} />
-      </div>
+      </main>
 
       {lock && (
         <div className="chat-row" style={{
@@ -539,7 +599,10 @@ function Thread({ connectionId, isFamilyThread, myUserId, onChange, text, setTex
             aria-label={tr('Message')}
             value={text}
             onChange={e => { const typed = e.target.value; setText(() => typed); }}
+            maxLength={MESSAGE_LIMIT}
             onKeyDown={(e) => {
+              // Enter that finishes a word in a typing helper (Tamil, for one) is not Send.
+              if (e.nativeEvent.isComposing || e.keyCode === 229) return;
               if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault();
                 if (text.trim() && !sending) send(e);
@@ -560,6 +623,11 @@ function Thread({ connectionId, isFamilyThread, myUserId, onChange, text, setTex
               resize: 'none',
             }}
           />
+          {text.length >= MESSAGE_LIMIT && (
+            <span role="status" style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', marginTop: '4px', paddingLeft: '4px' }}>
+              {tr('This message is full. Send it, then write the rest in a new one.')}
+            </span>
+          )}
           <span className="chat-kbd-hint" style={{ fontSize: '13px', color: 'var(--ink-4)', marginTop: '4px', paddingLeft: '4px' }}>
             {tr('Enter to send · Shift+Enter for new line')}
           </span>
@@ -598,6 +666,7 @@ function Thread({ connectionId, isFamilyThread, myUserId, onChange, text, setTex
           )}
         </button>
       </form>}
+      <LeaveDialog isWriting={isWriting} />
      </div>
     </div>
   );

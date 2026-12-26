@@ -14,7 +14,7 @@ import { tr } from '../i18n';
  */
 export default function LocationPrompt({ onResolved }) {
   const [query, setQuery] = useState('');
-  const [status, setStatus] = useState('idle'); // idle | loading | notfound | error
+  const [status, setStatus] = useState('idle'); // idle | loading | notfound | notsaved | error
   const [city, setCity] = useState(null);
 
   async function submit(e) {
@@ -25,7 +25,12 @@ export default function LocationPrompt({ onResolved }) {
     try {
       const data = await findLocation(q);
       const loc = { lat: data.lat, lng: data.lng };
-      await saveProfileLocation(loc).catch(() => {});
+      try {
+        await saveProfileLocation(loc);
+      } catch {
+        setStatus('notsaved');
+        return;
+      }
       setCity(data.city);
       setStatus('idle');
       onResolved({ ...loc, city: data.city });
@@ -56,6 +61,11 @@ export default function LocationPrompt({ onResolved }) {
       {status === 'notfound' && (
         <p role="alert" style={{ fontSize: 'var(--text-sm)', color: 'var(--red-error)', margin: '10px 0 0' }}>
           {tr("We couldn't find that place. Try a postcode.")}
+        </p>
+      )}
+      {status === 'notsaved' && (
+        <p role="alert" style={{ fontSize: 'var(--text-sm)', color: 'var(--red-error)', margin: '10px 0 0' }}>
+          {tr('We could not save your place. Please try again.')}
         </p>
       )}
       {status === 'error' && (

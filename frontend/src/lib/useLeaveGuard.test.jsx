@@ -64,6 +64,17 @@ describe('leaving a page with half-written words', () => {
     expect(screen.getByLabelText('letter')).toHaveValue('Dear Nina')
   })
 
+  it('asks again when a yes to Back did not close the page', async () => {
+    window.history.pushState(null, '', '/letter?tab=boxes')
+    await user.type(screen.getByLabelText('letter'), 'Dear Nina')
+    act(() => window.history.back())
+    await user.click(await screen.findByText('Leave'))
+    await waitFor(() => expect(window.location.search).toBe(''))
+    await user.type(screen.getByLabelText('letter'), ' again')
+    act(() => window.history.back())
+    expect(await screen.findByText('Leave')).toBeInTheDocument()
+  })
+
   it('stops a reload only when there is something to lose', async () => {
     const reload = () => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented }
     expect(reload()).toBe(false)

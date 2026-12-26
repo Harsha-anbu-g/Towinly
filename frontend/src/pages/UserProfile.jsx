@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
+import { useGoBack } from '../lib/useGoBack';
 import NavBar from '../components/NavBar';
 import BlockButton from '../components/BlockButton';
 import LoadFailed from '../components/LoadFailed';
@@ -167,8 +168,8 @@ function ProfileAction({ id, profileRole }) {
     setSending(true);
     setError('');
     try {
-      await respondToConnection(connection.id, true);
-      setConnection({ ...connection, status: 'ACTIVE' });
+      const accepted = await respondToConnection(connection.id, true);
+      setConnection({ ...connection, ...accepted, status: 'ACTIVE' });
     } catch (err) {
       setError(err?.response?.data?.message || tr('Could not respond to request.'));
     } finally {
@@ -274,8 +275,8 @@ function BlockedCard({ id, name, onUnblocked }) {
 
 export default function UserProfile() {
   const { id } = useParams();
+  const goBack = useGoBack('/dashboard');
   const { user } = useAuth() || {};
-  const navigate = useNavigate();
   const [profile, setProfile]   = useState(null);
   const [reviews, setReviews]   = useState([]);
   const [loading, setLoading]   = useState(true);
@@ -321,7 +322,7 @@ export default function UserProfile() {
       <div className="page">
 
         {/* Back */}
-        <button type="button" className="page-back" onClick={() => navigate(-1)}>{tr('Back')}</button>
+        <button type="button" className="page-back" onClick={goBack}>{tr('Back')}</button>
 
         {loading && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -453,7 +454,7 @@ export default function UserProfile() {
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', marginBottom: '6px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
                           <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink)', overflowWrap: 'anywhere' }}>
-                            {rv.safetyConcern ? tr('Anonymous') : (rv.reviewerName || tr('Elder'))}
+                            {rv.reviewerName || tr('Elder')}
                           </span>
                           {/* Written by a family member for them. Safety reports stay
                               anonymous — the server sends no name for those, so there

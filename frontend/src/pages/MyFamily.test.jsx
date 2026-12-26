@@ -128,7 +128,7 @@ describe('MyFamily', () => {
     await openMembers(user)
     await screen.findByText('Arun')
     // second Remove belongs to Arun (non-primary card)
-    await user.click(screen.getAllByRole('button', { name: /^remove$/i })[1])
+    await user.click(screen.getAllByRole('button', { name: /^remove, /i })[1])
     await user.click(screen.getByRole('button', { name: /remove from family/i }))
     await waitFor(() => {
       expect(api.delete).toHaveBeenCalledWith('/family/links/l2')

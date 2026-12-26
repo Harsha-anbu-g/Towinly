@@ -9,6 +9,7 @@ vi.mock('../context/useToast', () => ({
   useToast: () => ({ toast: { success: vi.fn(), error: vi.fn() } }),
 }))
 import api from '../api/axios'
+import { setLeaveGuard } from '../lib/leaveQuestion'
 
 const helper = (over = {}) => ({
   connectionId: 'conn-1',
@@ -49,6 +50,16 @@ describe('FamilyHelperConnect (trust inheritance)', () => {
       expect(api.post).toHaveBeenCalledWith('/family/standings/conn-1/chat')
     )
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/messages/chat-9'))
+  })
+
+  it('asks before the chat button drops half-written words', () => {
+    const ask = vi.fn()
+    const release = setLeaveGuard({ isWriting: () => true, ask, onBack: () => {} })
+    render(<FamilyHelperConnect helper={helper()} standing={standing({ chatConnectionId: 'chat-7' })} elderName="Margaret" />)
+    fireEvent.click(screen.getByRole('button', { name: /message harsha/i }))
+    expect(ask).toHaveBeenCalled()
+    expect(navigate).not.toHaveBeenCalled()
+    release()
   })
 
   it('goes straight to an already-open chat without another call', () => {

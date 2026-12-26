@@ -1170,6 +1170,14 @@ button.side-link .side-arrow { margin-left: auto; color: var(--ink-slate); trans
   .auth-form > div > div { padding-left: 16px !important; padding-right: 16px !important; }
 }
 
+/* Long French and Tamil words wrap instead of leaving the screen. */
+h1, h2, h3 { overflow-wrap: break-word; }
+@media (max-width: 360px) {
+  .auth-form > div > div { padding-left: 0 !important; padding-right: 0 !important; }
+  .auth-form .auth-card { padding: 24px 16px !important; }
+  .auth-form [role="tab"], .auth-form [role="radio"] { min-width: 0; padding-inline: 4px; }
+}
+
 /* Register hero — widen on desktop only, so both people in the photo fit fully
    under the cover crop. Mobile/tablet keep the shared .auth-hero behavior. */
 @media (min-width: 901px) {

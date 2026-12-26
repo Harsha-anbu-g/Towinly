@@ -8,7 +8,7 @@ import SmoothInput from '../components/SmoothInput';
 import DemoAccounts from '../components/DemoAccounts';
 import { friendlyAuthError } from '../lib/authError';
 import { landingPathForRole } from '../lib/landingPath';
-import { markGoogleStart } from '../lib/session';
+import { markGoogleStart, takeSessionEnded } from '../lib/session';
 import { tr } from '../i18n';
 import emphasize from '../i18n/emphasize';
 import LanguagePicker from '../components/LanguagePicker';
@@ -145,10 +145,7 @@ export default function Login() {
 
   // If the user was bounced here by an expired session, say so (H9).
   useEffect(() => {
-    if (sessionStorage.getItem('sessionExpired')) {
-      setSessionExpired(true);
-      sessionStorage.removeItem('sessionExpired');
-    }
+    if (takeSessionEnded()) setSessionExpired(true);
   }, []);
 
   const handleSubmit = async (e) => {
@@ -193,12 +190,12 @@ export default function Login() {
             {/* Log in / Create account switcher */}
             <div role="tablist" style={{ display: 'flex', gap: '6px', background: 'var(--surface-2)', borderRadius: '9999px', padding: '5px', marginBottom: '24px' }}>
               <button type="button" role="tab" aria-selected="true" style={{
-                flex: 1, height: '44px', border: 'none', borderRadius: '9999px',
+                flex: 1, minHeight: '44px', lineHeight: 1.3, border: 'none', borderRadius: '9999px',
                 fontSize: 'var(--text-sm)', fontWeight: 600, cursor: 'default', fontFamily: 'inherit',
                 background: 'var(--seg-active)', color: 'var(--blue-deep)',
               }}>{tr('Log in')}</button>
               <button type="button" role="tab" aria-selected="false" onClick={() => navigate('/register')} style={{
-                flex: 1, height: '44px', border: 'none', borderRadius: '9999px',
+                flex: 1, minHeight: '44px', lineHeight: 1.3, border: 'none', borderRadius: '9999px',
                 fontSize: 'var(--text-sm)', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
                 background: 'transparent', color: 'var(--ink-3)',
               }}>{tr('Create account')}</button>

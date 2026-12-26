@@ -1,4 +1,3 @@
-import { NO_CAPTURE } from '../lib/analytics';
 // Guardian mode (LEAVE_REVIEWS): the family member writes a review of a helper
 // for the parent.
 //
@@ -7,9 +6,10 @@ import { NO_CAPTURE } from '../lib/analytics';
 // by a stranger wearing someone else's face. Reviewing is the reward at the top
 // of the ladder, so this only appears on a fully trusted friendship, exactly as
 // it does for the parent themselves.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { submitReview } from '../api/connections';
 import { useToast } from '../context/useToast';
+import { NO_CAPTURE } from '../lib/analytics';
 import { tr } from '../i18n';
 
 const SF = `-apple-system, 'SF Pro Display', system-ui, sans-serif`;
@@ -41,7 +41,7 @@ function StarPicker({ value, onChange }) {
   );
 }
 
-export default function FamilyReviewForParent({ helper, elderId, elderName }) {
+export default function FamilyReviewForParent({ helper, elderId, elderName, onWriting }) {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [rating, setRating] = useState(5);
@@ -49,6 +49,13 @@ export default function FamilyReviewForParent({ helper, elderId, elderName }) {
   const [saving, setSaving] = useState(false);
   const [done, setDone] = useState(false);
   const [errMsg, setErrMsg] = useState('');
+
+  const isWriting = open && Boolean(comment.trim());
+  const reviewId = helper?.helperUserId;
+  useEffect(() => {
+    onWriting?.(isWriting, reviewId);
+    return () => onWriting?.(false, reviewId);
+  }, [isWriting, onWriting, reviewId]);
 
   const parent = elderName || tr('your parent');
   const firstName = (helper?.helperName || 'them').split(' ')[0];
@@ -142,11 +149,12 @@ export default function FamilyReviewForParent({ helper, elderId, elderName }) {
       </div>
 
       {errMsg && (
-        <p className="danger-text" style={{ fontSize: '16px', fontWeight: 500, margin: 0, lineHeight: 1.4 }}>{errMsg}</p>
+        <p role="alert" className="danger-text" style={{ fontSize: '16px', fontWeight: 500, margin: 0, lineHeight: 1.4 }}>{errMsg}</p>
       )}
 
       <p style={{ fontSize: 'var(--text-sm)', color: 'var(--gold-deep)', fontFamily: SFText, margin: 0, lineHeight: 1.5 }}>
-        {tr("This is saved as {parent}'s review, with your name on it as the person who wrote it.", { parent })}
+        {tr("This is saved as {parent}'s review, with your name on it as the person who wrote it.", { parent })}{' '}
+        {tr('It replaces any review {parent} already wrote about {firstName}.', { parent, firstName })}
       </p>
 
       <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>

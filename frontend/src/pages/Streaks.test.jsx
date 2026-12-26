@@ -91,7 +91,8 @@ describe('the daily check-in page', () => {
 
     await userEvent.click(button)
     await waitFor(() => expect(api.post).toHaveBeenCalledWith('/streaks/checkin', null, { params: { date: localToday() } }))
-    expect(await screen.findByText(/Your family knows you're alright today/i)).toBeInTheDocument()
+    expect(await screen.findByText('You checked in today.')).toBeInTheDocument()
+    expect(screen.queryByText(/Your family knows/i)).not.toBeInTheDocument()
   })
 
   it('says the family knows, once they have checked in', async () => {

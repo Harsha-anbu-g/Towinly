@@ -100,7 +100,7 @@ export default function SealedItemCard({ item, releaseContactEmail, onRemove, on
           {problem && (
             <p className="danger-text" role="alert" style={problemStyle}>
               {problem}
-              {problem.startsWith(FROZEN.prefix) && (
+              {FROZEN.matches(problem) && (
                 <span style={{ display: 'block', marginTop: '6px' }}>
                   {FROZEN.tellUs(releaseContactEmail)}
                 </span>

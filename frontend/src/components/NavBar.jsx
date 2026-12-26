@@ -94,6 +94,10 @@ export default function NavBar({ tabs = null, refreshKey = 0 }) {
   const nightOn = theme === 'dark';
   const { pathname } = useLocation();
   const { countdown: sosCountdown, press: pressSos, sending, sent: sosSent } = useSos();
+  const cancelSosLabel = sosCountdown === 1
+    ? tr('Cancel SOS: it sends in 1 second')
+    : tr('Cancel SOS: it sends in {sosCountdown} seconds', { sosCountdown });
+  const sosLabel = sosCountdown != null ? cancelSosLabel : tr('Send SOS alert to your emergency contacts');
   const [menuOpen, setMenuOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
@@ -103,6 +107,7 @@ export default function NavBar({ tabs = null, refreshKey = 0 }) {
   const accountRef = useRef(null);
   const drawerRef = useRef(null);
   const menuButtonRef = useRef(null);
+  const accountButtonRef = useRef(null);
   const [drawerTop, setDrawerTop] = useState(60);
   // Collapse to the hamburger drawer below 1024px — the desktop rail
   // (logo + core links + Trust pill + SOS + account) needs ~1000px to fit.
@@ -134,7 +139,11 @@ export default function NavBar({ tabs = null, refreshKey = 0 }) {
   useEffect(() => {
     if (!accountOpen) return;
     const onClick = (e) => { if (accountRef.current && !accountRef.current.contains(e.target)) setAccountOpen(false); };
-    const onKey = (e) => { if (e.key === 'Escape') setAccountOpen(false); };
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      setAccountOpen(false);
+      accountButtonRef.current?.focus();
+    };
     document.addEventListener('mousedown', onClick);
     window.addEventListener('keydown', onKey);
     return () => { document.removeEventListener('mousedown', onClick); window.removeEventListener('keydown', onKey); };
@@ -167,7 +176,7 @@ export default function NavBar({ tabs = null, refreshKey = 0 }) {
   useEffect(() => {
     if (!user || isFamilyRole) return;
     listFamilyLinks()
-      .then(r => setHasFamilySideLink((r?.activeLinks || []).some(l => !l.iAmElder)))
+      .then(r => setHasFamilySideLink([...(r?.activeLinks || []), ...(r?.incomingRequests || [])].some(l => !l.iAmElder)))
       .catch(() => {});
   }, [user, isFamilyRole]);
 
@@ -274,9 +283,7 @@ export default function NavBar({ tabs = null, refreshKey = 0 }) {
                 title={sosCountdown != null
                   ? tr('Tap again to cancel before it sends')
                   : tr('Send an urgent alert to all your emergency contacts')}
-                aria-label={sosCountdown != null
-                  ? tr('Cancel SOS: it sends in {sosCountdown} seconds', { sosCountdown })
-                  : tr('Send SOS alert to your emergency contacts')}
+                aria-label={sosLabel}
                 style={{
                 fontSize: '16px', fontWeight: 600, fontFamily: SF,
                 padding: '10px 22px', minHeight: '44px', borderRadius: '9999px',
@@ -290,7 +297,7 @@ export default function NavBar({ tabs = null, refreshKey = 0 }) {
 
             {/* Account circle — Profile & Log out live here */}
             <div ref={accountRef} style={{ position: 'relative' }}>
-              <button onClick={() => setAccountOpen(o => !o)}
+              <button ref={accountButtonRef} onClick={() => setAccountOpen(o => !o)}
                 aria-label={tr('Account menu')} aria-haspopup="true" aria-expanded={accountOpen}
                 style={{
                   width: '44px', height: '44px', borderRadius: '50%', border: 'none',
@@ -347,7 +354,7 @@ export default function NavBar({ tabs = null, refreshKey = 0 }) {
                     <SwitchTrack on={nightOn} />
                   </button>
                   <LanguagePicker align="start" style={{ padding: '2px 4px' }} />
-                  <button role="menuitem" onClick={() => { setAccountOpen(false); setConfirmSignOut(true); }} style={{
+                  <button role="menuitem" onClick={() => { accountButtonRef.current?.focus(); setAccountOpen(false); setConfirmSignOut(true); }} style={{
                     display: 'flex', width: '100%', alignItems: 'center', gap: '10px',
                     padding: '10px 12px', borderRadius: '10px', background: 'none', border: 'none',
                     cursor: 'pointer', color: 'var(--ink-3)', fontSize: '16px', fontWeight: 500,
@@ -375,9 +382,7 @@ export default function NavBar({ tabs = null, refreshKey = 0 }) {
                 title={sosCountdown != null
                   ? tr('Tap again to cancel before it sends')
                   : tr('Send an urgent alert to all your emergency contacts')}
-                aria-label={sosCountdown != null
-                  ? tr('Cancel SOS: it sends in {sosCountdown} seconds', { sosCountdown })
-                  : tr('Send SOS alert to your emergency contacts')}
+                aria-label={sosLabel}
                 style={{
                 fontSize: 'var(--text-sm)', fontWeight: 600, fontFamily: SF,
                 padding: '7px 16px', minHeight: '44px', borderRadius: '9999px',
@@ -469,7 +474,7 @@ export default function NavBar({ tabs = null, refreshKey = 0 }) {
               <SwitchTrack on={nightOn} />
             </button>
             <LanguagePicker align="start" style={{ padding: '8px 0', borderBottom: '1px solid var(--hairline)' }} />
-            <button onClick={() => { setMenuOpen(false); setConfirmSignOut(true); }} style={{
+            <button onClick={() => { menuButtonRef.current?.focus(); setMenuOpen(false); setConfirmSignOut(true); }} style={{
               display: 'block', width: '100%', textAlign: 'left',
               padding: '16px 0', marginTop: '4px',
               fontSize: '17px', fontFamily: SF, fontWeight: 500,
@@ -483,7 +488,7 @@ export default function NavBar({ tabs = null, refreshKey = 0 }) {
       <ConfirmDialog
         open={confirmSignOut}
         title={tr('Log out of Towinly?')}
-        message={tr('You can log back in any time with your email and password.')}
+        message={tr('You can log back in any time.')}
         confirmLabel={tr('Log Out')}
         cancelLabel={tr('Stay Logged In')}
         onConfirm={() => { setConfirmSignOut(false); askBeforeLeaving(logout); }}

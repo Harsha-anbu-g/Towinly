@@ -39,7 +39,7 @@ describe('DiscoverCard', () => {
   it('offers Accept to someone who already invited you', async () => {
     const onAdd = vi.fn()
     render(<DiscoverCard person={{ userId: 'h1', name: 'Nina' }} status="invited" onAdd={onAdd} />)
-    await userEvent.click(screen.getByRole('button', { name: 'Accept' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Accept Nina' }))
     expect(onAdd).toHaveBeenCalled()
     expect(screen.queryByRole('button', { name: 'Add Friend' })).not.toBeInTheDocument()
   })

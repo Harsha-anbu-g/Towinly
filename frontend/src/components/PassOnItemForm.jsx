@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import SmoothInput from './SmoothInput';
 import PersonPicker from './PersonPicker';
+import LoadFailed from './LoadFailed';
 import { AUDIENCES, LETTERS, NOT_HERE, STORY_BOX } from './passOnLocks';
 import { tr } from '../i18n';
 
@@ -33,7 +34,7 @@ import { tr } from '../i18n';
  *   onGoToSealedBox() — from the reason the hold is greyed out
  */
 export default function PassOnItemForm({
-  kind, initial, people, canHoldUntilGone, saving, onSave, onCancel, onGoToSealedBox,
+  kind, initial, people, peopleFailed, onRetryPeople, canHoldUntilGone, saving, onSave, onCancel, onGoToSealedBox,
 }) {
   const isLetter = kind === 'LETTER';
   const [title, setTitle] = useState(initial?.title || '');
@@ -129,7 +130,8 @@ export default function PassOnItemForm({
         </div>
       )}
 
-      {wantsPerson && (
+      {wantsPerson && peopleFailed && <LoadFailed onRetry={onRetryPeople} />}
+      {wantsPerson && !peopleFailed && (
         <div style={{ marginBottom: isLetter ? '18px' : '22px' }}>
           <PersonPicker
             people={people}

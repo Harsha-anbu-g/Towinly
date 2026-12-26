@@ -75,18 +75,26 @@ export async function setReunionPlan({ reunionId, plannedOn, venue, rides, food,
   return res?.data;
 }
 
-/** One step forward from the step on screen, so a second tap never skips one. */
-export async function advanceReunion(reunionId, from) {
+/** One step forward from the step, day and place on screen, so nothing unread is ever approved. */
+export async function advanceReunion({ reunionId, from, plannedOn, venue } = {}) {
   needId(reunionId, 'reunionId', 'advanceReunion');
-  const res = await api.post(`/reunions/${reunionId}/advance`, null, { params: { from } });
+  const res = await api.post(`/reunions/${reunionId}/advance`, null, { params: { from, plannedOn, venue } });
   return res?.data;
 }
 
-/** Step 5, the day: check a guest in as they arrive. */
+/** Steps 5 and 6: check a guest in as they arrive. */
 export async function checkInReunionGuest({ reunionId, guestId } = {}) {
   needId(reunionId, 'reunionId', 'checkInReunionGuest');
   needId(guestId, 'guestId', 'checkInReunionGuest');
   const res = await api.post(`/reunions/${reunionId}/guests/${guestId}/arrived`);
+  return res?.data;
+}
+
+/** Steps 5 and 6: take back an arrival marked by mistake. */
+export async function undoReunionGuestArrival({ reunionId, guestId } = {}) {
+  needId(reunionId, 'reunionId', 'undoReunionGuestArrival');
+  needId(guestId, 'guestId', 'undoReunionGuestArrival');
+  const res = await api.delete(`/reunions/${reunionId}/guests/${guestId}/arrived`);
   return res?.data;
 }
 
@@ -98,7 +106,7 @@ export async function confirmReunionGuestHome({ reunionId, guestId } = {}) {
   return res?.data;
 }
 
-/** Step 6, close once every guest who came is home, with the thank-you. */
+/** Step 6, close once every guest who came is home. The thank-you is kept with the reunion, not sent. */
 export async function closeReunion({ reunionId, thankYou } = {}) {
   needId(reunionId, 'reunionId', 'closeReunion');
   const res = await api.post(`/reunions/${reunionId}/close`, { thankYou });
@@ -119,9 +127,9 @@ export async function stepDownFromReunion(reunionId) {
   return res?.data;
 }
 
-/** The sentence to show when a write is refused: the server's own 400 line, or the fallback. */
+/** The sentence to show when a write is refused: the server's own line, or the fallback. */
 export function reunionErrorLine(error, fallback) {
   const message = error?.response?.data?.message;
-  if (error?.response?.status === 400 && typeof message === 'string' && message.trim()) return message;
+  if ([400, 409].includes(error?.response?.status) && typeof message === 'string' && message.trim()) return message;
   return fallback;
 }

@@ -8,7 +8,10 @@
 import { useState } from 'react';
 import { postHelpRequest, deleteRequest } from '../api/needs';
 import { useToast } from '../context/useToast';
+import { closeAndFocus } from '../lib/focusBack';
 import { tr } from '../i18n';
+import LeaveDialog from './LeaveDialog';
+import Spoken from './Spoken';
 
 const SF = `-apple-system, 'SF Pro Display', system-ui, sans-serif`;
 const SFText = `-apple-system, 'SF Pro Text', system-ui, sans-serif`;
@@ -59,6 +62,7 @@ export default function FamilyNeedsForParent({
   // Nothing to say: no open requests, and no permission to add one.
   if (!canManage && needs.length === 0) return null;
 
+  const isWriting = () => formOpen && Boolean(form.title.trim() || form.description.trim());
   const set = (key) => (e) => setForm(f => ({ ...f, [key]: e.target.value }));
 
   async function postNeed(e) {
@@ -144,6 +148,7 @@ export default function FamilyNeedsForParent({
           {canManage && confirmId !== n.id && (
             <button
               type="button"
+              id={`close-${n.id}`}
               onClick={() => setConfirmId(n.id)}
               disabled={busyId === n.id}
               style={{
@@ -154,7 +159,9 @@ export default function FamilyNeedsForParent({
                 cursor: busyId === n.id ? 'default' : 'pointer',
               }}
             >
-              {busyId === n.id ? tr('Closing…') : tr('Close this request for {parent}', { parent })}
+              <Spoken words={`${tr('Close this request for {parent}', { parent })}, ${n.title}`}>
+                {busyId === n.id ? tr('Closing…') : tr('Close this request for {parent}', { parent })}
+              </Spoken>
             </button>
           )}
 
@@ -180,7 +187,8 @@ export default function FamilyNeedsForParent({
               </button>
               <button
                 type="button"
-                onClick={() => setConfirmId(null)}
+                autoFocus
+                onClick={() => closeAndFocus(() => setConfirmId(null), `close-${n.id}`)}
                 style={{
                   minHeight: '44px', padding: '10px 18px',
                   background: 'transparent', color: 'var(--ink-3)',
@@ -342,6 +350,7 @@ export default function FamilyNeedsForParent({
           </div>
         </form>
       )}
+      <LeaveDialog isWriting={isWriting} />
     </div>
   );
 }

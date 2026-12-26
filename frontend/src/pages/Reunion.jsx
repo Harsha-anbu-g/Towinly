@@ -29,14 +29,14 @@ function Row({ reunion, last }) {
         borderBottom: last ? 'none' : '1px solid var(--border)',
       }}
     >
-<Spoken words={tr('{institution}. {stage}', { institution: reunion.institution, stage })}>
-      <span style={{ flex: 1 }}>
-        <span style={{ display: 'block', fontFamily: 'var(--font-display)', fontSize: 20, color: 'var(--ink)', letterSpacing: '-0.01em' }}>{reunion.institution}</span>
-        <span style={{ display: 'block', fontSize: 'var(--text-sm)', color: stopped ? 'var(--ink-4)' : 'var(--blue-deep)', marginTop: 2 }}>{stage}</span>
-        <span style={{ display: 'block', fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', marginTop: 2 }}>{guestLine(reunion)}</span>
-      </span>
-      <ChevronRight size={18} color="var(--ink-4)" aria-hidden="true" />
-</Spoken>
+      <Spoken words={tr('{institution}. {stage}', { institution: reunion.institution, stage })}>
+        <span style={{ flex: 1 }}>
+          <span style={{ display: 'block', fontFamily: 'var(--font-display)', fontSize: 20, color: 'var(--ink)', letterSpacing: '-0.01em' }}>{reunion.institution}</span>
+          <span style={{ display: 'block', fontSize: 'var(--text-sm)', color: stopped ? 'var(--ink-4)' : 'var(--blue-deep)', marginTop: 2 }}>{stage}</span>
+          <span style={{ display: 'block', fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', marginTop: 2 }}>{guestLine(reunion)}</span>
+        </span>
+        <ChevronRight size={18} color="var(--ink-4)" aria-hidden="true" />
+      </Spoken>
     </Link>
   );
 }
@@ -93,7 +93,7 @@ export default function Reunion() {
             {list === null ? (
               <p style={{ color: 'var(--ink-slate)' }}>{tr('Loading…')}</p>
             ) : failed ? (
-              <p style={{ color: 'var(--ink-slate)' }}>
+              <p role="alert" style={{ color: 'var(--ink-slate)' }}>
                 {tr('Could not load your reunions.')}{' '}
                 <button type="button" className="btn-text" onClick={load}>{tr('Try again')}</button>
               </p>

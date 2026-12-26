@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { previewAccountDeletion, deleteAdminUser } from '../api/admin';
+import { useToast } from '../context/useToast';
 import ConfirmDialog from './ConfirmDialog';
 import { tr } from '../i18n';
 
@@ -21,6 +22,7 @@ import { tr } from '../i18n';
  * here" — so it says plainly that it could not look.
  */
 export default function DeleteUserButton({ userId, style, onDeleted }) {
+  const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -45,7 +47,13 @@ export default function DeleteUserButton({ userId, style, onDeleted }) {
       await deleteAdminUser(userId);
       setOpen(false);
       onDeleted?.();
-    } catch {
+    } catch (err) {
+      if (!err?.response) {
+        toast.error(tr('We could not tell if that account was deleted. Please check the list.'));
+        setOpen(false);
+        onDeleted?.();
+        return;
+      }
       setMessage(tr('That account could not be deleted. Nothing was removed.'));
     } finally {
       setBusy(false);

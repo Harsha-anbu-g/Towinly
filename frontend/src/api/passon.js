@@ -15,6 +15,16 @@ export async function respondToKeyholderInvitation(id, decision) {
   return (await api.post(`/passon/keyholders/${id}/respond`, decision))?.data;
 }
 
+/** Return the boxes this person has agreed to hold a key for. */
+export async function listKeysIHold() {
+  return (await api.get('/passon/keyholders/held-by-me'))?.data;
+}
+
+/** Stop holding one key. The owner sees that this person has stepped back. */
+export async function giveKeyBack(id) {
+  return (await api.post(`/passon/keyholders/${id}/resign`))?.data;
+}
+
 /** Return the people holding keys for this account. */
 export async function listKeyholders() {
   return (await api.get('/passon/keyholders'))?.data;

@@ -1,7 +1,7 @@
-import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation, useNavigationType } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { useAuth } from './context/useAuth';
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react';
 import PageLoadBoundary from './components/PageLoadBoundary';
 import { ToastProvider } from './context/ToastContext';
 import { SosProvider } from './context/SosContext';
@@ -13,6 +13,7 @@ import AdminRoute from './components/AdminRoute';
 import { PrivateRoute, PublicRoute, ElderOnly } from './routes/guards';
 import SignedOutNotice from './components/SignedOutNotice';
 import PhoneAppRedirect from './components/PhoneAppRedirect';
+import { pageTitle } from './lib/pageTitle';
 import { tr } from './i18n';
 
 // Pages load when first opened (audit 2026-11-17: every page sat in one
@@ -110,7 +111,16 @@ function DashboardRouter() {
 }
 
 function ScrollShell({ children }) {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
+  const arrived = useNavigationType();
+  const shell = useRef(null);
+  const lastPath = useRef(pathname);
+  useLayoutEffect(() => {
+    document.title = pageTitle(pathname);
+    if (lastPath.current === pathname) return;
+    lastPath.current = pathname;
+    if (arrived !== 'POP' && !hash) shell.current.scrollTop = 0;
+  }, [pathname, hash, arrived]);
   // Pages that pin their own bottom UI (landing footer, chat composer, game
   // board, the full-height log-in and sign-up split) manage their own space;
   // everywhere else gets scroll room at the bottom so the Ask AI pill never
@@ -120,6 +130,7 @@ function ScrollShell({ children }) {
     || pathname === '/login' || pathname === '/register';
   return (
     <div
+      ref={shell}
       className={pinsOwnBottom ? 'app-scroll' : 'app-scroll app-scroll-clear'}
       style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}
     >

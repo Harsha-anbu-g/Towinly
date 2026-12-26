@@ -1,13 +1,19 @@
 import axios from 'axios';
 import { attachIdempotencyKey, settleIdempotencyKey } from '../lib/idempotency';
-import { dropTabSession, hasUnsavedWriting, sessionToken, SIGNED_OUT_EVENT } from '../lib/session';
+import { hasSomethingToLose } from '../lib/leaveQuestion';
+import { dropTabSession, noteSessionEnded, sessionToken, SIGNED_OUT_EVENT } from '../lib/session';
 import { currentLanguage } from '../i18n';
+
+const ANSWER_WITHIN_MS = 60000;
+const UPLOAD_WITHIN_MS = 300000;
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api',
+  timeout: ANSWER_WITHIN_MS,
 });
 
 api.interceptors.request.use((config) => {
+  if (config.data instanceof FormData) config.timeout = UPLOAD_WITHIN_MS;
   const token = sessionToken();
   if (token) config.headers.Authorization = `Bearer ${token}`;
   // The reader's chosen language, same as the app sends. A CORS-safelisted
@@ -31,17 +37,19 @@ api.interceptors.response.use(
   (error) => {
     settleIdempotencyKey(error?.config, false);
     const status = error?.response?.status;
-    const hadToken = !!error?.config?.headers?.Authorization;
+    const sentWith = error?.config?.headers?.Authorization;
+    // A late refusal of an older log-in must not end the newer one.
+    const hadToken = !!sentWith && sentWith === `Bearer ${sessionToken()}`;
     const onAuthPage = ['/', '/login', '/register'].includes(window.location.pathname);
     if (status === 401 && hadToken && !onAuthPage) {
       dropTabSession();
-      if (hasUnsavedWriting()) {
+      if (hasSomethingToLose()) {
         window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
         return Promise.reject(error);
       }
       error.leavingPage = true;
       // Tell the login page why the user is suddenly here (H9: help recover from errors).
-      try { sessionStorage.setItem('sessionExpired', '1'); } catch { /* ignore */ }
+      noteSessionEnded();
       window.location.assign('/login');
     }
     return Promise.reject(error);

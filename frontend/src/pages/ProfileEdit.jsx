@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Star as StarIcon } from 'lucide-react';
 import { useAuth } from '../context/useAuth';
@@ -10,6 +10,7 @@ import TrustBadge from '../components/TrustBadge';
 import TrustShell from '../components/TrustShell';
 import BlurFade from '../components/magic/BlurFade';
 import ConfirmDialog from '../components/ConfirmDialog';
+import LeaveDialog from '../components/LeaveDialog';
 import {
   listMyReviews,
   getMyProfile,
@@ -25,9 +26,13 @@ import { submitIdentityDocument } from '../api/auth';
 import LoadFailed from '../components/LoadFailed';
 import SmoothInput from '../components/SmoothInput';
 import TagInput from '../components/TagInput';
+import { askBeforeLeaving } from '../lib/leaveQuestion';
+import { withTyped } from '../lib/tags';
 import { isTooBig, tooBigMessage } from '../lib/uploads';
+import { isAlertDays } from '../lib/alertDays';
 import { parseServerDate } from '../lib/utils';
 import { dateLocale, tr } from '../i18n';
+import Spoken from '../components/Spoken';
 
 const MUTED = 'var(--ink-4)';
 const BORDER = 'var(--border)';
@@ -38,7 +43,8 @@ function computeAge(dobStr) {
   if (!dobStr) return null;
   const dob = new Date(`${dobStr.slice(0, 10)}T00:00:00`);
   const now = new Date();
-  const totalDays = Math.floor((now - dob) / (1000 * 60 * 60 * 24));
+  const dayNumber = (d) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / (1000 * 60 * 60 * 24);
+  const totalDays = dayNumber(now) - dayNumber(dob);
   let years = now.getFullYear() - dob.getFullYear();
   let months = now.getMonth() - dob.getMonth();
   let days = now.getDate() - dob.getDate();
@@ -54,6 +60,10 @@ function Stars({ rating }) {
     </span>
   );
 }
+
+const YOUNGEST = 18;
+const OLDEST = 150;
+const OLDEST_HELPER = 80;
 
 const Divider = () => (
   <div style={{ height: '1px', background: 'var(--border)', margin: '4px 0' }} />
@@ -90,9 +100,15 @@ export default function ProfileEdit() {
     skillsOffered: [],
     hobbies: [], occupation: '', gender: '', facebookUrl: '', instagramUrl: '', dateOfBirth: '',
   });
+  const [halfTyped, setHalfTyped] = useState({});
+  const savedForm = useRef(null);
+  const hasUnsavedProfile = () => savedForm.current !== null && (JSON.stringify(form) !== savedForm.current
+    || Object.values(halfTyped).some(word => word.trim()));
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
   const [reviews, setReviews] = useState([]);
+  const [reviewsFailed, setReviewsFailed] = useState(false);
+  const photoInput = useRef(null);
   const [profileData, setProfileData] = useState(null);
   const [profileState, setProfileState] = useState('loading');
   const [emContacts, setEmContacts] = useState([]);
@@ -121,6 +137,11 @@ export default function ProfileEdit() {
   const [locationMsg, setLocationMsg] = useState('');
   const [locationSaved, setLocationSaved] = useState(false);
 
+  const hasSomethingUnsaved = () => hasUnsavedProfile() || Boolean(photoFile || idFile)
+    || (editingPhone && newPhone.trim() !== (profileData?.phone || ''))
+    || (locationQuery.trim() !== '' && locationQuery.trim() !== (profileData?.city || ''))
+    || (emShowAdd && Boolean(emForm.name.trim() || emForm.phone.trim() || emForm.relationship.trim()));
+
   useEffect(() => {
     return () => { if (localPhotoPreview) URL.revokeObjectURL(localPhotoPreview); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -130,13 +151,17 @@ export default function ProfileEdit() {
     .then(rows => { setEmContacts(rows); setEmLoadState('ready'); })
     .catch(() => setEmLoadState('failed'));
 
+  const loadReviews = () => listMyReviews()
+    .then(rows => { setReviews(rows); setReviewsFailed(false); })
+    .catch(() => setReviewsFailed(true));
+
   const loadProfile = () => getMyProfile()
     .then(p => {
       setProfileData(p);
       if (p.city) setLocationQuery(p.city);
-      setForm({
+      const loaded = {
         name: p.name || '',
-        age: p.age || '',
+        age: String(p.age || ''),
         bio: p.bio || '',
         interests: p.interests || [],
         languages: p.languages || [],
@@ -148,13 +173,15 @@ export default function ProfileEdit() {
         facebookUrl: p.facebookUrl || '',
         instagramUrl: p.instagramUrl || '',
         dateOfBirth: p.dateOfBirth || '',
-      });
+      };
+      savedForm.current = JSON.stringify(loaded);
+      setForm(loaded);
       setProfileState('ready');
     })
     .catch(() => setProfileState('failed'));
 
   useEffect(() => {
-    listMyReviews().then(setReviews).catch(() => {});
+    loadReviews();
     if (isElder) loadEmContacts();
     loadProfile();
   // Mount-only load; isElder comes from the signed JWT and cannot change
@@ -166,6 +193,12 @@ export default function ProfileEdit() {
     value: form[key],
     onChange: e => setForm(p => ({ ...p, [key]: e.target.value })),
     className: 'field',
+  });
+  const tagBox = (key) => ({
+    value: form[key],
+    onChange: tags => setForm(p => ({ ...p, [key]: tags })),
+    draft: halfTyped[key],
+    onDraft: word => setHalfTyped(p => ({ ...p, [key]: word })),
   });
   async function savePhone() {
     const phone = newPhone.trim();
@@ -185,7 +218,7 @@ export default function ProfileEdit() {
   // so the user appears in "near me" results without needing GPS.
   async function saveLocation() {
     const q = locationQuery.trim();
-    if (!q) return;
+    if (!q) { setLocationMsg(tr("Your town can't be removed here, only changed.")); return; }
     setSavingLocation(true); setLocationMsg(''); setLocationSaved(false);
     try {
       const data = await findLocation(q);
@@ -225,7 +258,11 @@ export default function ProfileEdit() {
     const file = e.target.files[0];
     if (!file) return;
     // Stop it here rather than let the server answer 500 with nothing readable.
-    if (isTooBig(file)) { setPhotoFile(null); setPhotoMsg(tooBigMessage()); return; }
+    if (isTooBig(file)) {
+      if (localPhotoPreview) URL.revokeObjectURL(localPhotoPreview);
+      setLocalPhotoPreview(null); setPhotoFile(null); setPhotoMsg(tooBigMessage());
+      return;
+    }
     if (localPhotoPreview) URL.revokeObjectURL(localPhotoPreview);
     setLocalPhotoPreview(URL.createObjectURL(file));
     setPhotoFile(file);
@@ -253,10 +290,11 @@ export default function ProfileEdit() {
 
   async function addEmContact(e) {
     e.preventDefault();
+    if (!isAlertDays(emForm.inactivityDays)) { setEmMsg(tr('Enter between 1 and 30 days.')); return; }
     setEmAdding(true); setEmMsg('');
     try {
-      const res = await addEmergencyContact({ ...emForm, inactivityDays: Number(emForm.inactivityDays) });
-      setEmContacts(prev => [...prev, res]);
+      await addEmergencyContact({ ...emForm, inactivityDays: Number(emForm.inactivityDays) });
+      await loadEmContacts();
       setEmForm({ name: '', phone: '', relationship: '', inactivityDays: 5 });
       setEmShowAdd(false);
       setEmMsg(tr('Contact added.'));
@@ -276,34 +314,52 @@ export default function ProfileEdit() {
     } finally { setEmRemoving(false); }
   }
 
+  function profileRefusal(mine, age) {
+    if (!mine.dateOfBirth && JSON.parse(savedForm.current).dateOfBirth) {
+      return tr("Your date of birth can't be removed here, only changed.");
+    }
+    if (!mine.dateOfBirth && !String(mine.age).trim()) return tr('Please add your age or your date of birth.');
+    if (!(age >= YOUNGEST)) return tr('Towinly is for people aged 18 and over.');
+    if (user?.role === 'HELPER' && age > OLDEST_HELPER) return tr('Please use 80 or less.');
+    if (age > OLDEST) return tr('Please check your age.');
+    return '';
+  }
+
   async function save(e) {
     e.preventDefault(); setSaving(true); setMsg('');
-    const computedAge = form.dateOfBirth
-      ? (computeAge(form.dateOfBirth)?.years ?? Number(form.age))
-      : Number(form.age);
+    const mine = { ...form };
+    Object.entries(halfTyped).forEach(([key, word]) => { mine[key] = withTyped(form[key], word); });
+    setForm(mine);
+    setHalfTyped({});
+    const computedAge = mine.dateOfBirth
+      ? (computeAge(mine.dateOfBirth)?.years ?? Number(mine.age))
+      : Number(mine.age);
+    const refusal = profileRefusal(mine, computedAge);
+    if (refusal) { setMsg(refusal); setSaving(false); return; }
     try {
       if (isElder) {
         await saveElderProfile({
-          name: form.name, age: computedAge, bio: form.bio,
-          interests: form.interests, languages: form.languages, lookingFor: form.lookingFor,
-          facebookUrl: form.facebookUrl || null,
-          instagramUrl: form.instagramUrl || null,
-          occupation: form.occupation || null,
-          gender: form.gender || null,
-          dateOfBirth: form.dateOfBirth || null,
+          name: mine.name, age: computedAge, bio: mine.bio,
+          interests: mine.interests, languages: mine.languages, lookingFor: mine.lookingFor,
+          facebookUrl: mine.facebookUrl || null,
+          instagramUrl: mine.instagramUrl || null,
+          occupation: mine.occupation || null,
+          gender: mine.gender || null,
+          dateOfBirth: mine.dateOfBirth || null,
         });
       } else {
         await saveHelperProfile({
-          name: form.name, age: computedAge, bio: form.bio,
-          skillsOffered: form.skillsOffered, languages: form.languages,
-          hobbies: form.hobbies,
-          occupation: form.occupation,
-          gender: form.gender || null,
-          facebookUrl: form.facebookUrl,
-          instagramUrl: form.instagramUrl,
-          dateOfBirth: form.dateOfBirth || null,
+          name: mine.name, age: computedAge, bio: mine.bio,
+          skillsOffered: mine.skillsOffered, languages: mine.languages,
+          hobbies: mine.hobbies,
+          occupation: mine.occupation,
+          gender: mine.gender || null,
+          facebookUrl: mine.facebookUrl,
+          instagramUrl: mine.instagramUrl,
+          dateOfBirth: mine.dateOfBirth || null,
         });
       }
+      savedForm.current = JSON.stringify(mine);
       setMsg(tr('Profile saved.'));
     } catch (err) { setMsg(err?.response?.data?.message || tr('Failed to save. Try again.')); }
     finally { setSaving(false); }
@@ -369,18 +425,18 @@ export default function ProfileEdit() {
                 </p>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '12px' }}>
                   <input type="file" accept="image/*" id="photo-upload" onChange={handlePhotoSelect}
-                    style={{ display: 'none' }} />
-                  <label htmlFor="photo-upload" className="ghost-btn"
-                    style={{ fontSize: 'var(--text-sm)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', minHeight: '44px', boxSizing: 'border-box', whiteSpace: 'nowrap' }}>
+                    ref={photoInput} aria-label={tr('Change photo')} style={{ display: 'none' }} />
+                  <button type="button" onClick={() => photoInput.current.click()} className="ghost-btn"
+                    style={{ fontSize: 'var(--text-sm)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', minHeight: '44px', boxSizing: 'border-box', textAlign: 'center' }}>
                     {photoFile ? photoFile.name.slice(0, 14) + '…' : tr('Change photo')}
-                  </label>
+                  </button>
                   {photoFile && (
                     <button onClick={uploadPhoto} disabled={uploadingPhoto} className="primary-btn"
                       style={{ fontSize: 'var(--text-sm)', minHeight: '44px' }}>
                       {uploadingPhoto ? tr('Uploading…') : tr('Upload')}
                     </button>
                   )}
-                  {photoMsg && <p style={{ fontSize: 'var(--text-sm)', color: 'var(--blue-deep)', margin: 0 }}>{photoMsg}</p>}
+                  {photoMsg && <p role="status" style={{ fontSize: 'var(--text-sm)', color: 'var(--blue-deep)', margin: 0 }}>{photoMsg}</p>}
                 </div>
               </div>
               {profileData && (profileData.trustScore != null || profileData.trustTier) && (
@@ -432,8 +488,7 @@ export default function ProfileEdit() {
                     {id => (
                       <TagInput
                         id={id}
-                        value={form.languages}
-                        onChange={tags => setForm(p => ({ ...p, languages: tags }))}
+                        {...tagBox('languages')}
                         placeholder={tr('Type a language, press Enter…')}
                         style={{ width: '100%', boxSizing: 'border-box' }}
                       />
@@ -447,8 +502,7 @@ export default function ProfileEdit() {
                         {id => (
                           <TagInput
                             id={id}
-                            value={form.interests}
-                            onChange={tags => setForm(p => ({ ...p, interests: tags }))}
+                            {...tagBox('interests')}
                             placeholder={tr('Type an interest, press Enter…')}
                             style={{ width: '100%', boxSizing: 'border-box' }}
                           />
@@ -474,8 +528,7 @@ export default function ProfileEdit() {
                         {id => (
                           <TagInput
                             id={id}
-                            value={form.hobbies}
-                            onChange={tags => setForm(p => ({ ...p, hobbies: tags }))}
+                            {...tagBox('hobbies')}
                             placeholder={tr('Type a hobby, press Enter…')}
                             style={{ width: '100%', boxSizing: 'border-box' }}
                           />
@@ -486,8 +539,7 @@ export default function ProfileEdit() {
                         {id => (
                           <TagInput
                             id={id}
-                            value={form.skillsOffered}
-                            onChange={tags => setForm(p => ({ ...p, skillsOffered: tags }))}
+                            {...tagBox('skillsOffered')}
                             placeholder={tr('Type a skill, press Enter…')}
                             style={{ width: '100%', boxSizing: 'border-box' }}
                           />
@@ -544,7 +596,7 @@ export default function ProfileEdit() {
                           </button>
                         </div>
                         {locationMsg && (
-                          <p style={{ fontSize: '13px', color: 'var(--red-mild)', margin: '8px 0 0' }}>
+                          <p role="alert" style={{ fontSize: '13px', color: 'var(--red-mild)', margin: '8px 0 0' }}>
                             {locationMsg}
                           </p>
                         )}
@@ -601,8 +653,8 @@ export default function ProfileEdit() {
 
                 {/* Phone */}
                 <div style={{ border: '1.5px solid var(--border)', borderRadius: '14px', padding: '18px', marginBottom: '12px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <div style={{ minWidth: 0 }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 12px', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <div>
                       <p style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink)' }}>{tr('Phone number')}</p>
                       <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-3)', margin: '2px 0 0' }}>{profileData?.phone || tr('No number on file')}</p>
                     </div>
@@ -632,8 +684,8 @@ export default function ProfileEdit() {
 
                 {/* ID */}
                 <div style={{ border: '1.5px solid var(--border)', borderRadius: '14px', padding: '18px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <div style={{ minWidth: 0 }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 12px', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <div>
                       <p style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink)' }}>{tr('ID document')}</p>
                       <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-3)', margin: '2px 0 0' }}>{tr("Driver's licence or passport")}</p>
                     </div>
@@ -660,7 +712,7 @@ export default function ProfileEdit() {
                       )}
                     </div>
                   )}
-                  {idMsg && <p style={{ fontSize: 'var(--text-sm)', color: idMsg === tr('ID uploaded. Verification pending review.') ? 'var(--blue-deep)' : MUTED, fontWeight: 500 }}>{idMsg}</p>}
+                  {idMsg && <p role="status" style={{ fontSize: 'var(--text-sm)', color: idMsg === tr('ID uploaded. Verification pending review.') ? 'var(--blue-deep)' : MUTED, fontWeight: 500 }}>{idMsg}</p>}
                 </div>
               </div>
             </BlurFade>
@@ -700,6 +752,11 @@ export default function ProfileEdit() {
                             <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-3)', margin: '1px 0 0' }}>
                               {c.relationship ? `${c.relationship} · ` : ''}{c.phone}
                             </p>
+                            {c.needsCountryCode && (
+                              <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink)', margin: '2px 0 0' }}>
+                                {tr("Texts may not reach this number. Remove it, then add it again with its country code.")}
+                              </p>
+                            )}
                           </div>
                           <button type="button" onClick={() => setEmPendingRemove(c)} className="danger-text" style={{
                             flexShrink: 0, background: 'transparent',
@@ -708,7 +765,9 @@ export default function ProfileEdit() {
                             minHeight: '44px',
                             fontFamily: 'inherit', cursor: 'pointer',
                           }}>
-                            {tr('Remove')}
+                            <Spoken words={`${tr('Remove')}, ${c.name}`}>
+                              {tr('Remove')}
+                            </Spoken>
                           </button>
                         </div>
                       ))}
@@ -775,7 +834,7 @@ export default function ProfileEdit() {
                   </p>
                   <button
                     type="button"
-                    onClick={() => navigate('/family')}
+                    onClick={() => askBeforeLeaving(() => navigate('/family'))}
                     className="ghost-btn"
                     style={{ width: '100%', fontSize: 'var(--text-sm)', minHeight: '44px' }}
                   >
@@ -793,7 +852,8 @@ export default function ProfileEdit() {
                     <span style={{ fontSize: '16px', color: 'var(--ink-4)' }}>({reviews.length})</span>
                   )}
                 </h2>
-                {reviews.length === 0 && (
+                {reviewsFailed && <LoadFailed onRetry={loadReviews} />}
+                {!reviewsFailed && reviews.length === 0 && (
                   <div className="empty" style={{ textAlign: 'center', padding: '24px 0' }}>
                     <div style={{ width: '48px', height: '48px', borderRadius: '14px', background: 'var(--surface)', border: '1px solid var(--blue-soft)', margin: '0 auto 12px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       <StarIcon size={20} color={STAR_GOLD} strokeWidth={2} fill={STAR_GOLD} />
@@ -872,7 +932,7 @@ export default function ProfileEdit() {
                 {profileData && profileData.hasPassword !== undefined && (
                   <button
                     type="button"
-                    onClick={() => navigate('/profile/change-password')}
+                    onClick={() => askBeforeLeaving(() => navigate('/profile/change-password'))}
                     className="ghost-btn"
                     style={{ width: '100%', fontSize: 'var(--text-sm)', minHeight: '44px', marginBottom: '10px' }}
                   >
@@ -887,6 +947,7 @@ export default function ProfileEdit() {
         </div>
       </div>
 
+      <LeaveDialog isWriting={hasSomethingUnsaved} />
 
       <ConfirmDialog
         open={!!emPendingRemove}

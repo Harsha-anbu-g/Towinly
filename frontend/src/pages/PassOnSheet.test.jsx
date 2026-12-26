@@ -195,8 +195,8 @@ describe('the saved one-page copy', () => {
     api.get.mockRejectedValue(new Error('offline'))
     renderPage()
 
-    expect(await screen.findByText('We could not get your copy ready. Please try again.'))
-      .toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent("We couldn't load this right now.")
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
   })
 
   // An empty box and nobody asked is the ordinary state of somebody who has just started, and

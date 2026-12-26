@@ -115,7 +115,7 @@ function ReportForm({ itemId, sending, error, onCancel, onSend }) {
         <textarea id={noteId} name={noteId} rows={3} className="field" style={{ resize: 'vertical' }} />
       </div>
 
-      {error && <p style={errorStyle}>{error}</p>}
+      {error && <p role="alert" style={errorStyle}>{error}</p>}
 
       <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
         <button type="submit" disabled={sending} style={fillBtn}>

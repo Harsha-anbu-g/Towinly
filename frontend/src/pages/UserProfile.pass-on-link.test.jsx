@@ -52,7 +52,7 @@ describe('A profile — the way in to what that person passes on', () => {
     renderProfile()
     const link = await screen.findByRole('link', { name: /^What Margaret passes on/ })
     expect(link).toHaveAttribute('href', `/passed-on/${MARGARET}`)
-    expect(link).toHaveTextContent('Her stories, and any letter she wrote to you.')
+    expect(link).toHaveTextContent('Their stories, and any letter they wrote to you.')
   })
 
   it('offers it on a profile that is both, because she is still an elder', async () => {

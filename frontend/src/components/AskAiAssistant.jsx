@@ -19,6 +19,8 @@ const MotionSpan = motion.span;
 
 const SFD = `-apple-system, 'SF Pro Display', system-ui, sans-serif`;
 const SF = `-apple-system, 'SF Pro Text', system-ui, sans-serif`;
+const SOLID_WASH = 'linear-gradient(var(--blue-wash), var(--blue-wash)), var(--canvas)';
+const SOLID_TINT = 'linear-gradient(var(--blue-tint), var(--blue-tint)), var(--canvas)';
 
 const GREETING = {
   role: 'assistant',
@@ -47,9 +49,17 @@ function speakableText(text) {
   return String(text ?? '').replace(/\*+/g, '').replace(/^\s*[-•]\s+/gm, '');
 }
 
+const voiceLanguage = () => dateLocale(navigator.language?.startsWith('en') ? navigator.language : 'en-US');
+
+// ISSUE-003: the widget stays mounted across logout/login, so each signed-in
+// user gets a fresh chat, and nobody meets the last person's on a shared device.
 export default function AskAiAssistant() {
-  const { pathname } = useLocation();
   const { user } = useAuth();
+  return <AskAiChat key={user?.userId ?? 'guest'} />;
+}
+
+function AskAiChat() {
+  const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([GREETING]);
   const [input, setInput] = useState('');
@@ -57,15 +67,19 @@ export default function AskAiAssistant() {
   const [speakingIdx, setSpeakingIdx] = useState(null);
   const [listening, setListening] = useState(false);
 
-  // ISSUE-003: the widget stays mounted across logout/login, so one person's
-  // conversation would otherwise carry over to the next account on a shared
-  // device. Reset the chat whenever the signed-in user changes.
-  const userId = user?.userId ?? null;
+  const [micNote, setMicNote] = useState('');
+  const hidden = pathname === '/' || pathname.startsWith('/messages/') || pathname === '/feedback';
+  const [seenPath, setSeenPath] = useState(pathname);
+  if (seenPath !== pathname) {
+    setSeenPath(pathname);
+    if (hidden) setOpen(false);
+  }
+
+  const mounted = useRef(true);
   useEffect(() => {
-    setMessages([GREETING]);
-    setInput('');
-    setOpen(false);
-  }, [userId]);
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
 
   const scrollRef = useRef(null);
   const inputRef = useRef(null);
@@ -78,8 +92,7 @@ export default function AskAiAssistant() {
     if (speakingIdx === idx) { setSpeakingIdx(null); return; }
     const utterance = new SpeechSynthesisUtterance(speakableText(content));
     utterance.rate = 0.95;
-    // Read French or Tamil with a French or Tamil voice, not an English one.
-    utterance.lang = dateLocale(navigator.language || 'en-US');
+    utterance.lang = voiceLanguage();
     utterance.onend = () => setSpeakingIdx(null);
     utterance.onerror = () => setSpeakingIdx(null);
     setSpeakingIdx(idx);
@@ -91,7 +104,8 @@ export default function AskAiAssistant() {
     if (!SpeechRec) return;
     if (listening) { recognitionRef.current?.stop(); return; }
     const rec = new SpeechRec();
-    rec.lang = dateLocale(navigator.language || 'en-US');
+    rec.lang = voiceLanguage();
+    setMicNote('');
     rec.interimResults = false;
     rec.maxAlternatives = 1;
     rec.onresult = (e) => {
@@ -100,7 +114,12 @@ export default function AskAiAssistant() {
       inputRef.current?.focus();
     };
     rec.onend = () => setListening(false);
-    rec.onerror = () => setListening(false);
+    rec.onerror = (e) => {
+      setListening(false);
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+        setMicNote(tr('The microphone is off for this page. Allow it in your browser, or type your question.'));
+      }
+    };
     recognitionRef.current = rec;
     setListening(true);
     rec.start();
@@ -113,6 +132,7 @@ export default function AskAiAssistant() {
     recognitionRef.current?.abort?.();
     setSpeakingIdx(null);
     setListening(false);
+    setMicNote('');
   }, [open]);
   useEffect(() => () => {
     if (canSpeak) window.speechSynthesis.cancel();
@@ -129,7 +149,9 @@ export default function AskAiAssistant() {
   // so Escape closes the dialog, not the whole chat.
   const [pendingConfirm, setPendingConfirm] = useState(null);
   const confirmRef = useRef(null);
+  const hiddenRef = useRef(hidden);
   const confirm = useCallback((opts) => new Promise((resolve) => {
+    if (hiddenRef.current) { resolve(false); return; }
     confirmRef.current = resolve;
     setPendingConfirm(opts);
   }), []);
@@ -139,14 +161,34 @@ export default function AskAiAssistant() {
     setPendingConfirm(null);
   };
 
+  useEffect(() => {
+    hiddenRef.current = hidden;
+    if (!hidden || !confirmRef.current) return;
+    confirmRef.current(false);
+    confirmRef.current = null;
+    setPendingConfirm(null);
+  }, [hidden]);
+
+  const fabRef = useRef(null);
+  const backToButton = useRef(false);
+  const closeByHand = useCallback(() => {
+    backToButton.current = true;
+    setOpen(false);
+  }, []);
+  useEffect(() => {
+    if (open || !backToButton.current) return;
+    backToButton.current = false;
+    fabRef.current?.focus();
+  }, [open]);
+
   // Focus the input when the panel opens; close on Escape.
   useEffect(() => {
     if (!open) return;
     const t = setTimeout(() => inputRef.current?.focus(), 250);
-    const onKey = (e) => { if (e.key === 'Escape' && !confirmRef.current) setOpen(false); };
+    const onKey = (e) => { if (e.key === 'Escape' && !confirmRef.current) closeByHand(); };
     window.addEventListener('keydown', onKey);
     return () => { clearTimeout(t); window.removeEventListener('keydown', onKey); };
-  }, [open]);
+  }, [open, closeByHand]);
 
   const send = useCallback(async (text) => {
     const question = (text ?? input).trim();
@@ -169,6 +211,7 @@ export default function AskAiAssistant() {
     let action = null;
     try {
       const data = await askAssistant({ message: question, history });
+      if (!mounted.current) return;
       setMessages((prev) => [...prev, { role: 'assistant', content: data.reply }]);
       action = data.action ?? null;
     } catch (err) {
@@ -176,9 +219,11 @@ export default function AskAiAssistant() {
         ...prev,
         {
           role: 'assistant',
-          content: err?.response?.status === 429
+          content: err?.response?.data?.code === 'ASK_AI_DAY_LIMIT'
+            ? tr('Ask AI has answered all it can today. Please come back tomorrow.')
+            : err?.response?.status === 429
             ? tr("You've asked a lot in a short time. Please wait a minute, then ask again.")
-            : tr("Sorry, I couldn't answer just now. Please try again in a moment, or use the Feedback button and the Towinly team will help."),
+            : tr("Sorry, I couldn't answer just now. Please try again in a moment, or use Give feedback in the menu and the Towinly team will help."),
         },
       ]);
     } finally {
@@ -196,7 +241,7 @@ export default function AskAiAssistant() {
   // Hide where it would cover a primary action: the live chat composer, the
   // feedback form itself, and the landing deck (user request 2026-07-06 —
   // first-time visitors get the guided walk with nothing floating over it).
-  if (pathname === '/' || pathname.startsWith('/messages/') || pathname === '/feedback') return null;
+  if (hidden) return null;
 
   const onlyGreeting = messages.length === 1;
 
@@ -205,6 +250,7 @@ export default function AskAiAssistant() {
       {/* Floating button */}
       {!open && (
         <button
+          ref={fabRef}
           onClick={() => setOpen(true)}
           aria-label={tr('Ask AI, the Towinly helper')}
           className="ask-ai-fab"
@@ -213,15 +259,14 @@ export default function AskAiAssistant() {
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
             /* Dimmed to the light-blue wash so the helpers stay quiet next to
                the page's real primary actions (user request 2026-07-05). */
-            background: 'var(--blue-wash)', color: 'var(--blue-deep)',
+            background: SOLID_WASH, color: 'var(--blue-deep)',
             /* Bold border — the one helper allowed to stand out (user request 2026-07-06). */
             border: '2px solid var(--blue)',
             borderRadius: '9999px', padding: '12px 20px',
             fontSize: 'var(--text-md, 16px)', fontWeight: 600, fontFamily: SF, cursor: 'pointer',
-            transition: 'background-color 150ms ease-out',
           }}
-          onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--blue-tint)'; }}
-          onMouseLeave={(e) => { e.currentTarget.style.background = 'var(--blue-wash)'; }}
+          onMouseEnter={(e) => { e.currentTarget.style.background = SOLID_TINT; }}
+          onMouseLeave={(e) => { e.currentTarget.style.background = SOLID_WASH; }}
         >
           <span style={{
             width: '30px', height: '30px', flexShrink: 0, borderRadius: '50%',
@@ -275,7 +320,7 @@ export default function AskAiAssistant() {
                 </p>
               </div>
               <button
-                onClick={() => setOpen(false)}
+                onClick={closeByHand}
                 aria-label={tr('Close chat')}
                 style={{
                   background: 'none', border: 'none', cursor: 'pointer', padding: '6px',
@@ -288,7 +333,7 @@ export default function AskAiAssistant() {
             </div>
 
             {/* Messages */}
-            <div ref={scrollRef} style={{
+            <div ref={scrollRef} role="log" style={{
               flex: 1, minHeight: 0, overflowY: 'auto', padding: '16px',
               display: 'flex', flexDirection: 'column', gap: '10px',
             }}>
@@ -303,6 +348,8 @@ export default function AskAiAssistant() {
               ))}
 
               {loading && <TypingDots />}
+
+              {micNote && <p role="alert" style={{ margin: 0, fontFamily: SF, fontSize: 'var(--text-sm, 15px)', color: 'var(--ink-slate)', lineHeight: 1.5 }}>{micNote}</p>}
 
               {onlyGreeting && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '4px' }}>

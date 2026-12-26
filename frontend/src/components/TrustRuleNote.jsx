@@ -5,6 +5,10 @@ import { tr } from '../i18n';
 const SF = `-apple-system, 'SF Pro Text', system-ui, sans-serif`;
 const STORAGE_KEY = 'towinly_trust_rule_explained';
 
+const isNew = () => {
+  try { return localStorage.getItem(STORAGE_KEY) !== 'true'; } catch { return true; }
+};
+
 /* The one-time note about when points count (trust tiers step 1): a friendship
    adds to the score once the elder has ended a help between the two. It shows
    only when the server speaks that rule, which it does by sending `counted` on
@@ -17,7 +21,7 @@ const STORAGE_KEY = 'towinly_trust_rule_explained';
    been dismissed. onSeeScore: when given, the note carries a "See your score"
    link. */
 export default function TrustRuleNote({ customers, onSeeScore }) {
-  const [visible, setVisible] = useState(() => localStorage.getItem(STORAGE_KEY) !== 'true');
+  const [visible, setVisible] = useState(isNew);
   const [loaded, setLoaded] = useState(null);
   const needsLoad = visible && customers === undefined;
 
@@ -36,7 +40,7 @@ export default function TrustRuleNote({ customers, onSeeScore }) {
   if (!visible || !cards.some((c) => typeof c.counted === 'boolean')) return null;
 
   const dismiss = () => {
-    localStorage.setItem(STORAGE_KEY, 'true');
+    try { localStorage.setItem(STORAGE_KEY, 'true'); } catch { /* storage blocked: it hides for this visit only */ }
     setVisible(false);
   };
   const pill = {

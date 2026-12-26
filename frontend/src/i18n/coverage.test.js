@@ -2,7 +2,7 @@
 // line keeps the English placeholders and *highlight* marks. Add English copy,
 // add its translations in src/i18n/fr.js and src/i18n/ta.js in the same change.
 import { describe, it, expect } from 'vitest'
-import { extractKeys } from '../../scripts/i18n-keys.mjs'
+import { extractKeys, untranslatedCopy } from '../../scripts/i18n-keys.mjs'
 import fr from './fr'
 import ta from './ta'
 
@@ -30,4 +30,8 @@ describe.each([
     const all = new Set(keys)
     expect(Object.keys(dict).filter((k) => !all.has(k))).toEqual([])
   })
+})
+
+it('no words reach the screen without going through tr()', () => {
+  expect(untranslatedCopy()).toEqual([])
 })

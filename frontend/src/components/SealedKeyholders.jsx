@@ -38,7 +38,9 @@ export default function SealedKeyholders({ setup, keyholders, undoing, onUndo, o
         <section style={settlingCard} aria-label={tr('Your box is set up')}>
           <h2 style={{ ...displayHead, fontSize: 'var(--text-lg)' }}>{SETUP.settling.title}</h2>
           <p style={{ fontSize: '17px', color: 'var(--ink-slate)', lineHeight: 1.6, margin: '10px 0 0' }}>
-            {SETUP.settling.body(listOfNames(standing.map(k => k.personName)))}
+            {standing.length > 0
+              ? SETUP.settling.body(listOfNames(standing.map(k => k.personName)))
+              : SETUP.settling.nobody}
           </p>
           <button
             type="button"

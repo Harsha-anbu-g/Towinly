@@ -2,6 +2,7 @@
 // it, so a wrong answer here shows up on every login path at once.
 import { describe, it, expect } from 'vitest'
 import { landingPathForRole } from './landingPath'
+import { markCheckinSeen } from './checkinSeen'
 
 describe('landingPathForRole', () => {
   it('sends elders to the daily check-in', () => {
@@ -10,6 +11,13 @@ describe('landingPathForRole', () => {
 
   it('sends BOTH to the daily check-in too — they are elders as well', () => {
     expect(landingPathForRole('BOTH')).toBe('/streaks')
+  })
+
+  it('shows the check-in once a day, then the dashboard', () => {
+    markCheckinSeen()
+    expect(landingPathForRole('ELDER')).toBe('/dashboard')
+    localStorage.clear()
+    expect(landingPathForRole('ELDER')).toBe('/streaks')
   })
 
   it('sends helpers to their dashboard, not the check-in', () => {

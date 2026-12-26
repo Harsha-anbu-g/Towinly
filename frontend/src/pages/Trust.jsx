@@ -468,7 +468,7 @@ export default function Trust() {
         )}
 
         {error && (
-          <div style={{ background: 'var(--red-tint)', border: '1px solid var(--red-line)', borderRadius: '14px', padding: '16px 20px', fontFamily: SF, fontSize: 'var(--text-sm)', color: 'var(--red-error)' }}>
+          <div role="alert" style={{ background: 'var(--red-tint)', border: '1px solid var(--red-line)', borderRadius: '14px', padding: '16px 20px', fontFamily: SF, fontSize: 'var(--text-sm)', color: 'var(--red-error)' }}>
             {error}
             <div style={{ marginTop: '12px' }}>
               <button type="button" className="ghost-btn" style={{ minHeight: '44px' }} onClick={() => { setError(''); setLoading(true); load(); }}>{tr('Try again')}</button>

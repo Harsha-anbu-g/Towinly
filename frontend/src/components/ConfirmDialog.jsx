@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { tr } from '../i18n';
 
@@ -25,31 +25,43 @@ function keepFocusInside(event, card) {
  *  - Flexibility & efficiency (H7): Esc cancels; Enter presses the button in focus.
  *
  * Controlled component — render it with `open` and handle `onConfirm` / `onCancel`.
+ * While a promise from `onConfirm` is running, both buttons wait.
  */
-export default function ConfirmDialog({
-  open,
+export default function ConfirmDialog({ open, ...rest }) {
+  return open ? <Question {...rest} /> : null;
+}
+
+function Question({
   title,
   message,
   confirmLabel = tr('Confirm'),
   cancelLabel = tr('Cancel'),
   danger = false,
-  loading = false,
+  loading: saving = false,
   onConfirm,
   onCancel,
 }) {
   const cardRef = useRef(null);
   const cancelRef = useRef(null);
   const confirmRef = useRef(null);
+  const [working, setWorking] = useState(false);
+  const loading = saving || working;
+
+  async function confirm() {
+    if (loading) return;
+    const running = onConfirm?.();
+    if (!running?.then) return;
+    setWorking(true);
+    try { await running; } finally { setWorking(false); }
+  }
 
   useEffect(() => {
-    if (!open) return;
     const cameFrom = document.activeElement;
     (danger ? cancelRef : confirmRef).current?.focus();
     return () => cameFrom?.focus?.();
-  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (!open) return;
     const onKey = (e) => {
       if (e.key === 'Escape') { e.preventDefault(); if (!loading) onCancel?.(); }
       if (e.key === 'Tab') keepFocusInside(e, cardRef.current);
@@ -62,9 +74,7 @@ export default function ConfirmDialog({
       window.removeEventListener('keydown', onKey);
       document.body.style.overflow = prev;
     };
-  }, [open, loading, onConfirm, onCancel]);
-
-  if (!open) return null;
+  }, [loading, onCancel]);
 
   const accent = danger ? 'var(--red-deep)' : 'var(--blue)';
 
@@ -86,6 +96,7 @@ export default function ConfirmDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="confirm-title"
+        aria-describedby={message ? 'confirm-message' : undefined}
         style={{
           background: 'var(--canvas)', borderRadius: '18px',
           maxWidth: '380px', width: '100%',
@@ -102,7 +113,7 @@ export default function ConfirmDialog({
             {title}
           </h3>
           {message && (
-            <p style={{ margin: 0, fontSize: '16px', color: 'var(--ink-slate-2)', lineHeight: 1.5 }}>
+            <p id="confirm-message" style={{ margin: 0, fontSize: '16px', color: 'var(--ink-slate-2)', lineHeight: 1.5 }}>
               {message}
             </p>
           )}
@@ -114,7 +125,7 @@ export default function ConfirmDialog({
           <button
             ref={cancelRef}
             onClick={() => { if (!loading) onCancel?.(); }}
-            disabled={loading}
+            aria-disabled={loading}
             style={{
               flex: '1 1 auto', minHeight: '44px', padding: '8px 16px',
               background: 'var(--canvas)', color: 'var(--ink-slate)',
@@ -127,8 +138,8 @@ export default function ConfirmDialog({
           </button>
           <button
             ref={confirmRef}
-            onClick={() => { if (!loading) onConfirm?.(); }}
-            disabled={loading}
+            onClick={confirm}
+            aria-disabled={loading}
             style={{
               flex: '1 1 auto', minHeight: '44px', padding: '8px 16px',
               background: accent, color: '#ffffff',

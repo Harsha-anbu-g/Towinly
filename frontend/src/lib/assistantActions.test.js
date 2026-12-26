@@ -82,9 +82,17 @@ describe('runAssistantAction', () => {
   })
 
   it('says so when the post fails and points to the form', async () => {
-    postHelpRequest.mockRejectedValueOnce(new Error('500'))
+    postHelpRequest.mockRejectedValueOnce({ response: { status: 404, data: {} } })
     const out = await runAssistantAction({ name: 'postHelpRequest', arguments: { title: 'A lift' } }, { confirm: yes })
     expect(out).toBe('Could not post the request. Please use Post Help.')
+  })
+
+  it('a refused post gives the server\'s reason, and a lost answer is never called a failure', async () => {
+    const ask = () => runAssistantAction({ name: 'postHelpRequest', arguments: { title: 'A lift' } }, { confirm: yes })
+    postHelpRequest.mockRejectedValueOnce({ response: { status: 400, data: { message: 'Please give a shorter title.' } } })
+    expect(await ask()).toBe('Please give a shorter title.')
+    postHelpRequest.mockRejectedValueOnce(new Error('timeout'))
+    expect(await ask()).toMatch(/could not tell if your request was posted/)
   })
 
   it('runs the check-in through the registry', async () => {
@@ -93,4 +101,14 @@ describe('runAssistantAction', () => {
     expect(checkInToday).toHaveBeenCalledTimes(1)
     expect(out).toBe('Done. You are checked in for today.')
   })
+})
+
+it('tells the open page that something changed, after a yes that worked', async () => {
+  const heard = vi.fn()
+  window.addEventListener('towinly:changed', heard)
+  await runAssistantAction({ name: 'checkInToday', arguments: {} }, { confirm: async () => false })
+  expect(heard).not.toHaveBeenCalled()
+  await runAssistantAction({ name: 'checkInToday', arguments: {} }, { confirm: async () => true })
+  expect(heard).toHaveBeenCalledTimes(1)
+  window.removeEventListener('towinly:changed', heard)
 })

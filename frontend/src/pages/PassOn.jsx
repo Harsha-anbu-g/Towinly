@@ -5,6 +5,7 @@ import BlurFade from '../components/magic/BlurFade';
 import LoadFailed from '../components/LoadFailed';
 import SegmentedTabs from '../components/SegmentedTabs';
 import ConfirmDialog from '../components/ConfirmDialog';
+import LeaveDialog from '../components/LeaveDialog';
 import PassOnItemForm from '../components/PassOnItemForm';
 import PassOnItemCard from '../components/PassOnItemCard';
 import SealedSetup from '../components/SealedSetup';
@@ -28,7 +29,7 @@ import { listFamilyLinks } from '../api/family';
 import { listMyConnections } from '../api/connections';
 import { useToast } from '../context/useToast';
 import { hasUnsavedWriting } from '../lib/session';
-import { useLeaveGuard } from '../lib/useLeaveGuard';
+import { askBeforeLeaving } from '../lib/leaveQuestion';
 import {
   ANYONE_CHECK, LETTERS, NOT_A_WILL, pageLead, SEALED_BOX, SEALED_ITEMS, SETUP, STORY_BOX,
   TAKE_DOWN, TAKE_OUT_OF_BOX,
@@ -65,7 +66,6 @@ export default function PassOn() {
   const tab = TABS.some(t => t.id === searchParams.get('tab')) ? searchParams.get('tab') : 'stories';
   const tabsRef = useRef(null);
   const pageRef = useRef(null);
-  const [askLeave, setAskLeave] = useState(null);
 
   const [mine, setMine] = useState({ stories: [], letters: [] });
   const [people, setPeople] = useState([]);
@@ -78,7 +78,7 @@ export default function PassOn() {
   // reaches this state has ever been decrypted — see SealedItemSummary.
   const [sealedItems, setSealedItems] = useState([]);
   const [loaded, setLoaded] = useState(false);
-  const [failed, setFailed] = useState({ mine: false, sealed: false, family: false });
+  const [failed, setFailed] = useState({ mine: false, sealed: false, family: false, connections: false });
   const [writing, setWriting] = useState(null);   // { kind, item } while the form is open
   const [saving, setSaving] = useState(false);
   const [settingUp, setSettingUp] = useState(false);
@@ -93,15 +93,12 @@ export default function PassOn() {
   // when the strip has scrolled away, and without animation — navigation is not
   // the place for motion.
   const isWriting = () => hasUnsavedWriting(pageRef.current);
-  const leaveThen = (go) => { if (isWriting()) setAskLeave(() => go); else go(); };
-  const changeTab = (next) => { if (next !== tab) leaveThen(() => openTab(next)); };
+  const changeTab = (next) => { if (next !== tab) askBeforeLeaving(() => openTab(next)); };
   const openTab = (next) => {
     setSearchParams(next === 'stories' ? {} : { tab: next }, { replace: true });
     setWriting(null);
     tabsRef.current?.scrollIntoView({ block: 'nearest' });
   };
-
-  useLeaveGuard(isWriting, (leave) => setAskLeave(() => leave));
 
   const load = useCallback(() => {
     const sealedBox = Promise.all([getBoxSetup(), listKeyholders(), listSealedItems()])
@@ -121,7 +118,9 @@ export default function PassOn() {
       listFamilyLinks()
         .then(r => { setFailed(f => ({ ...f, family: false })); return r?.activeLinks || []; })
         .catch(() => { setFailed(f => ({ ...f, family: true })); return []; }),
-      listMyConnections().then(r => r || []).catch(() => []),
+      listMyConnections()
+        .then(r => { setFailed(f => ({ ...f, connections: false })); return r || []; })
+        .catch(() => { setFailed(f => ({ ...f, connections: true })); return []; }),
       sealedBox
         .then(() => setFailed(f => ({ ...f, sealed: false })))
         .catch(() => setFailed(f => ({ ...f, sealed: true }))),
@@ -135,14 +134,14 @@ export default function PassOn() {
 
   const openWriter = (kind, item = null) => {
     if (saving || (item && writing?.item?.id === item.id)) return;
-    leaveThen(() => setWriting({ kind, item }));
+    askBeforeLeaving(() => setWriting({ kind, item }));
   };
 
   async function save(payload) {
     // "Anyone" is the only audience that reaches people she has never met, so it
     // is the only one worth stopping for. Asking about every choice would train
     // her to tap through the one that matters.
-    if (payload.audience === 'EVERYONE' && !writing?.item) {
+    if (payload.audience === 'EVERYONE' && writing?.item?.audience !== 'EVERYONE') {
       setAskAnyone(payload);
       return;
     }
@@ -254,7 +253,10 @@ export default function PassOn() {
 
   const stories = mine.stories;
   const letters = mine.letters;
+  const peopleFailed = (failed.family || failed.connections) && people.length === 0;
   const writingHere = (kind) => writing?.kind === kind;
+  const boxNotSetUp = Boolean(setup) && !setup.armed;
+  const holdsLetters = letters.some(l => l.releaseWhen && l.releaseWhen !== 'NOW');
 
   return (
     <div style={{ minHeight: '100svh', background: 'var(--surface-pearl)', fontFamily: SFText }}>
@@ -291,9 +293,11 @@ export default function PassOn() {
                   kind="STORY"
                   initial={writing.item}
                   people={people}
+                  peopleFailed={peopleFailed}
+                  onRetryPeople={load}
                   saving={saving}
                   onSave={save}
-                  onCancel={() => setWriting(null)}
+                  onCancel={() => askBeforeLeaving(() => setWriting(null))}
                 />
               ) : (
                 <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '14px' }}>
@@ -344,13 +348,15 @@ export default function PassOn() {
                   kind="LETTER"
                   initial={writing.item}
                   people={people}
+                  peopleFailed={peopleFailed}
+                  onRetryPeople={load}
                   // Her Keyholders and her quorum live on the Sealed box tab, and
                   // without them nobody could ever ask for a held letter to be
                   // opened. Same state the tab itself reads, fetched once.
                   canHoldUntilGone={Boolean(setup?.armed)}
                   saving={saving}
                   onSave={save}
-                  onCancel={() => setWriting(null)}
+                  onCancel={() => askBeforeLeaving(() => setWriting(null))}
                   onGoToSealedBox={() => changeTab('sealed')}
                 />
               ) : (
@@ -371,6 +377,7 @@ export default function PassOn() {
                 <PassOnItemCard
                   key={item.id}
                   item={item}
+                  boxNotSetUp={boxNotSetUp}
                   onChange={l => openWriter('LETTER', l)}
                   onRemove={setPendingRemove}
                 />
@@ -388,7 +395,8 @@ export default function PassOn() {
                   decided anything, the three steps while she is deciding, and who
                   holds a key once she has. */}
               {settingUp && failed.family && <LoadFailed onRetry={load} />}
-              {settingUp && setup && !failed.family && (
+              {settingUp && setup && !failed.family && !loaded && <p style={{ color: 'var(--ink-slate)' }}>{tr('Loading…')}</p>}
+              {settingUp && setup && !failed.family && loaded && (
                 <SealedSetup
                   family={family}
                   setup={setup}
@@ -405,11 +413,12 @@ export default function PassOn() {
                   screen from her own things to the arrangement around them, and only the
                   first of those is something she came here to change. */}
               <div className="cols">
-              {!settingUp && setup?.armed && (
+              {!settingUp && setup && (setup.armed || sealedItems.length > 0) && (
                 <SealedItems
                   items={sealedItems}
+                  canAdd={setup.armed}
                   saving={saving}
-                  releaseContactEmail={setup?.releaseContactEmail}
+                  releaseContactEmail={setup.releaseContactEmail}
                   onAdd={addSealed}
                   onRemove={setPendingSealedRemove}
                   onReveal={openSealed}
@@ -427,8 +436,9 @@ export default function PassOn() {
               )}
               </div>
 
-              {!settingUp && failed.sealed && <LoadFailed onRetry={load} />}
-              {!settingUp && !(failed.sealed && !setup) && !setup?.armed && (
+              {!setup && !failed.sealed && <p style={{ color: 'var(--ink-slate)' }}>{tr('Loading…')}</p>}
+              {(!settingUp || !setup) && failed.sealed && <LoadFailed onRetry={load} />}
+              {!settingUp && setup && !setup.armed && (
                 <>
                   <SealedBoxTeaching />
                   <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
@@ -443,16 +453,7 @@ export default function PassOn() {
         )}
       </main>
 
-      <ConfirmDialog
-        open={askLeave !== null}
-        danger
-        title={tr('Leave without saving?')}
-        message={tr('What you have written here will be lost.')}
-        confirmLabel={tr('Leave')}
-        cancelLabel={tr('Keep writing')}
-        onConfirm={() => { setAskLeave(null); askLeave(); }}
-        onCancel={() => setAskLeave(null)}
-      />
+      <LeaveDialog isWriting={isWriting} />
 
       <ConfirmDialog
         open={askAnyone != null}
@@ -469,7 +470,9 @@ export default function PassOn() {
       <ConfirmDialog
         open={askUndo}
         title={SETUP.settling.confirmTitle}
-        message={SETUP.settling.confirmMessage}
+        message={holdsLetters
+          ? `${SETUP.settling.confirmMessage} ${SETUP.settling.heldLetters}`
+          : SETUP.settling.confirmMessage}
         confirmLabel={SETUP.settling.confirmYes}
         cancelLabel={SETUP.settling.confirmNo}
         loading={saving}
@@ -531,7 +534,7 @@ function peopleSheKnows(links, connections) {
  */
 function herFamilyList(links) {
   return (links || [])
-    .filter(l => l.status === 'ACTIVE' && l.otherUserId)
+    .filter(l => l.status === 'ACTIVE' && l.otherUserId && l.iAmElder !== false)
     .map(l => ({ id: l.otherUserId, name: l.otherUserName, note: l.relationship || tr('Family') }));
 }
 

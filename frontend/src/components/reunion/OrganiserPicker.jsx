@@ -68,14 +68,14 @@ export default function OrganiserPicker({ reunionId, onChosen }) {
               borderTop: i === 0 ? 'none' : '1px solid var(--border)', fontFamily: 'var(--font-body)',
             }}
           >
-<Spoken words={tr('Ask {name} to plan it. {why}', { name: c.name, why: whyAllowed(c) })}>
-            <Avatar name={c.name} photoUrl={c.photoUrl} size={44} />
-            <span style={{ flex: 1 }}>
-              <span style={{ display: 'block', fontSize: 17, fontWeight: 600, color: 'var(--ink)' }}>{c.name}</span>
-              <span style={{ display: 'block', fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', marginTop: 2 }}>{whyAllowed(c)}</span>
-            </span>
-            <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--blue-deep)' }}>{tr('Ask')}</span>
-</Spoken>
+            <Spoken words={tr('Ask {name} to plan it. {why}', { name: c.name, why: whyAllowed(c) })}>
+              <Avatar name={c.name} photoUrl={c.photoUrl} size={44} />
+              <span style={{ flex: 1 }}>
+                <span style={{ display: 'block', fontSize: 17, fontWeight: 600, color: 'var(--ink)' }}>{c.name}</span>
+                <span style={{ display: 'block', fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', marginTop: 2 }}>{whyAllowed(c)}</span>
+              </span>
+              <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--blue-deep)' }}>{tr('Ask')}</span>
+            </Spoken>
           </button>
         ))
       )}

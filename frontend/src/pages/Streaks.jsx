@@ -8,6 +8,7 @@ import { getMyStreak, checkInToday } from '../api/streaks';
 import { listFamilyLinks } from '../api/family';
 import { useToast } from '../context/useToast';
 import { tr } from '../i18n';
+import { markCheckinSeen } from '../lib/checkinSeen';
 
 const SFT = `-apple-system, 'SF Pro Text', system-ui, sans-serif`;
 const SKY = 'var(--blue)';
@@ -46,7 +47,18 @@ export default function Streaks() {
     .catch(() => setFailed(true))
     .finally(() => setLoading(false)), []);
 
-  useEffect(() => { loadStreak(); }, [loadStreak]);
+  useEffect(() => { markCheckinSeen(); }, []);
+
+  useEffect(() => {
+    const onVisible = () => { if (!document.hidden) loadStreak(); };
+    onVisible();
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('towinly:changed', onVisible);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('towinly:changed', onVisible);
+    };
+  }, [loadStreak]);
 
   // Who sees this check-in. Only the links where she sits in the elder seat —
   // the family she watches over herself are on the other side and see nothing.
@@ -65,7 +77,8 @@ export default function Streaks() {
   }, []);
 
   const [checkingIn, setCheckingIn] = useState(false);
-  const [justCheckedIn, setJustCheckedIn] = useState(false);
+  const [checkedInOn, setCheckedInOn] = useState(null);
+  const justCheckedIn = checkedInOn === new Date().toDateString();
   const alreadyDone = streak?.alreadyCheckedIn || justCheckedIn;
 
   async function handleCheckIn() {
@@ -76,7 +89,7 @@ export default function Streaks() {
       const r = await checkInToday();
       setStreak(r);
       setFailed(false);
-      setJustCheckedIn(true);
+      setCheckedInOn(new Date().toDateString());
     } catch (err) {
       toast.error(
         err?.response?.data?.message ||
@@ -114,7 +127,7 @@ export default function Streaks() {
             marginBottom: '20px', lineHeight: 1.15,
           }}>
             {alreadyDone
-              ? tr("Your family knows you're alright today.")
+              ? (familyNames.length > 0 ? tr("Your family knows you're alright today.") : tr('You checked in today.'))
               : tr("Let your family know you're alright.")}
           </h1>
 
@@ -205,7 +218,7 @@ export default function Streaks() {
         </div>
 
           {/* The run of days behind it — the reward, not the reason. */}
-          {failed
+          {failed && !streak
             ? <LoadFailed onRetry={loadStreak} />
             : <StreakCard streak={streak} loading={loading} justCheckedIn={justCheckedIn} />}
 

@@ -23,7 +23,7 @@ describe('AskAiAssistant history', () => {
 
   it('keeps a long conversation working: recent history only, question sent once', async () => {
     api.post.mockImplementation(async (_url, body) => ({ data: { reply: `Answer to ${body.message}` } }))
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     render(<MemoryRouter initialEntries={['/guide']}><AskAiAssistant /></MemoryRouter>)
     await user.click(screen.getByRole('button', { name: /ask ai/i }))
 

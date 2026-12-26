@@ -1,4 +1,4 @@
-import { tr } from '../i18n';
+import { dateLocale, tr } from '../i18n';
 const SFT = `-apple-system, 'SF Pro Text', system-ui, sans-serif`;
 // Kept days are trust green since 2026-11-15 (owner pick: match the app).
 const SKY = 'var(--trust-gold)';
@@ -8,7 +8,6 @@ const SKY = 'var(--trust-gold)';
 // per-day history. A rolling window keeps a 7-day run looking like seven days
 // whatever weekday it is.
 function buildWeek(streak) {
-  const labels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
@@ -25,7 +24,7 @@ function buildWeek(streak) {
     d.setDate(today.getDate() - (6 - i));
     const isToday = i === 6;
     const done = !!(runStart && last && d >= runStart && d <= last);
-    return { label: labels[(d.getDay() + 6) % 7], done, today: isToday && !done };
+    return { label: d.toLocaleDateString(dateLocale(), { weekday: 'narrow' }), done, today: isToday && !done };
   });
 }
 

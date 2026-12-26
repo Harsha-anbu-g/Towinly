@@ -1,7 +1,7 @@
 // Steps 3 to 6, the guest list. One row per person; the tools change with the
 // step: while finding, a state moves forward one click at a time; on the day,
-// "Arrived"; at the send-off, "Home".
-import { useState } from 'react';
+// "Arrived"; at the send-off, "Home", or "Arrived" for a guest missed on the day.
+import { useRef, useState } from 'react';
 import ConfirmDialog from '../ConfirmDialog';
 import {
   addReunionGuest,
@@ -10,6 +10,7 @@ import {
   removeReunionGuest,
   reunionErrorLine,
   setReunionGuestState,
+  undoReunionGuestArrival,
 } from '../../api/reunions';
 import { useToast } from '../../context/useToast';
 import { guestStateLabel } from '../../lib/reunionSteps';
@@ -38,9 +39,12 @@ export default function GuestList({ reunion, mode, canEdit, addPrimary = false, 
   const [note, setNote] = useState('');
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  const sending = useRef(false);
   const [removing, setRemoving] = useState(null);
 
   async function run(work, fallback) {
+    if (sending.current) return false;
+    sending.current = true;
     setBusy(true);
     try {
       const fresh = await work();
@@ -50,6 +54,7 @@ export default function GuestList({ reunion, mode, canEdit, addPrimary = false, 
       toast.error(reunionErrorLine(err, fallback));
       return false;
     } finally {
+      sending.current = false;
       setBusy(false);
     }
   }
@@ -67,6 +72,7 @@ export default function GuestList({ reunion, mode, canEdit, addPrimary = false, 
   const setState = (g, state) =>
     run(() => setReunionGuestState({ reunionId: reunion.id, guestId: g.id, state }), tr('Could not save that right now. Please try again.'));
   const arrived = (g) => run(() => checkInReunionGuest({ reunionId: reunion.id, guestId: g.id }), tr('Could not save that right now. Please try again.'));
+  const notArrived = (g) => run(() => undoReunionGuestArrival({ reunionId: reunion.id, guestId: g.id }), tr('Could not save that right now. Please try again.'));
   const home = (g) => run(() => confirmReunionGuestHome({ reunionId: reunion.id, guestId: g.id }), tr('Could not save that right now. Please try again.'));
   const remove = async () => {
     const ok = await run(() => removeReunionGuest({ reunionId: reunion.id, guestId: removing.id }), tr('Could not save that right now. Please try again.'));
@@ -84,19 +90,32 @@ export default function GuestList({ reunion, mode, canEdit, addPrimary = false, 
           ) : (
             <button type="button" className="btn-text" disabled={busy} onClick={() => setState(g, 'CANNOT_COME')}>{tr('Cannot come')}</button>
           )}
-          <button type="button" className="btn-text" disabled={busy} onClick={() => setRemoving(g)}><Spoken words={tr('Take {name} off the list', { name: g.name })}>{tr('Take off')}</Spoken></button>
+          <button type="button" className="btn-text" disabled={busy} onClick={() => setRemoving(g)}>
+            <Spoken words={tr('Take {name} off the list', { name: g.name })}>{tr('Take off')}</Spoken>
+          </button>
         </div>
       );
     }
-    if (mode === 'day' && g.state === 'COMING') {
-      return g.arrivedAt
-        ? <p style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--green-deep)', margin: '8px 0 0' }}>{tr('Arrived')}</p>
-        : <div style={{ marginTop: 8 }}><button type="button" style={chip} disabled={busy} onClick={() => arrived(g)}>{tr('Arrived')}</button></div>;
+    if ((mode === 'day' || mode === 'sendoff') && g.state === 'COMING' && !g.arrivedAt) {
+      return <div style={{ marginTop: 8 }}><button type="button" style={chip} disabled={busy} onClick={() => arrived(g)}>{tr('Arrived')}</button></div>;
+    }
+    if (mode === 'day' && g.arrivedAt) {
+      return (
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 8 }}>
+          <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--green-deep)' }}>{tr('Arrived')}</span>
+          <button type="button" className="btn-text" disabled={busy} onClick={() => notArrived(g)}>{tr('Undo')}</button>
+        </div>
+      );
     }
     if (mode === 'sendoff' && g.arrivedAt) {
       return g.homeAt
         ? <p style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--green-deep)', margin: '8px 0 0' }}>{tr('Home safe')}</p>
-        : <div style={{ marginTop: 8 }}><button type="button" style={chip} disabled={busy} onClick={() => home(g)}>{tr('Home')}</button></div>;
+        : (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+            <button type="button" style={chip} disabled={busy} onClick={() => home(g)}>{tr('Home')}</button>
+            <button type="button" className="btn-text" disabled={busy} onClick={() => notArrived(g)}>{tr('Did not come')}</button>
+          </div>
+        );
     }
     return null;
   };

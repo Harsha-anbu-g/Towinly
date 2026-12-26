@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import NavBar from '../components/NavBar';
 import BlurFade from '../components/magic/BlurFade';
@@ -96,6 +96,9 @@ function sectionOf(c) {
   return 'Elders';
 }
 
+const REFRESH_MS = 30000;
+const PANE_REFRESH_MS = 15000;
+
 export default function MessagesInbox({ pane = false, openId = null, openFamily = false, refreshKey = 0 }) {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -107,15 +110,17 @@ export default function MessagesInbox({ pane = false, openId = null, openFamily 
   const [journeyThreads, setJourneyThreads] = useState([]);
   const [tab, setTab] = useState(null);
 
+  const loaded = useRef(false);
+
   const loadChats = useCallback(() => listMyConnections()
-    .then(r => { setConnections(r); setFailed(false); })
-    .catch(() => setFailed(true))
+    .then(r => { loaded.current = true; setConnections(r); setFailed(false); })
+    .catch(() => { if (!loaded.current) setFailed(true); })
     .finally(() => setLoading(false)), []);
 
   const loadThreads = useCallback(() => {
     // Family updates threads a linked family member can read (their parents'
     // shared friendships at Ready to Meet or beyond).
-    getFamilyJourney().then(r => {
+    return getFamilyJourney().then(r => {
       const rows = [];
       for (const e of (r?.elders || [])) {
         for (const h of (e.sharedHelpers || [])) {
@@ -128,16 +133,13 @@ export default function MessagesInbox({ pane = false, openId = null, openFamily 
     }).catch(() => {});
   }, []);
 
-  useEffect(() => { loadThreads(); }, [loadThreads]);
+  useEffect(() => pollVisible(loadThreads, REFRESH_MS), [loadThreads]);
 
-  useEffect(() => {
-    if (pane) return pollVisible(loadChats, 15000);
-    loadChats();
-    return undefined;
-  }, [pane, loadChats, refreshKey]);
+  useEffect(() => pollVisible(loadChats, pane ? PANE_REFRESH_MS : REFRESH_MS), [pane, loadChats, refreshKey]);
 
   const retry = () => { loadChats(); loadThreads(); };
   const openChat = (path) => navigate(path, { replace: pane });
+
 
   // As a participant, my own shared friendships carry the same group thread.
   const participantThreads = connections
@@ -287,6 +289,8 @@ export default function MessagesInbox({ pane = false, openId = null, openFamily 
   const activeTab = [tab, !q && openTab].find(id => sections.some(s => s.id === id))
     || sections.find(s => s.id === openTab && s.rows.length > 0)?.id
     || (sections.find(s => s.rows.length > 0) || sections[0]).id;
+  const unreadIn = (id) => active.filter(c => sectionOf(c).toLowerCase() === id && c.unreadCount > 0
+    && (openFamily || c.id !== openId)).length;
   const currentSection = sections.find(s => s.id === activeTab);
 
   const skeletons = [0, 1, 2].map(i => (
@@ -363,7 +367,7 @@ export default function MessagesInbox({ pane = false, openId = null, openFamily 
   const tabStrip = (
     <div className="inbox-tabs" style={{ marginBottom: '18px' }}>
       <SegmentedTabs
-        segments={sections.map(s => ({ id: s.id, label: s.label }))}
+        segments={sections.map(s => ({ id: s.id, label: s.label, count: unreadIn(s.id), notify: true }))}
         value={activeTab}
         onChange={setTab}
         label={tr("Filter conversations by who they're with")}

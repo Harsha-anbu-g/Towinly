@@ -37,7 +37,7 @@ describe('Reunion', () => {
     api.post.mockResolvedValue({ data: { id: 'r9', step: 'ORGANISER' } })
     renderPage()
     const user = userEvent.setup()
-    await user.type(await screen.findByLabelText('Who do you want to see again?'), 'B.Sc. batch, Presidency College')
+    await user.type(await screen.findByLabelText('Who do you want to see?'), 'B.Sc. batch, Presidency College')
     await user.type(screen.getByLabelText('Which years?'), '1968 to 1971')
     await user.click(screen.getByRole('button', { name: 'Make the wish' }))
     await waitFor(() => expect(api.post).toHaveBeenCalledWith('/reunions', {

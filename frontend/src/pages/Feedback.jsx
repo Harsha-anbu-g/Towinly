@@ -29,23 +29,31 @@ const CONTACTS = [
   { icon: Camera, get label() { return tr('Instagram: harsha._.ag'); }, href: 'https://www.instagram.com/harsha._.ag' },
 ];
 
-function StarRating({ value, onChange }) {
+function StarRating({ label, value, onChange }) {
   const [hovered, setHovered] = useState(0);
   return (
-    <div style={{ display: 'flex', gap: '4px' }}>
+    <div role="group" aria-label={label} style={{ display: 'flex' }}>
       {[1, 2, 3, 4, 5].map(n => {
         const filled = n <= (hovered || value);
         return (
-          <Star
+          <button
             key={n}
-            size={20}
-            fill={filled ? 'var(--blue)' : 'none'}
-            color={filled ? 'var(--blue)' : 'var(--idle-grey)'}
-            style={{ cursor: 'pointer', transition: 'color 0.1s' }}
+            type="button"
+            aria-label={n === 1 ? tr('1 star') : tr('{n} stars', { n })}
+            aria-pressed={n <= value}
             onMouseEnter={() => setHovered(n)}
             onMouseLeave={() => setHovered(0)}
             onClick={() => onChange(value === n ? 0 : n)}
-          />
+            style={{ background: 'none', border: 'none', padding: '12px 4px', cursor: 'pointer', display: 'flex' }}
+          >
+            <Star
+              size={20}
+              fill={filled ? 'var(--blue)' : 'none'}
+              color={filled ? 'var(--blue)' : 'var(--idle-grey)'}
+              aria-hidden="true"
+              style={{ transition: 'color 0.1s' }}
+            />
+          </button>
         );
       })}
     </div>
@@ -141,7 +149,7 @@ export default function Feedback() {
           ) : (
             <div className="fb-card">
               {error && (
-                <div style={{
+                <div role="alert" style={{
                   background: 'var(--red-tint)', border: '1px solid var(--red-line)', borderRadius: '10px',
                   padding: '12px 16px', fontSize: 'var(--text-sm)', color: 'var(--red-error)',
                   marginBottom: '20px', fontFamily: SFText,
@@ -188,7 +196,7 @@ export default function Feedback() {
                     {RATINGS.map(({ key, label }) => (
                       <div key={key} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
                         <span style={{ fontFamily: SFText, fontSize: 'var(--text-sm)', color: 'var(--ink)' }}>{label}</span>
-                        <StarRating value={ratings[key] || 0} onChange={val => setRating(key, val)} />
+                        <StarRating label={label} value={ratings[key] || 0} onChange={val => setRating(key, val)} />
                       </div>
                     ))}
                   </div>

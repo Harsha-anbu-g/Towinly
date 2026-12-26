@@ -9,6 +9,7 @@ import ConfirmDialog from '../components/ConfirmDialog';
 import { useSos } from '../context/useSos';
 import { useToast } from '../context/useToast';
 import { listEmergencyContacts, addEmergencyContact, deleteEmergencyContact } from '../api/emergency';
+import { isAlertDays } from '../lib/alertDays';
 import LoadFailed from '../components/LoadFailed';
 import SmoothInput from '../components/SmoothInput';
 import Avatar from '../components/ui/Avatar';
@@ -43,10 +44,11 @@ export default function EmergencyContacts() {
 
   async function addContact(e) {
     e.preventDefault();
+    if (!isAlertDays(form.inactivityDays)) { setMsg(tr('Enter between 1 and 30 days.')); return; }
     setAdding(true); setMsg('');
     try {
-      const res = await addEmergencyContact({ ...form, inactivityDays: Number(form.inactivityDays) });
-      setContacts(prev => [...prev, res]);
+      await addEmergencyContact({ ...form, inactivityDays: Number(form.inactivityDays) });
+      await load();
       setForm({ name: '', phone: '', relationship: '', inactivityDays: 5 });
       toast.success(tr('Contact added.'));
       setShowAddForm(false);
@@ -113,7 +115,7 @@ export default function EmergencyContacts() {
               transition: 'background 0.2s',
             }}
           >
-            {sosSending ? tr('Sending…') : sosSent ? tr('SOS Sent') : tr('SOS: Call All Contacts Now')}
+            {sosSending ? tr('Sending…') : sosSent ? tr('SOS Sent') : tr('SOS: Text All Contacts Now')}
           </button>
           {sosMsg && (
             <p role="alert" style={{
@@ -242,6 +244,11 @@ export default function EmergencyContacts() {
                       <p style={{ fontSize: '16px', color: 'var(--ink)', fontWeight: 500, marginBottom: '2px' }}>
                         {c.phone}
                       </p>
+                      {c.needsCountryCode && (
+                        <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink)', marginBottom: '2px' }}>
+                          {tr("Texts may not reach this number. Remove it, then add it again with its country code.")}
+                        </p>
+                      )}
                       <p style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-4)' }}>
                         {tr('Alerts after {inactivityDays} inactive days', { inactivityDays: c.inactivityDays })}
                       </p>
@@ -254,12 +261,13 @@ export default function EmergencyContacts() {
                       color: 'var(--blue-deep)',
                       border: '1.5px solid var(--blue-soft)',
                       borderRadius: '9999px',
-                      padding: '10px 0',
+                      padding: '10px 16px',
                       fontSize: 'var(--text-sm)',
                       fontWeight: 600,
                       fontFamily: SFText,
                       cursor: 'pointer',
                       textDecoration: 'none',
+                      textAlign: 'center',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -274,7 +282,7 @@ export default function EmergencyContacts() {
                         color: 'var(--danger-ink)',
                         border: '1.5px solid var(--border)',
                         borderRadius: '9999px',
-                        padding: '10px 0',
+                        padding: '10px 16px',
                         fontSize: 'var(--text-sm)',
                         fontWeight: 600,
                         fontFamily: SFText,

@@ -110,6 +110,72 @@ export function extractKeys() {
   return [...keys].filter((k) => /[A-Za-z]/.test(k)).sort();
 }
 
+// What a string is for when it is not words on the screen.
+const DATA_ATTRS = /^(as|autoComplete|className|d|decoding|fill|href|htmlFor|id|inputMode|key|kind|loading|mode|name|pattern|rel|role|sizes|src|srcSet|stroke|stages|style|target|to|tone|transform|type|value|variant|viewBox)$/;
+const DATA_PROPS = /^(alignItems|animation|background\w*|blockSelector|behavior|border\w*|boxShadow|clipPath|color|cursor|display|event|flex\w*|font\w*|grid\w*|href|icon|inset|justifyContent|key|kind|margin\w*|method|mode|padding\w*|path|position|queryKey|reason|role|textDecoration|tone|transform|transition|type|url|variant)$/;
+const DATA_CALLS = /^(addEventListener|capture|dispatchEvent|encodeURIComponent|getItem|includes|matchMedia|closest|querySelector|querySelectorAll|removeEventListener|removeItem|replace|require|setItem|split|startsWith|track|warn|error)$/;
+
+// Names a file keeps in English inside, and shows through tr() further on.
+const SHOWN_THROUGH_TR = new Set([
+  'src/pages/ElderDashboard.jsx Requested',
+  'src/pages/HelperDashboard.jsx Requested',
+  'src/pages/MessagesInbox.jsx Elders',
+  'src/pages/MessagesInbox.jsx Family',
+  'src/pages/MessagesInbox.jsx Friends',
+  'src/pages/MessagesInbox.jsx Helpers',
+]);
+
+const readsAsCopy = (s) => {
+  const t = s.replace(/\s+/g, ' ').trim();
+  if (!/[A-Za-z]{2,}/.test(t) || t === 'Towinly') return false;
+  if (/^(https?:|mailto:|tel:|Bearer |[/#.;@]|--|\+\d|\(prefers-|rgba?\(|M\d)|cubic-bezier|sans-serif|\dpx|\}ms|\{\}=/.test(t)) return false;
+  return /\s/.test(t) || /^[A-Z][a-z]+[….!?]?$/.test(t);
+};
+
+/**
+ * Words a person would read that never go through tr(), as "file:line text".
+ * A module-level constant or list is left to extractKeys, which asks for its lines.
+ */
+export function untranslatedCopy() {
+  const found = [];
+  for (const rel of sourceFiles()) {
+    const ast = parse(readFileSync(join(ROOT, rel), 'utf8'), { sourceType: 'module', plugins: ['jsx'] });
+    const visit = (node, parents) => {
+      if (!node || typeof node.type !== 'string') return;
+      const text = node.type === 'StringLiteral' || node.type === 'JSXText' ? node.value
+        : node.type === 'TemplateLiteral' ? node.quasis.map((q) => q.value.cooked).join('{}') : null;
+      if (text !== null && readsAsCopy(text) && !isData(node, parents) && !SHOWN_THROUGH_TR.has(`${rel} ${text}`)) found.push(`${rel}:${node.loc.start.line} ${text.trim()}`);
+      for (const key of Object.keys(node)) {
+        if (key === 'loc') continue;
+        for (const child of [].concat(node[key])) visit(child, [...parents, node]);
+      }
+    };
+    visit(ast.program, []);
+  }
+  return found;
+}
+
+function isData(literal, parents) {
+  let inside = false; // within a function, or the value of an object's key
+  for (let i = parents.length - 1, child = literal; i >= 0; child = parents[i], i -= 1) {
+    const n = parents[i];
+    if (/CallExpression$/.test(n.type)) {
+      const name = n.callee.name ?? n.callee.property?.name;
+      if (name === 'tr' || (DATA_CALLS.test(name) && n.arguments.includes(child))) return true;
+    }
+    if (/^(Import|ThrowStatement|NewExpression|TaggedTemplate)/.test(n.type) || (n.source && n.source === child)) return true;
+    if (n.type === 'JSXAttribute' && DATA_ATTRS.test(n.name.name)) return true;
+    if (n.type === 'BinaryExpression' && n.operator !== '+') return true;
+    if (n.type === 'SwitchCase' && n.test === child) return true;
+    if (n.type === 'MemberExpression' && n.property === child) return true;
+    if (n.type === 'ObjectProperty') {
+      if (n.key === child || DATA_PROPS.test(n.key.name ?? n.key.value)) return true;
+      if (child.type !== 'ArrayExpression') inside = true;
+    }
+    if (/Function/.test(n.type) || n.type === 'ObjectMethod') inside = true;
+  }
+  return !inside;
+}
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   console.log(JSON.stringify(extractKeys(), null, 2));

@@ -21,7 +21,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   rows = [{ id: 'm', senderId: 'other', content: 'Hello', createdAt: '2026-12-01T10:00:00' }];
   api.get.mockImplementation(async url => url === '/connections'
-    ? { data: [{ id: 'c1', type: 'PEER' }] }
+    ? { data: [{ id: 'c1', type: 'PEER', status: 'ACTIVE' }] }
     : { data: { content: rows }, headers: { etag: '"1"' } });
   api.post.mockResolvedValue({});
 });
@@ -60,4 +60,11 @@ it('updates a read time even when the last row ID stays the same', async () => {
   await tick(5000);
   expect(screen.getByText(/Seen/)).toBeInTheDocument();
   expect(api.post).not.toHaveBeenCalled();
+});
+it.each([['ACTIVE', true], ['ENDED', false]])('an %s friendship shows its trust stage: %s', async (status, shown) => {
+  api.get.mockImplementation(async url => url === '/connections'
+    ? { data: [{ id: 'c1', type: 'HELPER', status, currentTrustLevel: 'TRUSTED' }] }
+    : { data: { content: rows }, headers: { etag: '"1"' } });
+  await openChat();
+  expect(screen.queryAllByText(/Fully trusted/i).length > 0).toBe(shown);
 });

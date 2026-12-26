@@ -176,9 +176,9 @@ export function termsSections(email) {
 export function privacySections(email) {
   return [
     { h: 'What we collect',
-      p: 'What you type when you join: a username, your email address, your date of birth, and '
-        + 'whether you are here as an elder, a helper, or for a family member. What you add '
-        + 'later: your name, a photo, a short bio, a phone number and roughly where you live. '
+      p: 'What you type when you join: a username, your email address, and whether you are '
+        + 'here as an elder, a helper, or for a family member. The phone app also asks for your '
+        + 'date of birth then. What you add later: your name, your date of birth, a photo, a short bio, a phone number and roughly where you live. '
         + 'What you make on Towinly: help requests, messages, reviews, stories, letters and '
         + 'anything you put in your Sealed box. And a little about the device you use, to keep '
         + 'the service safe.' },
@@ -236,7 +236,8 @@ export function privacySections(email) {
         + 'box: forget your password, reset it the way you always do, and your box is still '
         + 'there. The price of that is the sentence above. If anybody here were asked "could '
         + 'you just look?", the honest answer is yes, and we will not. Every time your box is '
-        + 'opened we write down when, and you can see that list.' },
+        + 'opened we write down when. That list is in the copy of your data, which you can ask '
+        + 'for in the phone app.' },
 
     { h: 'If the key is ever lost',
       p: 'Then everything in every Sealed box is gone. Not locked away somewhere. Gone. Nobody '

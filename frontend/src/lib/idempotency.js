@@ -6,7 +6,8 @@
 // offline, the server said "still working on it". That is the one case where the
 // write may already have happened, and the reused key lets the server answer with
 // the first result instead of saving it twice. Once a write succeeds its key is
-// dropped, so sending "ok" twice on purpose still sends two messages.
+// dropped, so sending "ok" twice on purpose still sends two messages. It also drops
+// the kept keys of the writes it undoes: block, unblock, block must block again.
 
 const WRITE_METHODS = new Set(['post', 'put', 'patch', 'delete']);
 // A retry after this long is treated as a new action.
@@ -29,6 +30,8 @@ export function newIdempotencyKey() {
 export function fingerprintOf(config) {
   const method = (config?.method || 'get').toLowerCase();
   if (!WRITE_METHODS.has(method)) return null;
+  // Each SOS is its own: a second one must never get the first one's answer back.
+  if (config.url === '/emergency/sos') return null;
   const data = config.data;
   if (typeof FormData !== 'undefined' && data instanceof FormData) return null;
   let body;
@@ -37,7 +40,32 @@ export function fingerprintOf(config) {
   } catch {
     return null;
   }
-  return `${method} ${config.url || ''} ${body}`;
+  return `${method} ${config.url || ''}${queryOf(config.params)} ${body}`;
+}
+
+function queryOf(params) {
+  const pairs = Object.entries(params ?? {}).filter(([, value]) => value !== undefined && value !== null);
+  return pairs.length ? `?${JSON.stringify(pairs.sort(([a], [b]) => (a < b ? -1 : 1)))}` : '';
+}
+
+// Writes that undo each other share one address.
+function addressOf(url) {
+  return (url || '')
+    .split('?')[0]
+    .replace(/\/(pause|resume)$/, '')
+    .replace(/^\/passon\/undo$/, '/passon/arm')
+    .replace(/^\/connections\/request$/, '/connections')
+    .replace(/^\/family\/requests$/, '/family/links');
+}
+
+// Two posts to one address are two things, like two messages, unless the post sets a switch.
+function isOverruledBy(kept, done) {
+  if (kept.method === 'post' && done.method === 'post' && kept.url === done.url) {
+    return done.url.endsWith('/family-visibility');
+  }
+  const address = addressOf(done.url);
+  const parent = done.method === 'delete' ? address.replace(/\/[^/]+$/, '') : null;
+  return [address, parent].includes(addressOf(kept.url));
 }
 
 export function attachIdempotencyKey(config, now = Date.now()) {
@@ -48,7 +76,13 @@ export function attachIdempotencyKey(config, now = Date.now()) {
   }
   const earlier = unanswered.get(fingerprint);
   const key = earlier ? earlier.key : newIdempotencyKey();
-  unanswered.set(fingerprint, { key, at: earlier ? earlier.at : now });
+  unanswered.set(fingerprint, {
+    key,
+    at: earlier ? earlier.at : now,
+    method: config.method.toLowerCase(),
+    url: config.url || '',
+    lost: false,
+  });
   config.headers = config.headers || {};
   if (typeof config.headers.set === 'function') config.headers.set(IDEMPOTENCY_HEADER, key);
   else config.headers[IDEMPOTENCY_HEADER] = key;
@@ -60,7 +94,16 @@ export function attachIdempotencyKey(config, now = Date.now()) {
 // server only remembers successes, so a failed attempt simply runs again.
 export function settleIdempotencyKey(config, succeeded) {
   const fingerprint = config?.idempotencyFingerprint;
-  if (fingerprint && succeeded) unanswered.delete(fingerprint);
+  const settled = fingerprint && unanswered.get(fingerprint);
+  if (!settled) return;
+  if (!succeeded) {
+    unanswered.set(fingerprint, { ...settled, lost: true });
+    return;
+  }
+  unanswered.delete(fingerprint);
+  for (const [fp, entry] of unanswered) {
+    if (entry.lost && isOverruledBy(entry, settled)) unanswered.delete(fp);
+  }
 }
 
 export function resetIdempotencyKeys() {

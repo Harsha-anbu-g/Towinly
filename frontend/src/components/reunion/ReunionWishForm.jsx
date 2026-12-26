@@ -25,7 +25,7 @@ export default function ReunionWishForm({ onSubmit, saving }) {
   return (
     <form onSubmit={submit} className="card" style={{ padding: 24, display: 'grid', gap: 16 }} noValidate>
       <div>
-        <label htmlFor="reunion-institution" style={label}>{tr('Who do you want to see again?')}</label>
+        <label htmlFor="reunion-institution" style={label}>{tr('Who do you want to see?')}</label>
         <input
           id="reunion-institution"
           className="field"

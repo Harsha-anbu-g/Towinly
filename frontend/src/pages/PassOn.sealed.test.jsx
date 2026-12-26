@@ -15,6 +15,8 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import PassOn from './PassOn'
+import { FROZEN } from '../components/passOnLocks'
+import { __setLanguageForTests, loadLanguage, tr } from '../i18n'
 
 vi.mock('../api/axios', () => ({
   default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
@@ -160,6 +162,19 @@ describe('what is in the box', () => {
     expect(await screen.findByText(
       'Your box is shut. There is nothing in it yet. Nobody can see what you put in but you.',
     )).toBeInTheDocument()
+  })
+
+  it('asks before Cancel throws half-written words away', async () => {
+    const user = userEvent.setup()
+    mockGet()
+    await openSealedTab()
+    await user.click(await screen.findByRole('button', { name: 'Put something in' }))
+    await user.type(screen.getByLabelText('Write it down'), 'The key is under the flowerpot')
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(await screen.findByText('Leave without saving?')).toBeInTheDocument()
+    expect(screen.getByLabelText('Write it down')).toHaveValue('The key is under the flowerpot')
+    await user.click(screen.getByRole('button', { name: 'Leave' }))
+    await waitFor(() => expect(screen.queryByLabelText('Write it down')).toBeNull())
   })
 
   it('shows no preview of what any of it says', async () => {
@@ -324,6 +339,19 @@ describe('opening one thing', () => {
     expect(alert).toHaveTextContent(frozen)
     expect(alert).toHaveTextContent('Towinly has not set an address to write to yet.')
     expect(alert.textContent).not.toMatch(/@/)
+  })
+
+  it('knows the freeze in the reader\'s own language too', async () => {
+    const english = 'You changed your password recently. It stays shut until 12 August.'
+    expect(FROZEN.matches(english)).toBe(true)
+    expect(FROZEN.matches('That password was not right. Please try again.')).toBe(false)
+    await loadLanguage('fr')
+    __setLanguageForTests('fr')
+    const opening = tr('You changed your password recently.')
+    expect(opening).not.toMatch(/^You changed/)
+    expect(FROZEN.matches(`${opening} Le reste.`)).toBe(true)
+    expect(FROZEN.matches(english)).toBe(true)
+    __setLanguageForTests('en')
   })
 
   it('says something plain when the server says nothing at all', async () => {

@@ -61,6 +61,7 @@ export default function FinishSetup() {
     const errs = {};
     if (!role) errs.role = tr('First, who are you joining as?');
     if (!/^[a-z0-9_]{3,20}$/.test(username)) errs.username = tr('Username must be 3-20 characters: lowercase letters, numbers, underscores only');
+    else if (!/[a-z]/.test(username)) errs.username = tr('Your username needs at least one letter.');
     const digits = phone.replace(/[\s()-]/g, '');
     if (!/^\+?[0-9]{10,15}$/.test(digits)) errs.phone = tr('Enter a valid phone number (10 to 15 digits)');
     if (Object.keys(errs).length) { setFieldErrors(errs); return; }
@@ -242,6 +243,11 @@ export default function FinishSetup() {
             {loading ? tr('Signing in…') : tr('Sign in')}
           </button>
         </form>
+        <p style={{ textAlign: 'center', margin: '20px 0 0' }}>
+          <Link to="/login" replace style={{ display: 'inline-block', padding: '12px 0', color: 'var(--blue-deep)', fontSize: 'var(--text-sm)' }}>
+            {tr('Go to log in')}
+          </Link>
+        </p>
       </div>
     </div>
   );

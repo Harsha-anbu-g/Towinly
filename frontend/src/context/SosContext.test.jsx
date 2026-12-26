@@ -178,6 +178,100 @@ describe('the SOS countdown', () => {
     expect(api.post).toHaveBeenCalledTimes(1)
   })
 
+  it('takes a long press of the space bar as one press, and a second one cancels', async () => {
+    render(tree())
+    const button = () => screen.getByRole('button', { name: /^(SOS|Sending in \d)$/ })
+    const holdSpace = () => {
+      fireEvent.keyDown(button(), { key: ' ' })
+      for (let i = 0; i < 20; i += 1) fireEvent.keyDown(button(), { key: ' ', repeat: true })
+      fireEvent.keyUp(button(), { key: ' ' })
+      fireEvent.click(button())
+    }
+    holdSpace()
+    expect(screen.getByText('Sending in 5')).toBeInTheDocument()
+    await wait(1000)
+    holdSpace()
+    expect(screen.getByText('SOS cancelled. Nothing was sent.')).toBeInTheDocument()
+    await wait(10000)
+    expect(api.post).not.toHaveBeenCalled()
+  })
+
+  const pressAndCancel = async () => {
+    fireEvent.click(screen.getByText('SOS'))
+    await wait(1000)
+    fireEvent.click(screen.getAllByText(/Sending in/)[0])
+  }
+
+  it('says nothing was sent when the first press reached no one', async () => {
+    const reachedNoOne = [
+      () => api.post.mockRejectedValueOnce({ response: { status: 500 } }),
+      () => api.post.mockRejectedValueOnce({ response: { status: 502, data: { contactsTexted: 0, contactsTotal: 0, familyAlerted: false } } }),
+      () => api.post.mockResolvedValueOnce({ data: { contactsTexted: 0, contactsTotal: 2, familyAlerted: false } }),
+    ]
+    for (const answer of reachedNoOne) {
+      answer()
+      const page = render(tree())
+      fireEvent.click(screen.getByText('send now'))
+      await wait(20000)
+      await pressAndCancel()
+      expect(screen.getByText('SOS cancelled. Nothing was sent.')).toBeInTheDocument()
+      page.unmount()
+    }
+  })
+
+  it('never says nothing was sent when no answer came to the first press', async () => {
+    const mayBeOut = [
+      { response: { status: 504 } },
+      { code: 'ECONNABORTED' },
+      { response: { status: 429, data: { message: 'Your alert was already sent.' } } },
+    ]
+    for (const answer of mayBeOut) {
+      api.post.mockRejectedValueOnce(answer)
+      const page = render(tree())
+      fireEvent.click(screen.getByText('send now'))
+      await wait(20000)
+      await pressAndCancel()
+      expect(screen.getByText('The second SOS was cancelled.')).toBeInTheDocument()
+      page.unmount()
+    }
+  })
+
+  it('still knows about the first one after a reload or a new language, for a day', async () => {
+    const before = render(tree())
+    fireEvent.click(screen.getByText('send now'))
+    await wait(20000)
+    before.unmount()
+    const after = render(tree())
+    await pressAndCancel()
+    expect(screen.getByText('The second SOS was cancelled.')).toBeInTheDocument()
+    after.unmount()
+
+    await wait(25 * 60 * 60 * 1000)
+    render(tree())
+    await pressAndCancel()
+    expect(screen.getByText('SOS cancelled. Nothing was sent.')).toBeInTheDocument()
+  })
+
+  it('never tells the next person about the last one\'s SOS', async () => {
+    const page = render(tree())
+    fireEvent.click(screen.getByText('send now'))
+    await wait(20000)
+    signedIn.user = { userId: 'rose' }
+    page.rerender(tree())
+    await pressAndCancel()
+    expect(screen.getByText('SOS cancelled. Nothing was sent.')).toBeInTheDocument()
+  })
+
+  it('never says nothing was sent after the big button sent one', async () => {
+    render(tree())
+    fireEvent.click(screen.getByText('send now'))
+    await wait(120000)
+    fireEvent.click(screen.getByText('SOS'))
+    await wait(1000)
+    fireEvent.click(screen.getAllByText(/Sending in/)[0])
+    expect(screen.getByText('The second SOS was cancelled.')).toBeInTheDocument()
+  })
+
   it('takes a mouse click while a key is held down or stuck', async () => {
     render(tree())
     fireEvent.keyDown(document.body, { key: 'a', repeat: true })
@@ -222,6 +316,10 @@ describe('the SOS countdown', () => {
     render(tree())
     expect(screen.getByText(/Your SOS may already have been sent/)).toBeInTheDocument()
     expect(api.post).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByText('SOS'))
+    await wait(1000)
+    fireEvent.click(screen.getAllByText(/Sending in/)[0])
+    expect(screen.queryByText('SOS cancelled. Nothing was sent.')).toBeNull()
   })
 
   it('never sends an hour late when the computer slept during the countdown', async () => {

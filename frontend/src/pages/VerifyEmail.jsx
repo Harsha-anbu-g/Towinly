@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { verifyEmail } from '../api/auth';
+import GoToLogIn from '../components/GoToLogIn';
 import NoteCard from '../components/NoteCard';
 import { tr } from '../i18n';
 
@@ -10,18 +11,20 @@ export default function VerifyEmail() {
   const [params] = useSearchParams();
   // A missing token is known at mount — derive the initial state instead of
   // setting state synchronously inside the effect.
-  const [state, setState] = useState(() => params.get('token') ? 'verifying' : 'error'); // verifying | success | error
+  const [state, setState] = useState(() => params.get('token') ? 'verifying' : 'error'); // verifying | success | error | unreachable
   const ran = useRef(false);
+
+  const check = useCallback(() => {
+    verifyEmail({ token: params.get('token') })
+      .then(() => setState('success'))
+      .catch((err) => setState(err?.response?.status === 400 ? 'error' : 'unreachable'));
+  }, [params]);
 
   useEffect(() => {
     if (ran.current) return; // guard against React 18 double-invoke in dev
     ran.current = true;
-    const token = params.get('token');
-    if (!token) return; // error already derived above
-    verifyEmail({ token })
-      .then(() => setState('success'))
-      .catch(() => setState('error'));
-  }, [params]);
+    if (params.get('token')) check(); // without one, error is already derived above
+  }, [params, check]);
 
   const linkStyle = { color: 'var(--blue-deep)', fontWeight: 600, textDecoration: 'none' };
 
@@ -39,16 +42,26 @@ export default function VerifyEmail() {
           <p style={{ color: 'var(--slate)', marginBottom: 24 }}>
             {tr('Your account is ready. Please log in to get started.')}
           </p>
-          <Link to="/login" style={linkStyle}>{tr('Go to log in →')}</Link>
+          <GoToLogIn style={linkStyle} />
         </>
       )}
       {state === 'error' && (
         <>
           <h1 className="page-title">{tr("Link didn't work")}</h1>
           <p style={{ color: 'var(--slate)', marginBottom: 24 }}>
-            {tr('This link is invalid or has expired. Please sign up again to get a fresh one.')}
+            {tr('This link is invalid, has expired, or was already used. If you confirmed your email before, just log in. If not, please sign up again to get a fresh one.')}
           </p>
-          <Link to="/register" style={linkStyle}>{tr('Back to sign up →')}</Link>
+          <GoToLogIn style={linkStyle} />
+          <p style={{ marginTop: 16 }}><Link to="/register" style={linkStyle}>{tr('Back to sign up →')}</Link></p>
+        </>
+      )}
+      {state === 'unreachable' && (
+        <>
+          <h1 style={{ fontSize: 24, fontWeight: 400, marginBottom: 12 }}>{tr('Could not reach Towinly')}</h1>
+          <p role="alert" style={{ color: 'var(--slate)', marginBottom: 24 }}>
+            {tr('We could not check your link just now. Your link may still be good.')}
+          </p>
+          <button type="button" onClick={() => { setState('verifying'); check(); }} className="ghost-btn" style={{ minHeight: '44px' }}>{tr('Try again')}</button>
         </>
       )}
     </NoteCard>

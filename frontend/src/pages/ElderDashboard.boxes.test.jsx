@@ -32,7 +32,7 @@ import HelperDashboard from './HelperDashboard'
 const inHerBoxes = ({ stories = 0, letters = 0, armed = false } = {}) => {
   api.get.mockImplementation((url) => {
     if (url === '/passon/summary') return Promise.resolve({ data: { stories, letters, shut: armed } })
-    if (url === '/needs/mine') return Promise.resolve({ data: { content: [] } })
+    if (url === '/needs/mine?size=50') return Promise.resolve({ data: { content: [] } })
     return Promise.resolve({ data: [] })
   })
 }
@@ -54,7 +54,7 @@ describe('Elder dashboard — the My boxes card', () => {
   it('loads one connections pair and no item bodies on startup', async () => {
     renderDash()
     await screen.findByRole('heading', { name: 'My boxes' })
-    for (const path of ['/connections', '/family/transparency', '/needs/mine', '/passon/summary']) {
+    for (const path of ['/connections', '/family/transparency', '/needs/mine?size=50', '/passon/summary']) {
       expect(api.get.mock.calls.filter(([url]) => url === path)).toHaveLength(1)
     }
     expect(api.get).not.toHaveBeenCalledWith('/passon/mine')

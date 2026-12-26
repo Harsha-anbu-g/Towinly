@@ -236,6 +236,52 @@ describe('FamilyParent — guardian mode actions', () => {
     })
   })
 
+  it('asks before a half-written request is dropped by another tab', async () => {
+    const user = userEvent.setup()
+    mockWith(['MANAGE_HELP_REQUESTS'])
+    renderPage()
+    await openTab(user, /^today/i)
+    await user.click(await screen.findByRole('button', { name: /ask for help for margaret/i }))
+    await user.type(screen.getByLabelText(/what does margaret need help with/i), 'Shopping')
+    await openTab(user, 'What I can do')
+    expect(await screen.findByText('Leave without saving?')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Keep writing' }))
+    expect(screen.getByLabelText(/what does margaret need help with/i)).toHaveValue('Shopping')
+    await openTab(user, 'What I can do')
+    await user.click(await screen.findByRole('button', { name: 'Leave' }))
+    expect(await screen.findByText(/what i can do for margaret/i)).toBeInTheDocument()
+  })
+
+  it('asks before My Parents drops a half-written request', async () => {
+    const user = userEvent.setup()
+    mockWith(['MANAGE_HELP_REQUESTS'])
+    renderPage()
+    await openTab(user, /^today/i)
+    await user.click(await screen.findByRole('button', { name: /ask for help for margaret/i }))
+    await user.type(screen.getByLabelText(/what does margaret need help with/i), 'Shopping')
+    await user.click(screen.getByRole('button', { name: /my parents/i }))
+    expect(await screen.findByText('Leave without saving?')).toBeInTheDocument()
+  })
+
+  it('puts the keyboard on Keep it when the question opens', async () => {
+    const user = userEvent.setup()
+    mockWith(['MANAGE_HELP_REQUESTS'])
+    renderPage()
+    await openTab(user, /^today/i)
+    await user.click(await screen.findByRole('button', { name: /close this request for margaret/i }))
+    expect(screen.getByRole('button', { name: 'Keep it' })).toHaveFocus()
+  })
+
+  it('puts the keyboard back on the button when a request is kept', async () => {
+    const user = userEvent.setup()
+    mockWith(['MANAGE_HELP_REQUESTS'])
+    renderPage()
+    await openTab(user, /^today/i)
+    await user.click(await screen.findByRole('button', { name: /close this request for margaret/i }))
+    await user.click(screen.getByRole('button', { name: 'Keep it' }))
+    expect(screen.getByRole('button', { name: /close this request for margaret/i })).toHaveFocus()
+  })
+
   it('closes one of the parent\'s open requests after a confirm step', async () => {
     const user = userEvent.setup()
     mockWith(['MANAGE_HELP_REQUESTS'])
@@ -275,6 +321,29 @@ describe('FamilyParent — guardian mode actions', () => {
         revieweeId: 'h1', rating: 4, onBehalfOfElderId: 'e1',
       }))
     })
+  })
+
+  it('asks before a half-written review is dropped by another tab', async () => {
+    const user = userEvent.setup()
+    mockWith(['LEAVE_REVIEWS'], { sharedHelpers: [helperAt('TRUSTED')] })
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: /leave a review for margaret/i }))
+    await user.type(screen.getByLabelText(/a few words/i), 'Always on time')
+    await openTab(user, 'What I can do')
+    await user.click(await screen.findByRole('button', { name: 'Keep writing' }))
+    expect(screen.getByLabelText(/a few words/i)).toHaveValue('Always on time')
+    await openTab(user, 'What I can do')
+    await user.click(await screen.findByRole('button', { name: 'Leave' }))
+    expect(await screen.findByText(/what i can do for margaret/i)).toBeInTheDocument()
+  })
+
+  it('leaves without a question when the review form is only open', async () => {
+    const user = userEvent.setup()
+    mockWith(['LEAVE_REVIEWS'], { sharedHelpers: [helperAt('TRUSTED')] })
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: /leave a review for margaret/i }))
+    await openTab(user, 'What I can do')
+    expect(await screen.findByText(/what i can do for margaret/i)).toBeInTheDocument()
   })
 
   it('offers no review below fully trusted — the same gate the parent lives under', async () => {

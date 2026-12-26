@@ -56,8 +56,15 @@ describe('her own page', () => {
     // "Change".
     render(<PassOnItemCard item={STORY} onChange={() => {}} onRemove={() => {}} />)
 
-    expect(isHidden(screen.getByRole('button', { name: 'Change' }))).toBe(false)
-    expect(isHidden(screen.getByRole('button', { name: 'Remove' }))).toBe(false)
+    expect(isHidden(screen.getByRole('button', { name: `Change, ${STORY.title}` }))).toBe(false)
+    expect(isHidden(screen.getByRole('button', { name: `Remove, ${STORY.title}` }))).toBe(false)
+  })
+
+  it('says which story a button is for without writing its title into the page code', () => {
+    const { container } = render(<PassOnItemCard item={STORY} onChange={() => {}} onRemove={() => {}} />)
+
+    const attributes = [...container.querySelectorAll('*')].flatMap((el) => [...el.attributes].map((a) => a.value))
+    expect(attributes.filter((value) => value.includes(STORY.title))).toEqual([])
   })
 })
 

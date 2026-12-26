@@ -10,8 +10,15 @@ export async function listMessages(id, family, previous, signal) {
     validateStatus: status => status === 304 || (status >= 200 && status < 300),
   });
   if (response.status === 304) return previous;
-  const rows = [...(response.data.content ?? [])].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
-  return { rows, etag: response.headers?.etag };
+  return { rows: oldestFirst(response.data.content), total: response.data.totalElements ?? 0, etag: response.headers?.etag };
+}
+
+const oldestFirst = (rows) => [...(rows ?? [])].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+
+/** Read one older page of a conversation. Page 1 is the 50 messages before the newest 50. */
+export async function listEarlierMessages(id, family, page) {
+  const { data } = await api.get(`/messages/${id}?size=50&page=${page}${family ? '&channel=FAMILY_UPDATES' : ''}`, { timeout: 15000 });
+  return oldestFirst(data.content);
 }
 
 /** Stamp incoming private messages as read and return once the server confirms. */

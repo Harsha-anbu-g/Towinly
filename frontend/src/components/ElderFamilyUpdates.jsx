@@ -7,6 +7,7 @@
 // talks to this helper" lines ride in the same section, so family facts sit
 // under one hairline.
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { getLatestFamilyUpdate } from '../api/messages';
 import FamilyFold from './FamilyFold';
 import FamilyThreadLink from './FamilyThreadLink';
@@ -50,7 +51,8 @@ export default function ElderFamilyUpdates({ conn, familyLines = null }) {
       <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', margin: 0, lineHeight: 1.5 }}>
         {shared
           ? tr('You, your family and {helperName} all see the same notes.', { helperName })
-          : tr("Sharing is off, so your family can't see these notes. You and {helperName} still can. Use the switch above to share again.", { helperName })}
+          : tr("Sharing is off, so your family can't see these notes. You and {helperName} still can.", { helperName })}
+        {!shared && <>{' '}<Link to="/family" style={{ color: 'var(--blue-deep)', fontWeight: 600 }}>{tr('Share again on your Family page')}</Link></>}
       </p>
       {familyLines}
       <div>

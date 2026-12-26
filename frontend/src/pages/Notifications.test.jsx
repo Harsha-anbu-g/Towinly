@@ -48,7 +48,7 @@ describe('Notifications', () => {
       { id: 'a', type: 'SOCIAL', status: 'PENDING', initiatedByMe: false, otherUserName: 'Priya', createdAt: old },
       { id: 'b', type: 'SOCIAL', status: 'ACTIVE', otherUserName: 'David', createdAt: old, unreadCount: 0 },
     ]
-    answers['/needs/mine'] = { content: [{ id: 'n', status: 'OPEN', title: 'Shopping', createdAt: old,
+    answers['/needs/mine?size=50'] = { content: [{ id: 'n', status: 'OPEN', title: 'Shopping', createdAt: old,
       applications: [{ helperId: 'h', helperName: 'Nina', status: 'PENDING' }] }] }
     open()
     expect(await screen.findByText('Priya wants to be your friend')).toBeInTheDocument()

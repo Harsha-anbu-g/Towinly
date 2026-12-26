@@ -213,7 +213,7 @@ describe('What I pass on — Story box', () => {
     ]))
     renderPage()
     expect(await screen.findByText('The winter we lost the roof')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: /^remove$/i }))
+    await user.click(screen.getByRole('button', { name: /^remove, /i }))
     await user.click(await screen.findByRole('button', { name: /^take it down$/i }))
     await waitFor(() => expect(api.delete).toHaveBeenCalledWith('/passon/items/s1'))
   })
@@ -224,7 +224,7 @@ describe('What I pass on — Story box', () => {
       { id: 's1', kind: 'STORY', title: 'The winter we lost the roof', body: 'It came off in the night.', audience: 'FAMILY', releaseWhen: 'NOW' },
     ]))
     renderPage()
-    await user.click(await screen.findByRole('button', { name: /^change$/i }))
+    await user.click(await screen.findByRole('button', { name: /^change, /i }))
     const title = screen.getByLabelText('Give it a name')
     expect(title).toHaveValue('The winter we lost the roof')
     await user.clear(title)
@@ -247,7 +247,7 @@ describe('What I pass on — Story box', () => {
     const user = userEvent.setup()
     twoStories()
     renderPage()
-    const change = await screen.findAllByRole('button', { name: /^change$/i })
+    const change = await screen.findAllByRole('button', { name: /^change, /i })
     await user.click(change[0])
     await user.click(change[1])
     expect(screen.getByLabelText('Give it a name')).toHaveValue('My wedding')
@@ -259,7 +259,7 @@ describe('What I pass on — Story box', () => {
     const user = userEvent.setup()
     twoStories()
     renderPage()
-    const change = await screen.findAllByRole('button', { name: /^change$/i })
+    const change = await screen.findAllByRole('button', { name: /^change, /i })
     await user.click(change[0])
     await user.type(screen.getByLabelText('Give it a name'), ' in winter')
     await user.click(change[1])
@@ -280,6 +280,36 @@ describe('What I pass on — Story box', () => {
     act(() => askBeforeLeaving(go))
     expect(await screen.findByText('Leave without saving?')).toBeInTheDocument()
     expect(go).not.toHaveBeenCalled()
+  })
+
+  it('asks before Cancel throws half-written words away', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: 'Tell a story' }))
+    await user.type(screen.getByLabelText('Give it a name'), 'The roof')
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByLabelText('Give it a name')).toHaveValue('The roof')
+    await user.click(await screen.findByRole('button', { name: 'Leave' }))
+    await waitFor(() => expect(screen.queryByLabelText('Give it a name')).toBeNull())
+  })
+
+  it('stops asking once a slow save has kept the words, and opens nothing else meanwhile', async () => {
+    const user = userEvent.setup()
+    twoStories()
+    let saved
+    api.put.mockImplementation(() => new Promise((done) => { saved = () => done({ data: {} }) }))
+    renderPage()
+    const change = await screen.findAllByRole('button', { name: /^change, /i })
+    await user.click(change[0])
+    await user.type(screen.getByLabelText('Give it a name'), ' in winter')
+    await user.click(screen.getByRole('button', { name: 'Save this story' }))
+    await user.click(change[1])
+    expect(screen.queryByText('Leave without saving?')).toBeNull()
+    expect(screen.getByLabelText('Give it a name')).toHaveValue('The roof in winter')
+    act(() => askBeforeLeaving(vi.fn()))
+    expect(await screen.findByText('Leave without saving?')).toBeInTheDocument()
+    await act(async () => { saved() })
+    await waitFor(() => expect(screen.queryByText('Leave without saving?')).toBeNull())
   })
 })
 
@@ -336,6 +366,30 @@ describe('What I pass on — Letter box', () => {
         releaseWhen: 'NOW',
       })
     })
+  })
+
+  it('asks before Cancel throws a half-written letter away', async () => {
+    const user = userEvent.setup()
+    renderPage('/what-i-pass-on?tab=letters')
+    await user.click(await screen.findByRole('button', { name: 'Write a letter' }))
+    await user.type(screen.getByLabelText('Write it'), 'You were always the brave one.')
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(await screen.findByText('Leave without saving?')).toBeInTheDocument()
+    expect(screen.getByLabelText('Write it')).toHaveValue('You were always the brave one.')
+    await user.click(screen.getByRole('button', { name: 'Leave' }))
+    await waitFor(() => expect(screen.queryByLabelText('Write it')).toBeNull())
+  })
+
+  it('shows the second letter when she presses Change on it', async () => {
+    const user = userEvent.setup()
+    const letter = (id, title) => ({ id, kind: 'LETTER', title, body: `Words of ${title}`, recipientId: SARAH, recipientName: 'Sarah', releaseWhen: 'NOW', createdAt: '2026-12-01T10:00:00Z' })
+    mockGet(mine([], [letter('l1', 'For spring'), letter('l2', 'For autumn')]))
+    renderPage('/what-i-pass-on?tab=letters')
+    const change = await screen.findAllByRole('button', { name: /^change, /i })
+    await user.click(change[0])
+    expect(screen.getByDisplayValue('Words of For spring')).toBeInTheDocument()
+    await user.click(change[1])
+    expect(screen.getByDisplayValue('Words of For autumn')).toBeInTheDocument()
   })
 
   it('offers family and trusted helpers to write to, and nobody whose friendship has ended', async () => {

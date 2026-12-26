@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import { useGoBack } from '../lib/useGoBack';
 import NavBar from '../components/NavBar';
 import BlurFade from '../components/magic/BlurFade';
 import PassOnReadCard from '../components/PassOnReadCard';
@@ -24,7 +25,7 @@ const SFText = `-apple-system, 'SF Pro Text', system-ui, sans-serif`;
  */
 export default function PassOnFrom() {
   const { ownerId } = useParams();
-  const navigate = useNavigate();
+  const goBack = useGoBack('/dashboard');
 
   const [page, setPage] = useState(null);
   const [loaded, setLoaded] = useState(false);
@@ -93,7 +94,7 @@ export default function PassOnFrom() {
             <p style={{ fontSize: '17px', color: 'var(--ink-slate)', lineHeight: 1.6, margin: 0 }}>
               {FROM_PAGE.failed}
             </p>
-            <button type="button" onClick={() => navigate(-1)} style={{ ...quietBtn, marginTop: '16px' }}>
+            <button type="button" onClick={goBack} style={{ ...quietBtn, marginTop: '16px' }}>
               {FROM_PAGE.back}
             </button>
           </BlurFade>

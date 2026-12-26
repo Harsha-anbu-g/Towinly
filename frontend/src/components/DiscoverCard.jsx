@@ -1,6 +1,7 @@
 import Avatar from './ui/Avatar';
 import MutualFriends from './MutualFriends';
 import { tr } from '../i18n';
+import Spoken from './Spoken';
 
 // One suggested person on Add Friends: who they are, how far, who you both
 // know, and the one action. Shared by the helper, elder and helper-friend lists
@@ -36,19 +37,20 @@ export function Proof({ person }) {
   );
 }
 
-// status: 'connected' | 'requested' | 'invited' | any other string (an error to show) | null
-export default function DiscoverCard({ person, index = 0, fallbackName, tags = [], status, adding, onAdd, onView }) {
+// status: 'connected' | 'requested' | 'invited' | null. error: why the last try failed.
+export default function DiscoverCard({ person, index = 0, fallbackName, tags = [], status, error, adding, onAdd, onView }) {
+  const who = person.name || fallbackName;
   const pill = (text, color) => (
     <span style={{ fontSize: 'var(--text-xs)', background: 'var(--surface-2)', color, padding: '12px 18px', borderRadius: '9999px', fontWeight: 600, textAlign: 'center' }}>{text}</span>
   );
   return (
     <div style={{ background: 'var(--canvas)', borderRadius: '18px', padding: '20px', border: '1px solid var(--border)', animation: `fadeSlideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) ${index * 0.05}s both` }}>
-      <div className="person" style={{ display: 'flex', gap: '14px', alignItems: 'flex-start' }}>
+      <div className="person" style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', alignItems: 'flex-start' }}>
         <Avatar name={person.name} photoUrl={person.photoUrl} size={50} />
-        <div className="person-text" style={{ flex: 1, minWidth: 0 }}>
+        <div className="person-text" style={{ flex: '1 1 90px', minWidth: 0 }}>
           <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            <p style={{ fontWeight: 600, fontSize: 'var(--text-base)', color: 'var(--ink)', margin: 0 }}>{person.name || fallbackName}</p>
+            <p style={{ fontWeight: 600, fontSize: 'var(--text-base)', color: 'var(--ink)', margin: 0 }}>{who}</p>
             {person.age != null && (
               <span style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', fontWeight: 500 }}>{tr('Age {age}', { age: person.age })}</span>
             )}
@@ -75,19 +77,25 @@ export default function DiscoverCard({ person, index = 0, fallbackName, tags = [
         <div className="card-actions person-do" style={{ display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'stretch', flexShrink: 0 }}>
           {status === 'connected' ? pill(tr('Friends'), 'var(--green-deep)')
             : status === 'requested' ? pill(tr('Requested'), 'var(--ink-slate)')
-            : status && status !== 'invited' ? pill(status, 'var(--ink-slate)')
             : (
               <button onClick={onAdd} disabled={adding}
                 style={{ minHeight: '44px', padding: '0 22px', background: 'var(--blue-wash)', color: 'var(--blue-deep)', border: '1px solid var(--blue-soft)', borderRadius: '9999px', fontSize: 'var(--text-sm)', fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>
-                {adding ? tr('Sending…') : status === 'invited' ? tr('Accept') : tr('Add Friend')}
+                <Spoken words={status === 'invited' ? tr('Accept {name}', { name: who }) : `${tr('Add Friend')}, ${who}`}>
+                  {adding ? tr('Sending…') : status === 'invited' ? tr('Accept') : tr('Add Friend')}
+                </Spoken>
               </button>
             )}
           <button onClick={onView}
             style={{ height: '44px', padding: '0 14px', background: 'var(--canvas)', color: 'var(--ink-slate)', border: '1px solid var(--border)', borderRadius: '9999px', fontSize: 'var(--text-sm)', fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>
-            {tr('View Profile')}
+            <Spoken words={`${tr('View Profile')}, ${who}`}>
+              {tr('View Profile')}
+            </Spoken>
           </button>
         </div>
       </div>
+      {error && (
+        <p role="alert" style={{ fontSize: 'var(--text-sm)', color: 'var(--red-mid)', margin: '12px 0 0', lineHeight: 1.5 }}>{error}</p>
+      )}
     </div>
   );
 }

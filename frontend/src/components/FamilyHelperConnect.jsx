@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { askBeforeLeaving } from '../lib/leaveQuestion';
 import {
   openFamilyStandingChat,
   pauseFamilyStanding,
@@ -26,10 +27,11 @@ const MESSAGING_STAGE = 1;
    friendship is shared and has reached Messaging, the family member holds the
    same standing — they can message the helper directly, no request, no accept.
    The family member stays in control on their side: pause or remove it. */
-export default function FamilyHelperConnect({ helper, standing, standingsLoaded = true, elderName, onChanged }) {
+export default function FamilyHelperConnect({ helper, standing, standingsLoaded = true, stillOpen = false, elderName, onChanged }) {
   const { toast } = useToast();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
+  const [opening, setOpening] = useState(false);
   // Pause, Remove and the fine print live behind one disclosure. They were four
   // stacked rows on every card before, which buried Message — the one thing
   // people come here to do (user call 2026-07-26).
@@ -91,7 +93,9 @@ export default function FamilyHelperConnect({ helper, standing, standingsLoaded 
     return (
       <div style={{ margin: '10px 0 0' }}>
         <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-3)', fontFamily: SFText, margin: 0, lineHeight: 1.5 }}>
-          {tr('You paused this chat. Neither of you can send messages until you resume it.')}
+          {stillOpen
+            ? tr('You paused this chat. You can still write to each other through your other parent.')
+            : tr('You paused this chat. Neither of you can send messages until you resume it.')}
         </p>
         <button
           type="button"
@@ -117,12 +121,14 @@ export default function FamilyHelperConnect({ helper, standing, standingsLoaded 
       return;
     }
     setBusy(true);
+    setOpening(true);
     try {
       const chatId = await openFamilyStandingChat(standing.standingConnectionId);
       navigate(`/messages/${chatId}`);
     } catch (err) {
       toast.error(err?.response?.data?.message || tr('Could not open the chat. Please try again.'));
       setBusy(false);
+      setOpening(false);
     }
   }
 
@@ -141,7 +147,7 @@ export default function FamilyHelperConnect({ helper, standing, standingsLoaded 
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginTop: '8px' }}>
         <button
           type="button"
-          onClick={message}
+          onClick={() => askBeforeLeaving(message)}
           disabled={busy}
           style={{
             background: 'var(--action-fill, var(--blue-deep))', color: '#fff',
@@ -151,7 +157,7 @@ export default function FamilyHelperConnect({ helper, standing, standingsLoaded 
             cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.6 : 1,
           }}
         >
-          {busy ? tr('Opening…') : tr('Message {firstName}', { firstName })}
+          {opening ? tr('Opening…') : tr('Message {firstName}', { firstName })}
         </button>
         <button
           type="button"

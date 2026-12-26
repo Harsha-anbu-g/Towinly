@@ -121,14 +121,14 @@ export async function loadStartLanguage() {
 /**
  * Switches the whole site and remembers the choice in this browser. The switch
  * happens once the dictionary has arrived, so nobody sees a half-translated page.
- * If it cannot be fetched (offline), the site stays as it was.
+ * If it cannot be fetched (offline), the site stays as it was and this returns false.
  */
 export async function setLanguage(lang) {
-  if (!SUPPORTED.has(lang) || lang === current) return;
+  if (!SUPPORTED.has(lang) || lang === current) return true;
   try {
     await loadLanguage(lang);
   } catch {
-    return;
+    return false;
   }
   current = lang;
   applyToDocument(lang);
@@ -138,6 +138,7 @@ export async function setLanguage(lang) {
     // storage blocked: the choice holds for this visit only
   }
   listeners.forEach((listener) => listener());
+  return true;
 }
 
 function subscribe(listener) {

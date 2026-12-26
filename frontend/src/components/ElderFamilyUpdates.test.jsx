@@ -7,6 +7,7 @@ import ElderFamilyUpdates from './ElderFamilyUpdates'
 
 const navigateMock = vi.fn()
 vi.mock('react-router-dom', () => ({
+  Link: ({ to, children }) => <a href={to}>{children}</a>,
   useNavigate: () => navigateMock,
 }))
 
@@ -45,6 +46,7 @@ describe('ElderFamilyUpdates (doorway)', () => {
     render(<ElderFamilyUpdates conn={conn({ sharedWithFamily: false })} />)
     fireEvent.click(await screen.findByRole('button', { name: /updates with Tom Walker/i }))
     expect(screen.getByRole('button', { name: /open family updates/i })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Share again on your Family page' })).toHaveAttribute('href', '/family')
   })
 
   it('shows nothing when sharing is off and no notes exist', async () => {

@@ -2,10 +2,11 @@
 // step. Nothing moves without the elder's click on steps 3 and 4; the day and
 // the send-off are either side's; the elder can stop at any time, the
 // organiser can step down before the day.
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import NavBar from '../components/NavBar';
 import ConfirmDialog from '../components/ConfirmDialog';
+import LeaveDialog from '../components/LeaveDialog';
 import GuestList from '../components/reunion/GuestList';
 import OrganiserPicker from '../components/reunion/OrganiserPicker';
 import PlanCard from '../components/reunion/PlanCard';
@@ -13,6 +14,7 @@ import ReunionLadder from '../components/reunion/ReunionLadder';
 import { advanceReunion, closeReunion, getReunion, reunionErrorLine, stepDownFromReunion, stopReunion } from '../api/reunions';
 import { useToast } from '../context/useToast';
 import { STEP_NAMES, nextAction, stepExplain, stepIndex } from '../lib/reunionSteps';
+import { hasUnsavedWriting } from '../lib/session';
 import { tr } from '../i18n';
 
 const SFText = `-apple-system, 'SF Pro Text', system-ui, sans-serif`;
@@ -25,8 +27,11 @@ export default function ReunionDetail() {
   const [reunion, setReunion] = useState(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const sending = useRef(false);
   const [thankYou, setThankYou] = useState('');
-  const [ask, setAsk] = useState(null); // 'stop' | 'stepDown'
+  const [planWriting, setPlanWriting] = useState(false);
+  const guestArea = useRef(null);
+  const [ask, setAsk] = useState(null); // 'stop' | 'stepDown' | 'dayOver'
 
   const load = useCallback(() => {
     setFailed(false);
@@ -35,13 +40,17 @@ export default function ReunionDetail() {
   useEffect(() => { load(); }, [load]);
 
   async function run(work, fallback, after) {
+    if (sending.current) return;
+    sending.current = true;
     setBusy(true);
     try {
       const fresh = await work();
       if (after) after(fresh); else setReunion(fresh);
     } catch (err) {
       toast.error(reunionErrorLine(err, fallback));
+      if (err?.response) getReunion(reunionId).then(setReunion).catch(() => {});
     } finally {
+      sending.current = false;
       setBusy(false);
     }
   }
@@ -78,9 +87,16 @@ export default function ReunionDetail() {
     ? (reunion.organiserName ? tr('{name} is planning it', { name: reunion.organiserName }) : null)
     : tr('For {name}', { name: reunion.elderName });
 
-  const onNext = () => (action.closes
-    ? run(() => closeReunion({ reunionId, thankYou: thankYou.trim() }), tr('Could not do that right now. Please try again.'))
-    : run(() => advanceReunion(reunionId, reunion.step), tr('Could not do that right now. Please try again.')));
+  const moveOn = () => run(
+    () => advanceReunion({ reunionId, from: step, plannedOn: reunion.plannedOn, venue: reunion.venue }),
+    tr('Could not do that right now. Please try again.'),
+    (fresh) => { setReunion(fresh); setAsk(null); }
+  );
+  const onNext = () => {
+    if (action.closes) return run(() => closeReunion({ reunionId, thankYou: thankYou.trim() }), tr('Could not do that right now. Please try again.'));
+    if (step === 'DAY' && !reunion.arrivedCount) return setAsk('dayOver');
+    return moveOn();
+  };
   const onStop = () => run(() => stopReunion(reunionId), tr('Could not do that right now. Please try again.'), (fresh) => { setReunion(fresh); setAsk(null); });
   const onStepDown = () => run(() => stepDownFromReunion(reunionId), tr('Could not do that right now. Please try again.'), () => {
     setAsk(null);
@@ -88,9 +104,13 @@ export default function ReunionDetail() {
     navigate('/reunion');
   });
 
+  const isWriting = () => planWriting || hasUnsavedWriting(guestArea.current)
+    || (step === 'SEND_OFF' && thankYou.trim() !== '');
+
   return (
     <div style={{ minHeight: '100svh', background: 'var(--surface-pearl)', fontFamily: SFText }}>
       <NavBar />
+      <LeaveDialog isWriting={isWriting} />
       <main className="page">
         <Link to="/reunion" className="page-back">{tr('All reunions')}</Link>
         <div className="split">
@@ -100,12 +120,18 @@ export default function ReunionDetail() {
         </h1>
         {sub && <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', margin: '6px 0 0' }}>{sub}</p>}
         {withLine && <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', margin: '4px 0 0' }}>{withLine}</p>}
+        {reunion.note && (
+          <div style={{ marginTop: 16 }}>
+            <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-3)', margin: 0 }}>{tr('Names you remember')}</p>
+            <p style={{ fontSize: 17, color: 'var(--ink-slate)', lineHeight: 1.55, margin: '4px 0 0', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{reunion.note}</p>
+          </div>
+        )}
 
         <section style={{ marginTop: 24 }} aria-label={tr('Where this reunion stands')}>
           <p style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: stopped ? 'var(--ink-4)' : 'var(--blue-deep)', margin: 0 }}>
             {stopped ? tr('Stopped') : tr('Step {n} of 7 · {name}', { n: idx + 1, name: tr(STEP_NAMES[idx]) })}
           </p>
-          <div style={{ marginTop: 10 }}><ReunionLadder stepIndex={idx} done={done} /></div>
+          {!stopped && <div style={{ marginTop: 10 }}><ReunionLadder stepIndex={idx} done={done} /></div>}
           <p style={{ fontSize: 17, color: 'var(--ink-slate)', lineHeight: 1.55, margin: '12px 0 0' }}>
             {stopped ? tr('This reunion was stopped.') : stepExplain(idx, isElder)}
           </p>
@@ -118,18 +144,20 @@ export default function ReunionDetail() {
           {step === 'ORGANISER' && isElder && <OrganiserPicker reunionId={reunionId} onChosen={setReunion} />}
 
           {(step === 'PLAN' || step === 'DAY') && (
-            <PlanCard reunion={reunion} canEdit={!isElder && step === 'PLAN'} onChange={setReunion} />
+            <PlanCard reunion={reunion} canEdit={!isElder && step === 'PLAN'} onChange={setReunion} onWriting={setPlanWriting} />
           )}
 
           {step !== 'ORGANISER' && (
-            <GuestList reunion={reunion} mode={mode} canEdit={canEditGuests} addPrimary={step === 'FINDING'} onChange={setReunion} />
+            <div ref={guestArea}>
+              <GuestList reunion={reunion} mode={mode} canEdit={canEditGuests} addPrimary={step === 'FINDING'} onChange={setReunion} />
+            </div>
           )}
 
           {step === 'SEND_OFF' && (
             <section className="card" style={{ padding: 24 }}>
-              <label htmlFor="thank-you" style={{ display: 'block', fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', marginBottom: 6 }}>{tr('A thank-you to each guest')}</label>
+              <label htmlFor="thank-you" style={{ display: 'block', fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', marginBottom: 6 }}>{tr('A thank-you to your guests')}</label>
               <textarea id="thank-you" className="field" rows={3} value={thankYou} onChange={(e) => setThankYou(e.target.value)} style={{ resize: 'vertical' }} />
-              <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-3)', margin: '6px 0 0' }}>{tr('Goes to everyone who came, with Towinly’s name on it.')}</p>
+              <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-3)', margin: '6px 0 0' }}>{tr('We keep this with the reunion. Please pass it on to your guests yourself.')}</p>
             </section>
           )}
 
@@ -174,9 +202,21 @@ export default function ReunionDetail() {
         </div>
 
         <ConfirmDialog
+          open={ask === 'dayOver'}
+          title={tr('Is the day over?')}
+          message={tr('Nobody is marked as arrived yet. You can still do that on the next step.')}
+          confirmLabel={tr('Yes, it is over')}
+          cancelLabel={tr('Not yet')}
+          loading={busy}
+          onConfirm={moveOn}
+          onCancel={() => setAsk(null)}
+        />
+        <ConfirmDialog
           open={ask === 'stop'}
           title={tr('Stop this reunion?')}
-          message={tr('Your organiser will be told. The guest list stays, and you can wish again later.')}
+          message={reunion.organiserId
+            ? tr('Your organiser will be told. The guest list stays, and you can wish again later.')
+            : tr('The guest list stays, and you can wish again later.')}
           confirmLabel={tr('Stop it')}
           cancelLabel={tr('Keep going')}
           danger

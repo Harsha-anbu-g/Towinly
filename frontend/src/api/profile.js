@@ -42,6 +42,11 @@ export async function findLocation(query) {
   return (await api.get(`/geocode/search?q=${encodeURIComponent(query)}`))?.data;
 }
 
+/** Return the reviews the signed-in person has written, each with the request it was about. */
+export async function listReviewsIGave() {
+  return (await api.get('/reviews/given'))?.data ?? [];
+}
+
 /** Return the signed-in person's reviews. */
 export async function listMyReviews() {
   return (await api.get('/reviews/mine'))?.data;

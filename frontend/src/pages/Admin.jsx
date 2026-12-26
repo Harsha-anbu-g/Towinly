@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../context/useAuth';
 import { useNavigate } from 'react-router-dom';
+import { useToast } from '../context/useToast';
 import {
   Users as UsersIcon, ShieldCheck, Flag, Star, Database, MessageSquare,
   Search, LogOut, RefreshCw,
@@ -10,6 +11,7 @@ import { parseServerDate } from '../lib/utils';
 import DeleteUserButton from '../components/DeleteUserButton';
 import SegmentedTabs from '../components/SegmentedTabs';
 import {
+  ADMIN_LIST_LIMIT,
   listAdminFeedback,
   listAdminUsers,
   listAdminVerifications,
@@ -45,6 +47,7 @@ const NAV = [
   { id: 'Feedback', label: 'Feedback', icon: MessageSquare, blurb: 'Ratings and notes from the feedback form.' },
 ];
 
+const DOCUMENT_LINKS_FRESH_MS = 30 * 60 * 1000;
 const DATA_TABS = ['Connections', 'Needs', 'Messages'];
 
 function ConfirmButton({ label, style, onConfirm }) {
@@ -299,6 +302,7 @@ function FeedbackTab() {
 
 export default function Admin() {
   const { logout } = useAuth();
+  const { toast } = useToast();
   const navigate = useNavigate();
   const [narrow, setNarrow] = useState(window.innerWidth <= 1024);
   const [tab, setTab] = useState('Users');
@@ -309,6 +313,7 @@ export default function Admin() {
 
   const [users, setUsers] = useState([]);
   const [verifications, setVerifications] = useState([]);
+  const [known, setKnown] = useState({});
   const [reports, setReports] = useState([]);
   const [reviews, setReviews] = useState([]);
   const [safetyOnly, setSafetyOnly] = useState(false);
@@ -329,41 +334,67 @@ export default function Admin() {
 
   // Load users + verifications + reports together so the overview numbers
   // and the nav badges are right from the first paint.
+  const latestRun = useRef(0);
+  const verificationsAt = useRef(0);
+
+  async function loadUsers() { setUsers(await listAdminUsers()); setKnown(k => ({ ...k, users: true })); }
+  async function loadVerifications() {
+    setVerifications(await listAdminVerifications());
+    verificationsAt.current = Date.now();
+    setKnown(k => ({ ...k, verifications: true }));
+  }
+  async function loadReports() { setReports(await listAdminReports()); setKnown(k => ({ ...k, reports: true })); }
+
+  // Only the newest read may end the loading state or show its error.
+  async function guarded(hasRows, work) {
+    const run = ++latestRun.current;
+    const isLatest = () => run === latestRun.current;
+    setFailed(false);
+    setBusy(!hasRows);
+    try {
+      await work(isLatest);
+    } catch {
+      if (isLatest()) setFailed(true);
+    }
+    if (isLatest()) setBusy(false);
+  }
+
+  // The three lists are read side by side, so one that fails hides only itself.
+  function loadOverview() {
+    return guarded(false, async () => {
+      const [people] = await Promise.allSettled([loadUsers(), loadVerifications(), loadReports()]);
+      if (people.status === 'rejected') throw people.reason;
+    });
+  }
+
   useEffect(() => {
-    (async () => {
-      setBusy(true);
-      setFailed(false);
-      try {
-        const [u, v, r] = await Promise.all([
-          listAdminUsers(),
-          listAdminVerifications(),
-          listAdminReports(),
-        ]);
-        setUsers(u);
-        setVerifications(v);
-        setReports(r);
-      } catch {
-        setFailed(true);
-      }
-      setBusy(false);
-    })();
+    loadOverview();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function guarded(hasRows, work) {
-    setFailed(false);
-    if (!hasRows) setBusy(true);
+  // The links to ID documents stop working after an hour.
+  useEffect(() => {
+    const onFocus = () => {
+      if (tab === 'Verifications' && Date.now() - verificationsAt.current > DOCUMENT_LINKS_FRESH_MS) loadVerifications().catch(() => {});
+    };
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [tab]);
+
+  // One way to run every action, so a refusal is always said out loud.
+  async function act(work, reload) {
     try {
       await work();
-    } catch {
-      setFailed(true);
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'That did not work. Please try again.');
     }
-    setBusy(false);
+    await reload();
   }
 
   function fetchReviews(safety = safetyOnly) {
-    return guarded(false, async () => {
+    return guarded(false, async (isLatest) => {
       const r = await listAdminReviews(safety);
-      setReviews(r);
+      if (isLatest()) setReviews(r);
     });
   }
 
@@ -374,12 +405,12 @@ export default function Admin() {
   }
 
   function fetchTab(t) {
-    if (t === 'Users') return guarded(users.length > 0, async () => { const r = await listAdminUsers(); setUsers(r); });
-    if (t === 'Verifications') return guarded(verifications.length > 0, async () => { const r = await listAdminVerifications(); setVerifications(r); });
-    if (t === 'Reports') return guarded(reports.length > 0, async () => { const r = await listAdminReports(); setReports(r); });
+    if (t === 'Users') return guarded(users.length > 0, loadUsers);
+    if (t === 'Verifications') return guarded(verifications.length > 0, loadVerifications);
+    if (t === 'Reports') return guarded(reports.length > 0, loadReports);
     if (t === 'Reviews') return fetchReviews();
     if (t === 'Data') return fetchDataTab(dataTab);
-    if (t === 'Feedback') { setBusy(false); setFailed(false); }
+    if (t === 'Feedback') return guarded(true, async () => {});
   }
 
   // Tab and filter changes fetch from their click handlers (switchTab and the
@@ -419,12 +450,13 @@ export default function Admin() {
   const rangeStart = filteredUsers.length === 0 ? 0 : clampedPage * USERS_PER_PAGE + 1;
   const rangeEnd = Math.min(filteredUsers.length, (clampedPage + 1) * USERS_PER_PAGE);
 
+  const count = (rows) => (rows.length >= ADMIN_LIST_LIMIT ? `${rows.length}+` : rows.length);
   const statsData = [
-    { label: 'Users', value: users.length },
-    { label: 'Active elders', value: users.filter(u => (u.role === 'ELDER' || u.role === 'BOTH') && u.isActive).length },
-    { label: 'Active helpers', value: users.filter(u => (u.role === 'HELPER' || u.role === 'BOTH') && u.isActive).length },
-    { label: 'Open reports', value: reports.length },
-    { label: 'Waiting ID checks', value: verifications.length },
+    { label: 'Users', value: known.users ? count(users) : '—' },
+    { label: 'Active elders', value: known.users ? users.filter(u => (u.role === 'ELDER' || u.role === 'BOTH') && u.isActive).length : '—' },
+    { label: 'Active helpers', value: known.users ? users.filter(u => (u.role === 'HELPER' || u.role === 'BOTH') && u.isActive).length : '—' },
+    { label: 'Open reports', value: known.reports ? count(reports) : '—' },
+    { label: 'Waiting ID checks', value: known.verifications ? count(verifications) : '—' },
     { label: 'Average trust', value: users.length ? Math.round(users.reduce((s, u) => s + (u.trustScore || 0), 0) / users.length) : '—' },
   ];
 
@@ -700,7 +732,7 @@ export default function Admin() {
               minWidth={860}
               loading={busy}
               error={failed}
-              onRetry={() => fetchTab('Users')}
+              onRetry={loadOverview}
               empty={filteredUsers.length === 0}
               emptyIcon={search ? Search : UsersIcon}
               emptyText={search ? 'No one matches your search.' : 'No users yet.'}
@@ -762,12 +794,12 @@ export default function Admin() {
                     <td style={tdStyle}>
                       <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                         {u.isActive
-                          ? <button onClick={() => suspendAccount(u.id).then(() => fetchTab('Users'))} style={yellowBtn}>Suspend</button>
-                          : <button onClick={() => restoreAccount(u.id).then(() => fetchTab('Users'))} style={greenBtn}>Unsuspend</button>
+                          ? <button onClick={() => act(() => suspendAccount(u.id), () => fetchTab('Users'))} style={yellowBtn}>Suspend</button>
+                          : <button onClick={() => act(() => restoreAccount(u.id), () => fetchTab('Users'))} style={greenBtn}>Unsuspend</button>
                         }
                         {u.photoUrl && (
                           <ConfirmButton label="Remove photo" style={grayBtn}
-                            onConfirm={() => deleteAdminPhoto(u.id).then(() => fetchTab('Users'))} />
+                            onConfirm={() => act(() => deleteAdminPhoto(u.id), () => fetchTab('Users'))} />
                         )}
                         {/* Not the inline ConfirmButton the other rows use. This delete runs
                             the whole account purge, so it has to say what goes with it. */}
@@ -849,11 +881,11 @@ export default function Admin() {
                   <td style={tdStyle}>{parseServerDate(v.createdAt)?.toLocaleDateString()}</td>
                   <td style={tdStyle}>
                     <div style={{ display: 'flex', gap: '6px' }}>
-                      <button onClick={() => approveVerification(v.userId).then(() => fetchTab('Verifications'))} style={greenBtn}>
+                      <button onClick={() => act(() => approveVerification(v.userId), () => fetchTab('Verifications'))} style={greenBtn}>
                         Approve
                       </button>
                       <ConfirmButton label="Reject" style={redBtn}
-                        onConfirm={() => rejectVerification(v.userId).then(() => fetchTab('Verifications'))} />
+                        onConfirm={() => act(() => rejectVerification(v.userId), () => fetchTab('Verifications'))} />
                     </div>
                   </td>
                 </tr>
@@ -884,13 +916,13 @@ export default function Admin() {
                       {r.reason}
                     </span>
                   </td>
-                  <td style={{ ...tdStyle, maxWidth: '240px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={r.description}>
+                  <td style={{ ...tdStyle, minWidth: '240px', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
                     {r.description}
                   </td>
                   <td style={tdStyle}>{parseServerDate(r.createdAt)?.toLocaleDateString()}</td>
                   <td style={tdStyle}>
                     <ConfirmButton label="Delete" style={redBtn}
-                      onConfirm={() => deleteAdminReport(r.id).then(() => fetchTab('Reports'))} />
+                      onConfirm={() => act(() => deleteAdminReport(r.id), () => fetchTab('Reports'))} />
                   </td>
                 </tr>
               ))}
@@ -917,11 +949,11 @@ export default function Admin() {
             </div>
             <div style={card}>
               <TableZone
-                headers={['Reviewer', 'Reviewee', 'Rating', 'Tags', 'Safety', 'Date', 'Actions']}
-                minWidth={760}
+                headers={['Reviewer', 'Reviewee', 'Rating', 'Tags', 'Comment', 'Safety', 'Date', 'Actions']}
+                minWidth={960}
                 loading={busy}
                 error={failed}
-                onRetry={fetchReviews}
+                onRetry={() => fetchReviews()}
                 empty={reviews.length === 0}
                 emptyIcon={Star}
                 emptyText={safetyOnly ? 'No safety flags. All is calm.' : 'No reviews yet.'}
@@ -932,6 +964,7 @@ export default function Admin() {
                     <td style={tdStyle}>{r.revieweeEmail}</td>
                     <td style={tdStyle}><span style={{ color: 'var(--star-gold)' }}>{'★'.repeat(r.rating)}</span></td>
                     <td style={tdStyle}>{r.tags?.join(', ')}</td>
+                    <td style={{ ...tdStyle, minWidth: '240px', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{r.comment || '—'}</td>
                     <td style={tdStyle}>
                       {r.safetyConcern
                         ? <span style={{ fontSize: 'var(--text-xs)', color: 'var(--red)', fontWeight: 600 }}>Safety flag</span>
@@ -940,7 +973,7 @@ export default function Admin() {
                     <td style={tdStyle}>{parseServerDate(r.createdAt)?.toLocaleDateString()}</td>
                     <td style={tdStyle}>
                       <ConfirmButton label="Delete" style={redBtn}
-                        onConfirm={() => deleteAdminReview(r.id).then(fetchReviews)} />
+                        onConfirm={() => act(() => deleteAdminReview(r.id), () => fetchReviews())} />
                     </td>
                   </tr>
                 ))}
@@ -986,7 +1019,7 @@ export default function Admin() {
                       <td style={tdStyle}>{parseServerDate(c.createdAt)?.toLocaleDateString()}</td>
                       <td style={tdStyle}>
                         <ConfirmButton label="Delete" style={redBtn}
-                          onConfirm={() => deleteAdminConnection(c.id).then(() => fetchDataTab('Connections'))} />
+                          onConfirm={() => act(() => deleteAdminConnection(c.id), () => fetchDataTab('Connections'))} />
                       </td>
                     </tr>
                   ))}
@@ -1013,7 +1046,7 @@ export default function Admin() {
                       <td style={tdStyle}>{parseServerDate(n.createdAt)?.toLocaleDateString()}</td>
                       <td style={tdStyle}>
                         <ConfirmButton label="Delete" style={redBtn}
-                          onConfirm={() => deleteAdminRequest(n.id).then(() => fetchDataTab('Needs'))} />
+                          onConfirm={() => act(() => deleteAdminRequest(n.id), () => fetchDataTab('Needs'))} />
                       </td>
                     </tr>
                   ))}
@@ -1035,13 +1068,13 @@ export default function Admin() {
                   {messages.map(m => (
                     <tr key={m.id}>
                       <td style={tdStyle}>{m.senderEmail}</td>
-                      <td style={{ ...tdStyle, maxWidth: '320px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={m.content}>
+                      <td style={{ ...tdStyle, minWidth: '240px', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
                         {m.content}
                       </td>
                       <td style={tdStyle}>{parseServerDate(m.createdAt)?.toLocaleDateString()}</td>
                       <td style={tdStyle}>
                         <ConfirmButton label="Delete" style={redBtn}
-                          onConfirm={() => deleteAdminMessage(m.id).then(() => fetchDataTab('Messages'))} />
+                          onConfirm={() => act(() => deleteAdminMessage(m.id), () => fetchDataTab('Messages'))} />
                       </td>
                     </tr>
                   ))}

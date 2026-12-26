@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useId, useRef } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
 import { registerAccount } from '../api/auth';
@@ -10,13 +10,29 @@ import LegalSections from '../components/LegalSections';
 import { termsSections, privacySections } from '../lib/legalCopy';
 import { legalContactEmail } from '../lib/legalContact';
 import { markGoogleStart } from '../lib/session';
-import { tr } from '../i18n';
+import { clearSignUpDraft, keepSignUpDraft, signUpDraft } from '../lib/signUpDraft';
+import { currentLanguage, tr } from '../i18n';
 import emphasize from '../i18n/emphasize';
 import LanguagePicker from '../components/LanguagePicker';
 
 function LegalModal({ title, sections, onClose }) {
+  const titleId = useId();
+  const cardRef = useRef(null);
+  const closeRef = useRef(null);
   useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    const cameFrom = document.activeElement;
+    closeRef.current?.focus();
+    return () => cameFrom?.focus?.();
+  }, []);
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose();
+      if (e.key !== 'Tab') return;
+      const stops = [...cardRef.current.querySelectorAll('a[href], button')];
+      const at = stops.indexOf(document.activeElement) + (e.shiftKey ? -1 : 1);
+      e.preventDefault();
+      stops.at(at % stops.length)?.focus();
+    };
     window.addEventListener('keydown', onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -33,6 +49,10 @@ function LegalModal({ title, sections, onClose }) {
       }}
     >
       <div
+        ref={cardRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
         onClick={e => e.stopPropagation()}
         style={{
           background: 'var(--canvas)', borderRadius: '18px',
@@ -46,12 +66,14 @@ function LegalModal({ title, sections, onClose }) {
           padding: '24px 32px', borderBottom: '1px solid var(--border)',
           display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px',
         }}>
-          <h3 style={{
+          <h3 id={titleId} style={{
             margin: 0, fontSize: 'var(--text-lg)', fontWeight: 400, color: 'var(--ink)',
             fontFamily: 'var(--font-display)',
             letterSpacing: '-0.02em',
           }}>{title}</h3>
           <button
+            ref={closeRef}
+            type="button"
             onClick={onClose}
             aria-label={tr('Close')}
             style={{
@@ -245,13 +267,21 @@ export default function Register() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const presetRole = searchParams.get('role');
-  const [form, setForm] = useState({
-    username: '', email: '', password: '',
-    role: PRESET_ROLES.includes(presetRole) ? presetRole : '',
-  });
+  const [form, setForm] = useState(() => ({
+    username: signUpDraft()?.username ?? '', email: signUpDraft()?.email ?? '', password: '',
+    role: signUpDraft()?.role || (PRESET_ROLES.includes(presetRole) ? presetRole : ''),
+  }));
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [agreed, setAgreed] = useState(false);
+  const [agreed, setAgreed] = useState(() => signUpDraft()?.agreed ?? false);
+  useEffect(() => {
+    keepSignUpDraft({ username: form.username, email: form.email, role: form.role, agreed });
+  }, [form, agreed]);
+  // Changing the language draws the whole site again, so only a real departure forgets the fields.
+  useEffect(() => {
+    const language = currentLanguage();
+    return () => { if (currentLanguage() === language) clearSignUpDraft(); };
+  }, []);
   // The submit stays disabled until the terms box is ticked; say so under it.
   const showWhyDisabled = !agreed && !loading;
   const [fieldErrors, setFieldErrors] = useState({});
@@ -277,6 +307,7 @@ export default function Register() {
     setError('');
     const errs = {};
     if (!/^[a-z0-9_]{3,20}$/.test(form.username)) errs.username = tr('Username must be 3-20 characters: lowercase letters, numbers, underscores only');
+    else if (!/[a-z]/.test(form.username)) errs.username = tr('Your username needs at least one letter.');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) errs.email = tr('Enter a valid email address');
     if (form.password.length < 8) errs.password = tr('Password must be at least 8 characters');
     if (!form.role) errs.role = tr('First, who are you joining as?');
@@ -289,7 +320,9 @@ export default function Register() {
       await registerAccount({ username, email, password, role });
       navigate('/check-email', { replace: true, state: { email } });
     } catch (err) {
-      setError(err.response?.data?.message || tr('Registration failed. Please try again.'));
+      setError(err.response
+        ? err.response.data?.message || tr('Registration failed. Please try again.')
+        : tr('Could not reach Towinly. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -323,12 +356,12 @@ export default function Register() {
             {/* Log in / Create account switcher */}
             <div role="tablist" style={{ display: 'flex', gap: '6px', background: 'var(--surface-2)', borderRadius: '9999px', padding: '5px', marginBottom: '16px' }}>
               <button type="button" role="tab" aria-selected="false" onClick={() => navigate('/login')} style={{
-                flex: 1, height: '44px', border: 'none', borderRadius: '9999px',
+                flex: 1, minHeight: '44px', lineHeight: 1.3, border: 'none', borderRadius: '9999px',
                 fontSize: 'var(--text-sm)', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
                 background: 'transparent', color: 'var(--ink-3)',
               }}>{tr('Log in')}</button>
               <button type="button" role="tab" aria-selected="true" style={{
-                flex: 1, height: '44px', border: 'none', borderRadius: '9999px',
+                flex: 1, minHeight: '44px', lineHeight: 1.3, border: 'none', borderRadius: '9999px',
                 fontSize: 'var(--text-sm)', fontWeight: 600, cursor: 'default', fontFamily: 'inherit',
                 background: 'var(--seg-active)', color: 'var(--blue-deep)',
               }}>{tr('Create account')}</button>
@@ -356,11 +389,11 @@ export default function Register() {
               }}>
                 {tr('First, who are you joining as?')}
               </span>
-              <div role="group" aria-labelledby="register-role-label" style={{ display: 'flex', gap: '8px' }}>
+              <div role="group" aria-labelledby="register-role-label" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
                 {ROLES.map(({ value, label }) => {
                   const active = form.role === value;
                   return (
-                    <button key={value} type="button" aria-pressed={active} onClick={() => setForm({ ...form, role: value })}
+                    <button key={value} type="button" aria-pressed={active} onClick={() => { setForm({ ...form, role: value }); setFieldErrors(errs => ({ ...errs, role: undefined })); }}
                       style={{
                         flex: 1, minHeight: '44px', padding: '0 8px', borderRadius: '9999px',
                         border: active ? '2px solid var(--blue)' : '1.5px solid var(--border)',

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { saveFamilyPermissions } from '../api/family';
+import { listFamilyLinks, saveFamilyPermissions } from '../api/family';
 import { useToast } from '../context/useToast';
 
 const SFT = `-apple-system, 'SF Pro Text', system-ui, sans-serif`;
@@ -13,10 +13,14 @@ const EASE = 'cubic-bezier(0.23, 1, 0.32, 1)';
    elder's approval cards and the family side's "what I can do" list all speak
    the same words. Each switch sends the WHOLE set the parent wants to keep,
    matching the endpoint's replace semantics: an unticked power is simply
-   absent, so nothing is left half-on. */
+   absent, so nothing is left half-on. The set is read again right before saving,
+   so a power taken away on another device stays away. */
 import { POWERS } from './familyPowers';
 import { tr } from '../i18n';
 import Spoken from './Spoken';
+
+const withPower = (powers, key, on) =>
+  new Set(on ? [...powers, key] : [...powers].filter(p => p !== key));
 
 export default function DelegatedPowerToggle({ linkId, familyName, powers = [], onSaved }) {
   const { toast } = useToast();
@@ -32,13 +36,14 @@ export default function DelegatedPowerToggle({ linkId, familyName, powers = [], 
 
   const flip = async (key) => {
     if (savingKey) return;
-    const next = new Set(granted);
-    if (next.has(key)) next.delete(key); else next.add(key);
-    const previous = granted;
-    setGranted(next); // optimistic — rolled back on failure
+    const on = !granted.has(key);
+    let previous = granted;
+    setGranted(withPower(granted, key, on)); // optimistic — rolled back on failure
     setSavingKey(key);
     try {
-      const data = await saveFamilyPermissions(linkId, { powers: [...next] });
+      const link = (await listFamilyLinks())?.activeLinks?.find(l => l.id === linkId);
+      previous = new Set(link?.delegatedPowers ?? granted);
+      const data = await saveFamilyPermissions(linkId, { powers: [...withPower(previous, key, on)] });
       // Trust the server's answer over our guess: it is the record that decides.
       setGranted(new Set(data?.delegatedPowers || []));
       onSaved?.(data);
@@ -78,25 +83,25 @@ export default function DelegatedPowerToggle({ linkId, familyName, powers = [], 
             }}
           >
             <Spoken words={`${p.title}: ${name}`}>
-            <span style={{ minWidth: 0 }}>
-              <span style={{ display: 'block', fontSize: '16px', fontWeight: 600, color: 'var(--ink)', lineHeight: 1.35 }}>
-                {p.title}
+              <span style={{ minWidth: 0 }}>
+                <span style={{ display: 'block', fontSize: '16px', fontWeight: 600, color: 'var(--ink)', lineHeight: 1.35 }}>
+                  {p.title}
+                </span>
+                <span style={{ display: 'block', fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', lineHeight: 1.4, marginTop: '2px' }}>
+                  {isOn ? p.on(name) : p.off(name)}
+                </span>
               </span>
-              <span style={{ display: 'block', fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', lineHeight: 1.4, marginTop: '2px' }}>
-                {isOn ? p.on(name) : p.off(name)}
+              <span aria-hidden="true" style={{
+                display: 'inline-flex', alignItems: 'center', flexShrink: 0,
+                width: 40, height: 24, padding: 3, borderRadius: 9999, boxSizing: 'content-box',
+                background: isOn ? 'var(--blue)' : 'var(--slate-soft)',
+              }}>
+                <span style={{
+                  width: 18, height: 18, borderRadius: '50%', background: 'var(--canvas)',
+                  transform: isOn ? 'translateX(16px)' : 'translateX(0)',
+                  transition: knobTransition,
+                }} />
               </span>
-            </span>
-            <span aria-hidden="true" style={{
-              display: 'inline-flex', alignItems: 'center', flexShrink: 0,
-              width: 40, height: 24, padding: 3, borderRadius: 9999, boxSizing: 'content-box',
-              background: isOn ? 'var(--blue)' : 'var(--slate-soft)',
-            }}>
-              <span style={{
-                width: 18, height: 18, borderRadius: '50%', background: 'var(--canvas)',
-                transform: isOn ? 'translateX(16px)' : 'translateX(0)',
-                transition: knobTransition,
-              }} />
-            </span>
             </Spoken>
           </button>
         );

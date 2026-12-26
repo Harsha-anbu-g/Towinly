@@ -1,7 +1,7 @@
 // An SOS used to answer "sent" whether or not it reached anyone. The server now
 // reports who was reached, and these sentences must never claim more than that.
 import { describe, it, expect, vi } from 'vitest'
-import { sosSentMessage, sosFailedMessage } from './sosOutcome'
+import { failedSosMayBeOut, sosSentMessage, sosFailedMessage } from './sosOutcome'
 
 describe('sosSentMessage', () => {
   it('says all contacts were told only when every one of them was texted', () => {
@@ -136,5 +136,18 @@ describe('sosFailedMessage', () => {
   it('says to call the contact when nothing came back at all', () => {
     expect(sosFailedMessage(new Error('Network Error')))
       .toBe('Could not send SOS. Please call your emergency contact directly.')
+  })
+})
+
+describe('what nobody can vouch for', () => {
+  it('never calls lost texts unsent', () => {
+    expect(sosSentMessage({ contactsTexted: 0, contactsTotal: 2, familyAlerted: true, unsure: true }).text)
+      .toBe('Your family will see your alert in Towinly. We do not know if your text messages arrived. If it is urgent, call them now.')
+  })
+
+  it('does not take the ceiling on presses as a sign that an SOS is out', () => {
+    const held = (message) => failedSosMayBeOut({ response: { status: 429, data: { message } } })
+    expect(held('You have pressed SOS many times. Please call your local emergency number.')).toBe(false)
+    expect(held('Your SOS is still being sent. If no one calls you back, please call them or your local emergency number.')).toBe(true)
   })
 })

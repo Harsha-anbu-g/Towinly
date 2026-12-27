@@ -7,6 +7,7 @@ import { applicantsLabel } from '../lib/copy';
 import LeaveDialog from '../components/LeaveDialog';
 import ListSearch, { SearchMiss } from '../components/ListSearch';
 import { filterByQuery } from '../lib/searchFilter';
+import { helpReason } from '../lib/helpReason';
 import LoadFailed from '../components/LoadFailed';
 import PausedCard from '../components/PausedCard';
 import SegmentedTabs, { SegmentEmpty } from '../components/SegmentedTabs';
@@ -882,6 +883,9 @@ export default function ElderDashboard() {
                           <button type="button" onClick={() => navigate(`/user/${conn.otherUserId}`)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', textAlign: 'left', fontFamily: 'var(--font-display)', fontWeight: 400, fontSize: 'var(--text-lg)', letterSpacing: '-0.02em', color: 'var(--ink)', margin: 0, minHeight: '44px' }}>{conn.otherUserName || tr('User')}</button>
                           {conn.otherUserAge != null && (
                             <span style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', fontWeight: 500 }}>{tr('Age {otherUserAge}', { otherUserAge: conn.otherUserAge })}</span>
+                          )}
+                          {conn.currentTrustLevel !== 'TRUSTED' && (
+                            <span className="help-reason">{helpReason(conn, needsLoading || needsFailed ? null : myNeeds)}</span>
                           )}
                         </div>
                         {conn.otherUserPhone && (

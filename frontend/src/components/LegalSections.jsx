@@ -1,3 +1,5 @@
+import { Fragment } from 'react';
+
 /**
  * Renders the Terms of Service and the Privacy Policy from lib/legalCopy.js.
  *
@@ -9,8 +11,8 @@
  * is asserted through `heading.parentElement` in pages/Register.privacy-copy.test.jsx.
  *
  * @param sections from `termsSections(email)` / `privacySections(email)`. A section carrying an
- *   `email` gets it appended as a mailto link, so an elder can tap the address rather than copy
- *   it out. A section without one is complete as it stands: on a deployment with no address
+ *   `email` (one address, or several with commas between) gets each appended as a mailto link, so
+ *   an elder can tap the address rather than copy it out. A section without one is complete as it stands: on a deployment with no address
  *   configured the sentence itself says so, and nothing here invents one to fill the gap.
  */
 export default function LegalSections({ sections, compact = false }) {
@@ -30,9 +32,12 @@ export default function LegalSections({ sections, compact = false }) {
         {section.email && (
           <>
             {' '}
-            <a href={`mailto:${section.email}`} style={{ color: 'var(--blue-deep)' }}>
-              {section.email}
-            </a>
+            {section.email.split(',').map((part) => part.trim()).filter(Boolean).map((address, i) => (
+              <Fragment key={address}>
+                {i > 0 && ' or '}
+                <a href={`mailto:${address}`} style={{ color: 'var(--blue-deep)' }}>{address}</a>
+              </Fragment>
+            ))}
             .
           </>
         )}

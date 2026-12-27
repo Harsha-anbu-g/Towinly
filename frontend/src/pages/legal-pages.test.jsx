@@ -24,6 +24,7 @@ import Privacy from './Privacy'
 import Register from './Register'
 import { termsSections, privacySections, DRAFT } from '../lib/legalCopy'
 import { LEGAL_CONTACT } from '../lib/legalContact'
+import LegalSections from '../components/LegalSections'
 
 vi.mock('../api/axios', () => ({
   default: { post: vi.fn() },
@@ -112,6 +113,13 @@ describe('no address that cannot receive mail', () => {
 
     expect(contact.email).toBe(CONFIGURED)
   })
+})
+
+it('links each address on its own when two are set', () => {
+  render(<LegalSections sections={[{ h: 'Questions', p: 'Write to us at', email: 'help@example.org, me@example.org' }]} />)
+
+  expect(screen.getAllByRole('link').map(a => a.getAttribute('href'))).toEqual(['mailto:help@example.org', 'mailto:me@example.org'])
+  expect(screen.getByText(/Write to us at/)).toHaveTextContent('Write to us at help@example.org or me@example.org.')
 })
 
 describe('what happens when somebody dies', () => {

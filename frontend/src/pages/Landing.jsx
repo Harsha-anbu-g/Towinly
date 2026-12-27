@@ -48,7 +48,6 @@ function TopBar() {
         <LanguagePicker />
       </nav>
       <div className="landing-auth">
-        <Link to="/login" className="landing-demo" style={TEXT_LINK}>{tr('Try the demo')}</Link>
         <Link to="/login" style={TEXT_LINK}>{tr('Log in')}</Link>
         <Link to="/register" style={{
           ...TEXT_LINK, padding: '0 22px', borderRadius: '9999px',
@@ -69,18 +68,18 @@ function TwoWayArrow() {
     <svg className="chain" viewBox="0 0 80 24" aria-hidden="true" focusable="false">
       <g fill="none" stroke="var(--trust-gold)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
         <g className="chain-way">
-          <path className="chain-line" pathLength="1" d="M31 12 H2" />
-          <path className="chain-head" pathLength="1" d="M2 12 L8 6" />
-          <path className="chain-head" pathLength="1" d="M2 12 L8 18" />
-          <path className="chain-line" pathLength="1" d="M49 12 H78" />
-          <path className="chain-head" pathLength="1" d="M78 12 L72 6" />
-          <path className="chain-head" pathLength="1" d="M78 12 L72 18" />
+          <path d="M31 12 H2" />
+          <path d="M2 12 L8 6" />
+          <path d="M2 12 L8 18" />
+          <path d="M49 12 H78" />
+          <path d="M78 12 L72 6" />
+          <path d="M78 12 L72 18" />
         </g>
         <g transform="translate(40 12) scale(0.037) translate(-625 -695)">
-          <path className="chain-shell" pathLength="1" d={SHELL_D} strokeWidth="59"
+          <path d={SHELL_D} strokeWidth="59"
             strokeLinejoin="miter" strokeMiterlimit="4" />
-          {CELL_DS.map((d, i) => (
-            <path key={d.slice(0, 24)} className="chain-cell" style={{ '--i': i }} d={d} strokeWidth="44" />
+          {CELL_DS.map((d) => (
+            <path key={d.slice(0, 24)} d={d} strokeWidth="44" />
           ))}
         </g>
       </g>
@@ -177,9 +176,9 @@ function Hero({ partRef, onJump }) {
           </Link>
         ))}
       </div>
-      <p style={{ fontFamily: SF, fontSize: TEXT, color: 'var(--ink-slate)', margin: '16px 0 0' }}>
+      <p className="landing-try">
         {tr('Just want to see how it works?')}{' '}
-        <Link to="/login" style={{ color: 'var(--blue-deep)', fontWeight: 600 }}>{tr('Try the demo')}</Link>
+        <Link to="/login" className="demo-box">{tr('Try the demo')}</Link>
       </p>
     </section>
   );

@@ -454,18 +454,6 @@ button, a, [role="button"], input, textarea, select, label, summary {
 .tortoise-mark.is-drawing .tm-cell { opacity: 0; }
 .logo-wordmark { opacity: 0; }
 
-.chain-shell, .chain-line, .chain-head { stroke-dasharray: 1 1; stroke-dashoffset: 1; }
-.chain-shell { animation: intro-draw 1200ms var(--ease-draw) forwards; }
-.chain-cell {
-  opacity: 0;
-  animation: intro-pop 200ms var(--ease-arrive) calc(1200ms + var(--i) * 70ms) forwards;
-}
-.chain-line { animation: intro-draw 300ms var(--ease-arrive) 1650ms forwards; }
-.chain-head { animation: intro-draw 200ms var(--ease-arrive) 1950ms forwards; }
-@media (prefers-reduced-motion: reduce) {
-  .chain-shell, .chain-cell, .chain-line, .chain-head { animation-delay: 0s !important; }
-}
-
 @keyframes intro-draw { to { stroke-dashoffset: 0; } }
 @keyframes intro-pop  { to { opacity: 1; } }
 @keyframes intro-wordmark { to { opacity: 1; } }
@@ -900,6 +888,7 @@ main:focus-visible { outline-offset: -2px; }
   font: 600 16px/1.25 var(--font-body); text-align: left; color: var(--ink); background: none; border: 0; cursor: pointer;
 }
 .fold-btn > svg { flex-shrink: 0; color: var(--ink-slate); }
+.help-reason { font-size: var(--text-sm); font-weight: 500; color: var(--ink-slate); overflow-wrap: anywhere; }
 .fold-btn > .fold-arrow { margin-left: auto; transition: transform 150ms ease-out; }
 .fold-btn[aria-expanded="true"] > .fold-arrow { transform: rotate(180deg); }
 .fold-body:not([hidden]) { display: flex; flex-direction: column; gap: 10px; padding-bottom: 4px; }
@@ -1278,6 +1267,17 @@ img {
   transition: border-color 0.15s cubic-bezier(0.23, 1, 0.32, 1);
 }
 .landing-role:hover { border-color: var(--blue); }
+.landing-try {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 16px; margin: 20px 0 0;
+  font-family: -apple-system, 'SF Pro Text', system-ui, sans-serif; font-size: var(--text-base); color: var(--ink-slate);
+}
+.demo-box {
+  display: inline-flex; align-items: center; min-height: 52px; padding: 0 24px; box-sizing: border-box;
+  border: 2px solid var(--blue-deep); border-radius: 10px; background: var(--blue-wash); color: var(--blue-deep);
+  font-weight: 700; text-decoration: none; white-space: nowrap;
+  transition: background-color 150ms ease-out;
+}
+@media (hover: hover) and (pointer: fine) { .demo-box:hover { background: var(--canvas); } }
 
 /* Each part reads as its own page: a hairline and a lot of air between them. */
 .landing-section { border-top: 1px solid var(--border); padding-block: clamp(32px, 7svh, 72px); }
@@ -1286,7 +1286,7 @@ img {
   margin-top: 36px; text-align: left;
 }
 .landing-climb {
-  --climb-logo: 270px; --rung: 13px;
+  --climb-logo: 160px; --rung: 13px;
   display: flex; align-items: center; justify-content: center; gap: 88px; margin-top: 32px;
 }
 @media (min-width: 1025px) {
@@ -1299,7 +1299,7 @@ img {
   .landing-hero { padding-block: clamp(18px, 3svh, 40px); }
   .landing-intro { font-size: clamp(20px, min(1.9vw, 3.6svh), 32px); }
   .landing-cards svg { width: max(16px, .85em); height: max(16px, .85em); }
-  .landing-climb { --climb-logo: clamp(270px, 36svh, 400px); gap: clamp(88px, 9vw, 168px); }
+  .landing-climb { --climb-logo: clamp(160px, 21svh, 230px); gap: clamp(88px, 9vw, 168px); }
 }
 
 /* The journey line: a window fixed to the right edge, vertically centred.
@@ -1351,9 +1351,8 @@ img {
 }
 @media (min-width: 1025px) and (max-height: 700px) { .landing-title { font-size: 36px !important; } }
 @media (max-width: 940px) {
-  .landing-demo { display: none !important; }
   .landing-cards { grid-template-columns: minmax(0, 480px); justify-content: center; }
-  .landing-climb { --climb-logo: 148px; flex-direction: column; gap: 20px; }
+  .landing-climb { --climb-logo: 112px; flex-direction: column; gap: 20px; }
 }
 @media (max-width: 740px) {
   .landing-page { --gutter: 20px; --bar: 117px; }
@@ -1523,7 +1522,7 @@ img {
   .list-bar > .list-search > div { margin-bottom: 0 !important; }
   .chat-page { --page: 1400px; display: flex; flex-direction: column; height: 100%; background: var(--surface-pearl); }
   .chat-panes {
-    flex: 1; min-height: 0; display: grid; grid-template-columns: clamp(340px, 34%, 380px) minmax(0, 1fr); background: var(--canvas);
+    flex: 1; min-height: 0; display: grid; grid-template-columns: 380px minmax(0, 1fr); background: var(--canvas);
     margin-inline: calc(var(--side) + max(var(--gutter), (100% - var(--side) - var(--page)) / 2)) max(var(--edge), (100% - var(--side) - var(--page)) / 2);
     border-inline: 1px solid var(--border);
   }
@@ -1531,8 +1530,9 @@ img {
   .chat-list-top { padding: 20px 16px 0; }
   .chat-list-top .page-title { margin-bottom: 14px; }
   .chat-list-top .inbox-tabs { margin-bottom: 0 !important; }
-  .chat-list .seg-tabs { gap: 0 !important; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
-  .chat-list .seg-tab { flex: 1 0 auto !important; padding-inline: 6px !important; white-space: nowrap; }
+  .chat-list .seg-tabs { gap: 0 !important; flex-wrap: wrap; }
+  .chat-list .seg-tab { flex: 1 0 auto !important; gap: 4px !important; padding-inline: 4px !important; white-space: nowrap; }
+  .chat-list .seg-tab-badge { min-width: 20px !important; height: 20px !important; padding: 0 5px !important; }
   .chat-list .seg-tab:lang(ta) { font-size: 14px; padding-inline: 3px !important; }
   .chat-list-rows { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 12px 16px 20px; }
   .chat-list-rows > * { flex-shrink: 0; }

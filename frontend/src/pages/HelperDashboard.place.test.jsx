@@ -35,3 +35,13 @@ it('looks for elders again around the place the phone just gave', async () => {
     expect(asked.some((line) => /elder/i.test(line) && line.includes('43.6'))).toBe(true)
   })
 })
+
+it('says which help each Building Trust friendship is for, on the first page a helper sees', async () => {
+  const rose = { id: 'c1', otherUserId: 'rose', otherUserName: 'Rose', type: 'SOCIAL', status: 'ACTIVE', currentTrustLevel: 'MESSAGING' }
+  const offer = { id: 'n1', elderId: 'rose', title: 'Set up my new phone', status: 'ASSIGNED', myApplicationStatus: 'ACCEPTED' }
+  api.get.mockImplementation(url => Promise.resolve({
+    data: url === '/needs/applications' ? [offer] : /^\/connections(\?|$)/.test(url) ? [rose] : [],
+  }))
+  render(<MemoryRouter initialEntries={['/dashboard']}><HelperDashboard /></MemoryRouter>)
+  expect(await screen.findByText('(Set up my new phone)')).toBeInTheDocument()
+})

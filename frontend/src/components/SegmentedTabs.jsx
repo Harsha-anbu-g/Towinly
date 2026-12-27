@@ -66,7 +66,7 @@ export default function SegmentedTabs({ segments, value, onChange, label = tr('F
           >
             <span className="seg-tab-label">{seg.label}</span>
             {seg.notify && seg.count > 0 && (
-              <span aria-hidden="true" style={{
+              <span aria-hidden="true" className="seg-tab-badge" style={{
                 display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                 minWidth: '22px', height: '22px', padding: '0 7px', boxSizing: 'border-box',
                 borderRadius: '9999px', fontSize: 'var(--text-xs)', fontWeight: 600, lineHeight: 1, flexShrink: 0,

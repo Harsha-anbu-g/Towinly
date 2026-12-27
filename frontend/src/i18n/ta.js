@@ -153,6 +153,10 @@ export default {
     "வயது {otherUserAge}",
   "Alert after (days)":
     "எத்தனை நாட்களுக்குப் பின் எச்சரிக்கை",
+  "Helped with “{title}”":
+    "“{title}”-இல் உதவினார்",
+  "Started from a help request":
+    "ஒரு உதவிக் கோரிக்கையிலிருந்து தொடங்கியது",
   "Your alert was already sent. If no one has called you back, please call them or your local emergency number.":
     "உங்கள் எச்சரிக்கை ஏற்கெனவே அனுப்பப்பட்டது. யாரும் உங்களைத் திரும்ப அழைக்கவில்லை என்றால், அவர்களையோ உங்கள் பகுதியின் அவசர எண்ணையோ அழையுங்கள்.",
   "Your SOS is still being sent. If no one calls you back, please call them or your local emergency number.":

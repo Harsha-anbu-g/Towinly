@@ -153,6 +153,10 @@ export default {
     "{otherUserAge} ans",
   "Alert after (days)":
     "Alerte après (jours)",
+  "Helped with “{title}”":
+    "A aidé pour « {title} »",
+  "Started from a help request":
+    "Commencé à partir d'une demande d'aide",
   "Your alert was already sent. If no one has called you back, please call them or your local emergency number.":
     "Votre alerte a déjà été envoyée. Si personne ne vous a rappelé, appelez vos contacts ou le numéro d'urgence de votre région.",
   "Your SOS is still being sent. If no one calls you back, please call them or your local emergency number.":

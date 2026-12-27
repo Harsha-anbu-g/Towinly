@@ -23,7 +23,7 @@ describe('Landing', () => {
     const bar = screen.getByRole('banner')
     expect(href(bar, 'Join')).toBe('/register')
     expect(href(bar, 'Log in')).toBe('/login')
-    expect(href(bar, 'Try the demo')).toBe('/login')
+    expect(screen.getAllByRole('link', { name: 'Try the demo' })).toHaveLength(1)
     expect(within(bar).queryByRole('link', { name: 'For helpers' })).not.toBeInTheDocument()
   })
 

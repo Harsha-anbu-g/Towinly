@@ -875,8 +875,6 @@ export default {
     "C'est votre choix, et vous pouvez le désactiver à tout moment.",
   "Join Towinly.":
     "Rejoignez Towinly.",
-  "Join elders and helpers building real, trusted connections every day.":
-    "Joignez-vous aux aînés et aux aidants qui bâtissent chaque jour de vrais liens de confiance.",
   "Just Connected":
     "Tout juste connectés",
   "Just a moment.":

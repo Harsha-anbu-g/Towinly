@@ -875,8 +875,6 @@ export default {
     "இது உங்கள் விருப்பம், எப்போது வேண்டுமானாலும் மீண்டும் அணைக்கலாம்.",
   "Join Towinly.":
     "Towinly-இல் இணையுங்கள்.",
-  "Join elders and helpers building real, trusted connections every day.":
-    "ஒவ்வொரு நாளும் உண்மையான, நம்பிக்கையான இணைப்புகளை உருவாக்கும் மூத்தவர்களுடனும் உதவியாளர்களுடனும் சேருங்கள்.",
   "Just Connected":
     "இப்போது இணைந்தோம்",
   "Just a moment.":

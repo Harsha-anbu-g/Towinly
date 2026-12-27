@@ -1115,39 +1115,90 @@ button.side-link .side-arrow { margin-left: auto; color: var(--ink-slate); trans
 }
 
 /* ─── Auth pages (Login / Register) responsive shell ─── */
-/* The shell is at least one viewport tall but grows with the form. The whole
-   page scrolls (in the app's outer scroll container) rather than the right
-   column scrolling on its own — so the hero column always stretches to the
-   full page length and the photo extends with it (never pinned/cropped to a
-   fixed viewport height). Both columns are flex siblings, so they stay the
-   same height automatically: no white gap below either one.
-   Register's form is ~2 viewports tall, so its photo asset is a tall
-   extended canvas (walking-sky-tall.jpg, ~1:2.7) built from the original
-   walking-sky.jpg — the picture scrolls with the page, same as Login. */
-.auth-shell { min-height: 100%; display: flex; }
-.auth-hero  { flex: 0 0 50%; }
-.auth-form  {
-  flex: 1;
-  display: flex; align-items: center; justify-content: center;
-  padding: 48px 64px;
+.auth-shell {
+  min-height: 100%; display: flex;
   background:
-    radial-gradient(ellipse at 85% 0%, #EAF5FB 0%, transparent 55%),
-    radial-gradient(ellipse at 0% 100%, #EBF6EE 0%, transparent 45%),
+    radial-gradient(ellipse at 95% 0%, #EAF5FB 0%, transparent 45%),
+    radial-gradient(ellipse at 50% 100%, #EBF6EE 0%, transparent 40%),
     #faf8f3;
 }
-/* Night twin: same composition — a whisper of sky and leaf over the charcoal. */
-[data-theme="dark"] .auth-form {
+[data-theme="dark"] .auth-shell {
   background:
-    radial-gradient(ellipse at 85% 0%, rgba(79, 163, 206, 0.10) 0%, transparent 55%),
-    radial-gradient(ellipse at 0% 100%, rgba(61, 139, 90, 0.08) 0%, transparent 45%),
+    radial-gradient(ellipse at 95% 0%, rgba(79, 163, 206, 0.10) 0%, transparent 45%),
+    radial-gradient(ellipse at 50% 100%, rgba(61, 139, 90, 0.08) 0%, transparent 40%),
     var(--surface);
 }
+.auth-form {
+  flex: 1; min-width: 0;
+  display: flex; align-items: center; justify-content: center;
+  padding: 48px 64px;
+}
+.auth-hero {
+  flex: 0 0 50%; min-width: 0; box-sizing: border-box;
+  position: sticky; top: 0; align-self: flex-start;
+  height: 100vh; height: 100dvh; padding: 16px;
+}
+.auth-hero-frame {
+  position: relative; overflow: hidden; height: 100%;
+  display: flex; flex-direction: column;
+  border-radius: 24px; background: #181a19;
+}
+.auth-hero-photo { position: relative; flex: 1; min-height: 0; margin-bottom: -40px; }
+.auth-hero-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; }
+.auth-hero-photo::after {
+  content: ''; position: absolute; inset: 0;
+  background:
+    linear-gradient(to bottom, rgba(24, 26, 25, 0.78) 0, rgba(24, 26, 25, 0.6) 76px, rgba(24, 26, 25, 0) 150px),
+    linear-gradient(to top, #181a19 0, rgba(24, 26, 25, 0.86) 40px, rgba(24, 26, 25, 0) 170px);
+}
+.auth-hero-brand {
+  position: absolute; top: 32px; left: 0; right: 0; width: fit-content; margin: 0 auto;
+  display: flex; align-items: center; gap: 10px; min-height: 44px;
+  color: #fff; text-decoration: none; white-space: nowrap;
+}
+.auth-hero-mark { width: 42px; height: 42px; flex-shrink: 0; filter: brightness(0) invert(1); }
+.auth-hero-name { font-size: 21px; line-height: 1.2; font-weight: 600; letter-spacing: -0.374px; }
+.auth-hero-tagline {
+  margin-left: 6px; padding-left: 16px; border-left: 1px solid rgba(255, 255, 255, 0.45);
+  padding-top: 3px; font-family: var(--font-display); font-size: 19px; line-height: 25px;
+}
+.auth-hero-words { position: relative; display: grid; padding: 0 32px 40px; color: rgba(255, 255, 255, 0.94); }
+.auth-hero-text { grid-area: 1 / 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
+.auth-hero-text[aria-hidden] { visibility: hidden; }
+.auth-hero-text h1 { font-size: clamp(30px, 2.7vw, 46px); line-height: 1.12; color: #fff; text-wrap: balance; }
+.auth-hero-text h1 em { color: #bfe0c9; white-space: nowrap; }
+.auth-hero-text h1 svg { display: inline-block; margin-right: 0.2em; vertical-align: -0.1em; }
+.auth-hero-text p, .auth-hero-text li { font-size: 17px; line-height: 1.5; text-wrap: balance; }
+.auth-hero-text p { margin: 0; max-width: 460px; }
+.auth-hero-text ul {
+  list-style: none; margin: 0; padding: 0; width: 100%; max-width: 540px;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.auth-hero-text li { padding: 0 12px; }
+.auth-hero-text li + li { border-left: 1px solid rgba(255, 255, 255, 0.22); }
+html[lang="ta"] .auth-hero-text ul { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+html[lang="ta"] .auth-hero-text li { line-height: 1.35; }
+html[lang="ta"] .auth-hero-text li + li { border-left: 0; }
+@media (max-width: 1100px) {
+  .auth-hero-words { padding-inline: 20px; }
+  .auth-hero-text ul { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .auth-hero-text li { line-height: 1.35; }
+  .auth-hero-text li + li { border-left: 0; }
+}
+@media (max-height: 480px) {
+  .auth-hero-text p, .auth-hero-text ul { display: none; }
+}
+
+.auth-top { margin-bottom: 24px; }
+.auth-form-body { flex: 1; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 0; }
 
 @media (max-width: 900px) {
   .auth-shell { flex-direction: column; }
   /* Mobile/tablet stacked view: drop the hero photo entirely — the form stands
      on its own soft gradient background (Login & Register both share this). */
   .auth-hero  { display: none !important; }
+  .auth-top { margin-top: auto; }
+  .auth-form-body { flex: 0 0 auto; margin-bottom: auto; }
   .auth-form  { padding: 32px 20px calc(96px + env(safe-area-inset-bottom, 0px)) !important; }
 }
 
@@ -1392,6 +1443,11 @@ img {
 @media (max-width: 1024px) {
   body:has(.pe-savebar) .fab-stack { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 }
+body:has(.chat-thread) .fab-stack { bottom: calc(140px + env(safe-area-inset-bottom, 0px)); }
+@media (max-width: 640px) {
+  body:has(.chat-thread) .fab-stack { bottom: calc(110px + env(safe-area-inset-bottom, 0px)); }
+}
+.chat-thread main.chat-row { padding-bottom: 88px !important; }
 /* Left variant — Give Feedback lives bottom-left near Play Peekaboo. */
 .fab-stack--left {
   right: auto;
@@ -1419,29 +1475,28 @@ img {
 
 /* ── "Ask AI" tortoise helper — FAB + chat panel, bottom-right (primary) ── */
 /* .ask-ai-fab position comes from the shared .fab-stack container above. */
+@media (max-width: 640px) {
+  body:has(.auth-shell, .landing-canvas) .ask-ai-fab { padding: 8px !important; }
+  body:has(.auth-shell, .landing-canvas) .ask-ai-fab-label { display: none; }
+}
+@media (min-width: 901px) {
+  body:has(.auth-shell) .fab-stack { right: calc(12px + env(safe-area-inset-right, 0px)); }
+}
+@media (min-width: 901px) and (max-width: 1439px) {
+  body:has(.auth-shell) .fab-stack { right: calc(6px + env(safe-area-inset-right, 0px)); }
+  body:has(.auth-shell) .ask-ai-fab { padding: 8px !important; }
+  body:has(.auth-shell) .ask-ai-fab-label { display: none; }
+}
+@media (min-width: 1440px) and (max-width: 1799px) {
+  html:not([lang="en"]) body:has(.auth-shell) .ask-ai-fab { padding: 8px !important; }
+  html:not([lang="en"]) body:has(.auth-shell) .ask-ai-fab-label { display: none; }
+}
 .ask-ai-panel {
   bottom: calc(24px + env(safe-area-inset-bottom, 0px));
   right: calc(24px + env(safe-area-inset-right, 0px));
   width: min(384px, calc(100vw - 32px));
   height: min(564px, calc(100dvh - 130px));
 }
-/* Login page: the Ask AI pill docks bottom-left ABOVE Give Feedback — the
-   bottom-right corner belongs to the form column there and the pill was
-   covering the username field on laptop heights. Desktop/tablet only: phones
-   keep the compact circle bottom-right (single-column login, either corner
-   floats over content equally, and the sheet needs both edges). */
-@media (min-width: 641px) {
-  .fab-stack--askai-left {
-    right: auto;
-    left: calc(28px + env(safe-area-inset-left, 0px));
-    align-items: flex-start;
-  }
-  .ask-ai-panel--left {
-    right: auto;
-    left: calc(24px + env(safe-area-inset-left, 0px));
-  }
-}
-
 @media (max-width: 640px) {
   /* On phones the panel becomes a near-full-width bottom sheet. */
   .ask-ai-panel {

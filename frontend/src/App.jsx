@@ -139,15 +139,11 @@ function ScrollShell({ children }) {
   );
 }
 
-// The Ask AI pill keeps its "Ask AI" label everywhere. On /login the
-// bottom-right corner belongs to the form column, so the helper docks
-// bottom-left over the hero photo.
 const AskAiAssistant = lazy(() => import('./components/AskAiAssistant').catch(() => ({ default: () => null })));
 
 function AskAiDock() {
-  const { pathname } = useLocation();
   return (
-    <div className={pathname === '/login' || pathname === '/register' ? 'fab-stack fab-stack--askai-left' : 'fab-stack'}>
+    <div className="fab-stack">
       <Suspense fallback={null}>
         <AskAiAssistant />
       </Suspense>

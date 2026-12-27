@@ -5,100 +5,13 @@ import { useAuth } from '../context/useAuth';
 import { logInWithPassword } from '../api/auth';
 import SiteFooter from '../components/SiteFooter';
 import SmoothInput from '../components/SmoothInput';
+import AuthHero from '../components/AuthHero';
+import LanguagePicker from '../components/LanguagePicker';
 import DemoAccounts from '../components/DemoAccounts';
 import { friendlyAuthError } from '../lib/authError';
 import { landingPathForRole } from '../lib/landingPath';
 import { markGoogleStart, takeSessionEnded } from '../lib/session';
 import { tr } from '../i18n';
-import emphasize from '../i18n/emphasize';
-import LanguagePicker from '../components/LanguagePicker';
-
-function HeroPanel() {
-  return (
-    <div className="auth-hero" style={{
-      position: 'relative',
-      overflow: 'hidden',
-      display: 'flex',
-      flexDirection: 'column',
-      justifyContent: 'flex-start',
-      padding: '52px 48px',
-      background: 'var(--surface-2)',
-    }}>
-      {/* Hero photo — handshake between elder and younger hand */}
-      <img
-        src="/image3.jpg"
-        alt={tr('A handshake between an elder and a younger person')}
-        draggable="false"
-        onDragStart={e => e.preventDefault()}
-        style={{
-          position: 'absolute', inset: 0, width: '100%', height: '100%',
-          objectFit: 'cover', objectPosition: 'center 15%', zIndex: 0,
-          userSelect: 'none', WebkitUserDrag: 'none',
-        }}
-      />
-
-      {/* Soft readability wash — keeps the calm, never harsh black */}
-      <div style={{
-        position: 'absolute', inset: 0, zIndex: 1,
-        background:
-          'linear-gradient(to bottom, rgba(24,26,25,0.55) 0%, rgba(24,26,25,0.12) 40%, rgba(24,26,25,0.12) 60%, rgba(24,26,25,0.6) 100%)',
-      }} />
-
-      {/* Tagline: low on the photo, under the hands, so it never sits on them */}
-      <p style={{
-        position: 'absolute', bottom: '96px', left: '50%', transform: 'translateX(-50%)',
-        zIndex: 2, whiteSpace: 'nowrap', margin: 0,
-        fontSize: '30px', fontWeight: 400, letterSpacing: '-0.02em', color: '#fff',
-        fontFamily: 'var(--font-display)',
-      }}>
-        {tr('It takes two To Win.')}
-      </p>
-
-      {/* Turtle logo + wordmark top-left — back to the landing story */}
-      <Link to="/" style={{
-        position: 'absolute', top: '32px', left: '48px', zIndex: 2,
-        display: 'flex', alignItems: 'center', gap: '10px',
-        textDecoration: 'none',
-        minHeight: '44px', // elderly-first tap-target floor
-      }}>
-        <span style={{
-          width: 42, height: 42, borderRadius: '12px', background: '#ffffff',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          border: '1px solid rgba(24,26,25,0.08)',
-          flexShrink: 0,
-        }}>
-          <img src="/tortoise-logo-alpha.png" alt={tr('Towinly logo')} style={{ width: 26, height: 26, objectFit: 'contain' }} />
-        </span>
-        <p style={{
-          fontSize: '21px', fontWeight: 600, color: '#ffffff', letterSpacing: '-0.374px',
-          fontFamily: '-apple-system, "SF Pro Display", system-ui, sans-serif',
-          margin: 0,
-        }}>
-          {tr('Towinly')}
-        </p>
-      </Link>
-
-      {/* Content — pushed below logo */}
-      <div style={{ position: 'relative', zIndex: 2, marginTop: '44px' }}>
-        
-        <h1 style={{
-          fontFamily: 'var(--font-display)',
-          fontSize: 'var(--text-3xl)', lineHeight: 1.12, color: '#fff',
-          marginBottom: '16px', letterSpacing: '-0.02em', fontWeight: 400,
-        }}>
-          {tr('Connecting generations,')}<br />{emphasize(tr('building *trust.*'), (part) => <span style={{ color: 'var(--green-line)', fontStyle: 'italic' }}>{part}</span>)}
-        </h1>
-        <p style={{
-          fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif',
-          fontSize: '17px', color: 'rgba(255,255,255,0.94)', maxWidth: '420px',
-          lineHeight: 1.55, margin: 0,
-        }}>
-          {tr('A safer place for elders and helpers to meet, talk, and grow trust at their own pace.')}
-        </p>
-      </div>
-    </div>
-  );
-}
 
 const BACKEND_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api').replace(/\/api$/, '');
 
@@ -170,14 +83,13 @@ export default function Login() {
 
   return (
     <div className="auth-shell">
-      <HeroPanel />
+      <AuthHero page="login" />
 
       {/* Right panel */}
       <div className="auth-form" style={{ flexDirection: 'column', paddingBottom: 0 }}>
-        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', minHeight: 0 }}>
+        <div className="auth-top"><LanguagePicker /></div>
+        <div className="auth-form-body">
         <div style={{ width: '100%', maxWidth: '420px' }}>
-          <LanguagePicker style={{ marginBottom: '24px' }} />
-
           <DemoAccounts />
 
           {/* Form card */}

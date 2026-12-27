@@ -4,6 +4,8 @@ import { Eye, EyeOff } from 'lucide-react';
 import { registerAccount } from '../api/auth';
 import SiteFooter from '../components/SiteFooter';
 import SmoothInput from '../components/SmoothInput';
+import AuthHero from '../components/AuthHero';
+import LanguagePicker from '../components/LanguagePicker';
 import DemoAccounts from '../components/DemoAccounts';
 import LegalDraftNotice from '../components/LegalDraftNotice';
 import LegalSections from '../components/LegalSections';
@@ -13,7 +15,6 @@ import { markGoogleStart } from '../lib/session';
 import { clearSignUpDraft, keepSignUpDraft, signUpDraft } from '../lib/signUpDraft';
 import { currentLanguage, tr } from '../i18n';
 import emphasize from '../i18n/emphasize';
-import LanguagePicker from '../components/LanguagePicker';
 
 function LegalModal({ title, sections, onClose }) {
   const titleId = useId();
@@ -104,114 +105,6 @@ function LegalModal({ title, sections, onClose }) {
           >
             {tr('Close')}
           </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function HeroPanel() {
-  return (
-    <div className="auth-hero" style={{
-      position: 'relative',
-      overflow: 'hidden',
-      display: 'flex',
-      flexDirection: 'column',
-      justifyContent: 'flex-start',
-      padding: '52px 48px',
-      background: 'var(--surface-2)',
-    }}>
-      {/* Hero photo: the same handshake as Login, so both pages share one picture */}
-      <img
-        src="/image3.jpg"
-        alt={tr('A handshake between an elder and a younger person')}
-        draggable="false"
-        onDragStart={e => e.preventDefault()}
-        style={{
-          position: 'absolute', inset: 0, width: '100%', height: '100%',
-          objectFit: 'cover', objectPosition: 'center 15%', zIndex: 0,
-          userSelect: 'none', WebkitUserDrag: 'none',
-        }}
-      />
-
-      {/* Soft readability wash — identical to Login's, same brightness */}
-      <div style={{
-        position: 'absolute', inset: 0, zIndex: 1,
-        background:
-          'linear-gradient(to bottom, rgba(24,26,25,0.55) 0%, rgba(24,26,25,0.12) 40%, rgba(24,26,25,0.12) 60%, rgba(24,26,25,0.6) 100%)',
-      }} />
-
-      {/* Turtle logo + wordmark top-left — back to the landing story */}
-      <Link to="/" style={{
-        position: 'absolute', top: '32px', left: '48px', zIndex: 2,
-        display: 'flex', alignItems: 'center', gap: '10px',
-        textDecoration: 'none',
-        minHeight: '44px', // elderly-first tap-target floor
-      }}>
-        <span style={{
-          width: 42, height: 42, borderRadius: '12px', background: '#ffffff',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          border: '1px solid rgba(24,26,25,0.08)',
-          flexShrink: 0,
-        }}>
-          <img src="/tortoise-logo-alpha.png" alt={tr('Towinly logo')} style={{ width: 26, height: 26, objectFit: 'contain' }} />
-        </span>
-        <p style={{
-          fontSize: '21px', fontWeight: 600, color: '#ffffff', letterSpacing: '-0.374px',
-          fontFamily: '-apple-system, "SF Pro Display", system-ui, sans-serif',
-          margin: 0,
-        }}>{tr('Towinly')}</p>
-      </Link>
-
-      {/* Content — pushed below logo, matches the Login hero treatment */}
-      <div style={{ position: 'relative', zIndex: 2, marginTop: '44px' }}>
-        <span style={{
-          display: 'inline-block', marginBottom: '14px',
-          background: 'rgba(255,255,255,0.16)',
-          border: '1px solid rgba(255,255,255,0.35)', borderRadius: '9999px',
-          padding: '7px 18px', fontSize: 'var(--text-xs)', fontWeight: 600,
-          letterSpacing: '0.4px', color: '#fff',
-          fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif',
-        }}>
-          {tr('It takes two To Win.')}
-        </span>
-        <h1 style={{
-          fontFamily: 'var(--font-display)',
-          fontSize: 'var(--text-3xl)', lineHeight: 1.12, color: '#fff',
-          marginBottom: '16px', letterSpacing: '-0.02em', fontWeight: 400,
-        }}>
-          {tr('Your community')}<br />{tr('is waiting for you.')}
-        </h1>
-        <p style={{
-          fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif',
-          fontSize: '17px', color: 'rgba(255,255,255,0.94)', maxWidth: '420px',
-          lineHeight: 1.55, margin: 0,
-        }}>
-          {tr('Join elders and helpers building real, trusted connections every day.')}
-        </p>
-      </div>
-
-      {/* Feature bullets: at the foot of the photo, under the hands, on the darker wash */}
-      <div style={{ position: 'absolute', left: '48px', right: '48px', bottom: '96px', zIndex: 2 }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          {[tr('Free to join, no credit card'), tr('Phone and ID checks you can see'), tr('Your data stays private')].map((text) => (
-            <div key={text} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <div style={{
-                width: '20px', height: '20px', borderRadius: '50%', flexShrink: 0,
-                background: 'rgba(255,255,255,0.22)',
-                border: '1px solid rgba(255,255,255,0.4)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-              }}>
-                <svg width="10" height="8" viewBox="0 0 7 5" fill="none">
-                  <path d="M1 2.5L2.8 4L6 1" stroke="white" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/>
-                </svg>
-              </div>
-              <span style={{
-                fontSize: 'var(--text-sm)', color: 'rgba(255,255,255,0.94)',
-                fontFamily: '-apple-system, "SF Pro Text", system-ui, sans-serif',
-              }}>{text}</span>
-            </div>
-          ))}
         </div>
       </div>
     </div>
@@ -336,14 +229,13 @@ export default function Register() {
 
   return (
     <div className="auth-shell">
-      <HeroPanel />
+      <AuthHero page="register" />
 
       {/* Right panel */}
       <div className="auth-form" style={{ flexDirection: 'column', paddingBottom: 0 }}>
-        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', minHeight: 0 }}>
+        <div className="auth-top"><LanguagePicker /></div>
+        <div className="auth-form-body">
         <div style={{ width: '100%', maxWidth: '420px' }}>
-          <LanguagePicker style={{ marginBottom: '24px' }} />
-
           <DemoAccounts />
 
           {/* Form card — same shell as Login */}

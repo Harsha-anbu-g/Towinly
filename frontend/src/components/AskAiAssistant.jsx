@@ -1,5 +1,4 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Send, X, Volume2, Square, Mic, MicOff } from 'lucide-react';
 import { useAuth } from '../context/useAuth';
@@ -59,7 +58,6 @@ export default function AskAiAssistant() {
 }
 
 function AskAiChat() {
-  const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([GREETING]);
   const [input, setInput] = useState('');
@@ -68,12 +66,6 @@ function AskAiChat() {
   const [listening, setListening] = useState(false);
 
   const [micNote, setMicNote] = useState('');
-  const hidden = pathname === '/' || pathname.startsWith('/messages/') || pathname === '/feedback';
-  const [seenPath, setSeenPath] = useState(pathname);
-  if (seenPath !== pathname) {
-    setSeenPath(pathname);
-    if (hidden) setOpen(false);
-  }
 
   const mounted = useRef(true);
   useEffect(() => {
@@ -149,9 +141,7 @@ function AskAiChat() {
   // so Escape closes the dialog, not the whole chat.
   const [pendingConfirm, setPendingConfirm] = useState(null);
   const confirmRef = useRef(null);
-  const hiddenRef = useRef(hidden);
   const confirm = useCallback((opts) => new Promise((resolve) => {
-    if (hiddenRef.current) { resolve(false); return; }
     confirmRef.current = resolve;
     setPendingConfirm(opts);
   }), []);
@@ -160,14 +150,6 @@ function AskAiChat() {
     confirmRef.current = null;
     setPendingConfirm(null);
   };
-
-  useEffect(() => {
-    hiddenRef.current = hidden;
-    if (!hidden || !confirmRef.current) return;
-    confirmRef.current(false);
-    confirmRef.current = null;
-    setPendingConfirm(null);
-  }, [hidden]);
 
   const fabRef = useRef(null);
   const backToButton = useRef(false);
@@ -238,11 +220,6 @@ function AskAiChat() {
     }
   }, [input, loading, messages, confirm]);
 
-  // Hide where it would cover a primary action: the live chat composer, the
-  // feedback form itself, and the landing deck (user request 2026-07-06 —
-  // first-time visitors get the guided walk with nothing floating over it).
-  if (hidden) return null;
-
   const onlyGreeting = messages.length === 1;
 
   return (
@@ -289,7 +266,7 @@ function AskAiChat() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 24, scale: 0.96 }}
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className={pathname === '/login' || pathname === '/register' ? 'ask-ai-panel ask-ai-panel--left' : 'ask-ai-panel'}
+            className="ask-ai-panel"
             style={{
               position: 'fixed', zIndex: 'var(--z-panel)',
               display: 'flex', flexDirection: 'column',

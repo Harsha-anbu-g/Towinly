@@ -117,6 +117,18 @@ describe('Landing', () => {
     expect(document.querySelector('.landing-climb [style*="rotate"]')).toBeNull()
   })
 
+  it.each([[true, 'before'], [false, 'after']])('puts the demo where the eye finds it (phone: %s)', (matches, place) => {
+    const real = window.matchMedia
+    window.matchMedia = (query) => ({ matches: matches && query.includes('740px'), addEventListener() {}, removeEventListener() {} })
+    open()
+    window.matchMedia = real
+    const hero = screen.getByRole('heading', { level: 1 }).closest('section')
+    const names = within(hero).getAllByRole('link').map((a) => a.textContent)
+    expect(names.filter((n) => n === 'Try the demo')).toHaveLength(1)
+    expect(names.indexOf('Try the demo') < names.indexOf('trust score')).toBe(place === 'before')
+    expect(names.indexOf('Try the demo') < names.indexOf('Elder')).toBe(place === 'before')
+  })
+
   it('lets each kind of person start sign-up from the first screen', () => {
     open()
     const hero = screen.getByRole('heading', { level: 1 }).closest('section')

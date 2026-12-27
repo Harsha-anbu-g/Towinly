@@ -7,6 +7,7 @@ import { CELLS, DRAW } from '../components/tortoiseMarkPaths';
 import LandingTrail from '../components/LandingTrail';
 import SiteFooter from '../components/SiteFooter';
 import LanguagePicker from '../components/LanguagePicker';
+import { usePhone } from '../lib/useWide';
 import { tr } from '../i18n';
 import emphasize from '../i18n/emphasize';
 
@@ -129,6 +130,13 @@ const INTRO_LINKS = ['trust', 'rooting'];
 function Hero({ partRef, onJump }) {
   const headlineRef = useRef(null);
   useFitHeadline(headlineRef);
+  const phone = usePhone();
+  const tryDemo = (
+    <p className="landing-try">
+      {phone ? null : <>{tr('Just want to see how it works?')}{' '}</>}
+      <Link to="/login" className="demo-box">{tr('Try the demo')}</Link>
+    </p>
+  );
   return (
     <section ref={partRef} className="landing-hero" aria-labelledby="landing-hero-title">
       <div className="landing-hero-brand">
@@ -158,6 +166,7 @@ function Hero({ partRef, onJump }) {
           </span>
         </h1>
       </div>
+      {phone ? tryDemo : null}
       <p className="landing-intro" style={{ fontFamily: SF, color: 'var(--ink-2)' }}>
         {emphasize(tr('A place where elders connect with younger people for company and daily help, with a *trust score* and *trust ladder* that keeps every connection safe.'), (part, i) => (
           <a href={`#${INTRO_LINKS[i]}`} className="landing-jump" onClick={(e) => { e.preventDefault(); onJump(INTRO_LINKS[i]); }}>{part}</a>
@@ -176,10 +185,7 @@ function Hero({ partRef, onJump }) {
           </Link>
         ))}
       </div>
-      <p className="landing-try">
-        {tr('Just want to see how it works?')}{' '}
-        <Link to="/login" className="demo-box">{tr('Try the demo')}</Link>
-      </p>
+      {phone ? null : tryDemo}
     </section>
   );
 }

@@ -1418,6 +1418,7 @@ img {
 @media (max-width: 400px) {
   .landing-page { --gutter: 16px; }
   .landing-auth > :last-child { padding-inline: 14px !important; }
+  .landing-hero { padding-top: 16px; }
 }
 
 /* ── Floating "Give Feedback" button ──────────────────────────────────────

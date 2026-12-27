@@ -201,20 +201,16 @@ class DemoDataSeederPassOnTest {
     // ── the Story box ───────────────────────────────────────────────────
 
     @Test
-    void seedsThreeStoriesOneForEachAudience() {
+    void seedsMargaretsTwoStories() {
         seeder.run(null);
 
         verify(transactionManager, never()).rollback(any());
         List<PassOnItem> stories = savedOfKindFor(MARGARET, PassOnKind.STORY);
-        assertThat(stories).as("three stories, so no audience filter opens on an empty list").hasSize(3);
         assertThat(stories).extracting(PassOnItem::getAudience)
-                .as("Anyone, My family and My helpers are all exercised")
-                .containsExactlyInAnyOrder(
-                        PassOnAudience.EVERYONE, PassOnAudience.FAMILY, PassOnAudience.HELPERS);
+                .containsExactlyInAnyOrder(PassOnAudience.EVERYONE, PassOnAudience.FAMILY);
         assertThat(stories).extracting(PassOnItem::getTitle)
-                .contains("The winter we lost the roof",
-                        "What I wish I had told your father",
-                        "How to get the boiler going");
+                .containsExactlyInAnyOrder("The winter we lost the roof",
+                        "What I wish I had told your father");
     }
 
     @Test
@@ -309,10 +305,10 @@ class DemoDataSeederPassOnTest {
     // ── every elder's boxes ─────────────────────────────────────────────
 
     @Test
-    void everyDemoElderSeedsThreeStoriesOneForEachAudience() {
+    void everyOtherDemoElderSeedsThreeStoriesOneForEachAudience() {
         seeder.run(null);
 
-        for (String elder : ELDERS) {
+        for (String elder : ELDERS.stream().filter(e -> !MARGARET.equals(e)).toList()) {
             List<PassOnItem> stories = savedOfKindFor(elder, PassOnKind.STORY);
             assertThat(stories)
                     .as("%s: three stories, so no audience filter opens on an empty list", elder)
@@ -414,7 +410,7 @@ class DemoDataSeederPassOnTest {
         verify(sealedBoxService, never()).arm(any(), any());
         assertThat(savedOfKind(PassOnKind.STORY))
                 .as("the writing still seeds — only the encrypted half is skipped")
-                .hasSize(3 * ELDERS.size());
+                .hasSize(3 * ELDERS.size() - 1);
     }
 
     // ── Keyholders and the settled state ────────────────────────────────

@@ -639,6 +639,9 @@ public class DemoDataSeeder implements ApplicationRunner {
         Need shopping = ensureNeed(margaret, "Weekly grocery shopping",
                 "A hand carrying groceries home from the market on Saturday mornings.",
                 NeedCategory.ERRANDS, NeedUrgency.NORMAL, NeedStatus.ASSIGNED);
+        Need saturdayChess = ensureNeed(margaret, "Saturday chess game",
+                "A game of chess at the community centre on Saturday afternoons.",
+                NeedCategory.COMPANIONSHIP, NeedUrgency.NORMAL, NeedStatus.ASSIGNED);
         ensureNeed(margaret, "Help setting up my new tablet",
                 "My daughter sent me a tablet and I would love help setting it up for video calls.",
                 NeedCategory.OTHER, NeedUrgency.NORMAL, NeedStatus.COMPLETED);
@@ -693,6 +696,7 @@ public class DemoDataSeeder implements ApplicationRunner {
         // A pending offer Margaret can accept, and the accepted offer behind the assigned need
         ensureApplication(ride, nina, "Hi Margaret, I drive and would gladly take you on Tuesday.");
         ensureApplication(shopping, priya, "Happy to carry your groceries every Saturday!", ApplicationStatus.ACCEPTED);
+        ensureApplication(saturdayChess, ethan, "I'll bring my board, Margaret.", ApplicationStatus.ACCEPTED);
         ensureApplication(chess, priya, "I'd love to learn chess while keeping you company!");
         ensureApplication(torontoTrip, nina, "Hi David! I'd be glad to plan the trip and come with you. We'll go at your pace.");
         // Harsha's offers, filling his Applied (pending + accepted) and Completed tabs
@@ -1039,7 +1043,6 @@ public class DemoDataSeeder implements ApplicationRunner {
      * rollback-only and cost the demo everything else in this method too.
      */
     private void seedWhatMargaretPassesOn(User margaret, User sarah, User davidSon, User ruth) {
-        // Three stories, one per audience, so no filter on her page opens on an empty list.
         ensureStory(margaret, "The winter we lost the roof", PassOnAudience.EVERYONE,
                 "The gale came through on a Tuesday night in 1978 and took half the roof with "
                         + "it. We slept four to a bed in the front room and your grandfather went up "
@@ -1051,11 +1054,6 @@ public class DemoDataSeeder implements ApplicationRunner {
                         + "the way you do when you are carrying a tray. What I should have said is "
                         + "that the happiest I ever was, was the ordinary Sunday afternoons, with the "
                         + "radio on and nobody needing anything. I am writing it here so it is said.");
-        ensureStory(margaret, "How to get the boiler going", PassOnAudience.HELPERS,
-                "It looks broken and it is not. The switch by the back door has to be off for "
-                        + "a full minute before you press the red button, and you have to hold the "
-                        + "button while it clicks three times. Anything less than three clicks and it "
-                        + "will not light. Do not let anybody sell you a new one.");
 
         // Two letters, both readable now: one Sarah has already opened, one still waiting.
         ensureLetter(margaret, sarah, "For Sarah, whenever you need it",

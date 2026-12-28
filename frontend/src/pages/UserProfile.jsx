@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useGoBack } from '../lib/useGoBack';
 import NavBar from '../components/NavBar';
+import PersonLink from '../components/PersonLink';
 import BlockButton from '../components/BlockButton';
 import LoadFailed from '../components/LoadFailed';
 import Avatar from '../components/ui/Avatar';
@@ -379,13 +380,14 @@ export default function UserProfile() {
                   display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap',
                 }}>
                   {hasTrust && (
-                    <>
+                    <Link to={`/trust/${id}`} className="trust-link">
                       <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink)', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                         <TrustShell size={16} color="var(--trust-gold)" aria-hidden="true" />
                         {profile.trustScore ?? 0}{' '}{profile.trustScore === 1 ? tr('point') : tr('points')}
                       </span>
                       <TrustBadge tier={profile.trustTier} />
-                    </>
+                      <span className="sr-only">{tr('See how it was earned')}</span>
+                    </Link>
                   )}
                   {isVerified && <VerifiedChip label={tr('ID verified')} />}
                   {profile.phoneVerified && <VerifiedChip label={tr('Phone verified')} />}
@@ -454,7 +456,7 @@ export default function UserProfile() {
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', marginBottom: '6px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
                           <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink)', overflowWrap: 'anywhere' }}>
-                            {rv.reviewerName || tr('Elder')}
+                            <PersonLink userId={rv.reviewerName && rv.reviewerId}>{rv.reviewerName || tr('Elder')}</PersonLink>
                           </span>
                           {/* Written by a family member for them. Safety reports stay
                               anonymous — the server sends no name for those, so there

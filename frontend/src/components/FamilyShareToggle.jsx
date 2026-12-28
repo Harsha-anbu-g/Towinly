@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { setFamilyVisibility } from '../api/connections';
 import { useToast } from '../context/useToast';
 import { tr } from '../i18n';
+import PersonLink from './PersonLink';
 
 const SFT = `-apple-system, 'SF Pro Text', system-ui, sans-serif`;
 
@@ -15,7 +16,7 @@ const EASE = 'cubic-bezier(0.23, 1, 0.32, 1)';
  * Rendered ONLY on the elder's side of a connection (ElderDashboard card);
  * helpers never get this control. Default off (kept private).
  */
-export default function FamilyShareToggle({ connectionId, shared: initialShared = false, label, onSaved }) {
+export default function FamilyShareToggle({ connectionId, shared: initialShared = false, person, onSaved }) {
   const { toast } = useToast();
   const [shared, setShared] = useState(Boolean(initialShared));
   const [saving, setSaving] = useState(false);
@@ -41,12 +42,22 @@ export default function FamilyShareToggle({ connectionId, shared: initialShared 
     }
   };
 
+  const nameId = `share-${connectionId}`;
+
   return (
+    <>
+    {person && (
+      <p id={nameId} style={{ fontFamily: SFT, fontSize: '16px', fontWeight: 600, color: 'var(--ink)', lineHeight: 1.35, margin: 0 }}>
+        <PersonLink userId={person.id}>{person.name}</PersonLink>
+      </p>
+    )}
     <button
       type="button"
       role="switch"
       aria-checked={shared}
-      aria-label={label ? undefined : tr('Let my family see this friendship')}
+      aria-label={person ? undefined : tr('Let my family see this friendship')}
+      aria-labelledby={person ? nameId : undefined}
+      aria-describedby={person ? `${nameId}-now` : undefined}
       onClick={flip}
       disabled={saving}
       style={{
@@ -60,10 +71,12 @@ export default function FamilyShareToggle({ connectionId, shared: initialShared 
       }}
     >
       <span style={{ minWidth: 0 }}>
-        <span style={{ display: 'block', fontSize: '16px', fontWeight: 600, color: 'var(--ink)', lineHeight: 1.35 }}>
-          {label || tr('Share with family: let them see this friendship')}
-        </span>
-        <span style={{ display: 'block', fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', lineHeight: 1.4, marginTop: '2px' }}>
+        {!person && (
+          <span style={{ display: 'block', fontSize: '16px', fontWeight: 600, color: 'var(--ink)', lineHeight: 1.35 }}>
+            {tr('Share with family: let them see this friendship')}
+          </span>
+        )}
+        <span id={`${nameId}-now`} style={{ display: 'block', fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', lineHeight: 1.4, marginTop: '2px' }}>
           {shared
             ? tr('Your family can see how this friendship is going. They cannot change anything here.')
             : tr('Kept private from family. Only you can change this.')}
@@ -82,5 +95,6 @@ export default function FamilyShareToggle({ connectionId, shared: initialShared 
         }} />
       </span>
     </button>
+    </>
   );
 }

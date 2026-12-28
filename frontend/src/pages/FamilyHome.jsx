@@ -4,6 +4,7 @@ import { Users, UserPlus, Newspaper } from 'lucide-react';
 import { useAuth } from '../context/useAuth';
 import { useWide } from '../lib/useWide';
 import NavBar from '../components/NavBar';
+import PersonLink from '../components/PersonLink';
 import BlurFade from '../components/magic/BlurFade';
 import {
   listFamilyLinks,
@@ -306,9 +307,9 @@ export default function FamilyHome() {
               {incoming.map(r => (
                 <div key={r.id} className="req" style={cardStyle}>
                   <div className="req-who" style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                    <Avatar name={r.otherUserName} size={48} />
+                    <PersonLink userId={r.otherUserId} photo><Avatar name={r.otherUserName} size={48} /></PersonLink>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <p style={{ fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--ink)', fontFamily: SF, margin: 0 }}>{r.otherUserName}</p>
+                      <p style={{ fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--ink)', fontFamily: SF, margin: 0 }}><PersonLink userId={r.otherUserId}>{r.otherUserName}</PersonLink></p>
                       <p style={{ fontSize: '16px', color: 'var(--ink-3)', margin: '2px 0 0', lineHeight: 1.5 }}>
                         {r.relationship
                           ? tr("wants you as their family here (as their {relationship}). It's your choice.", { relationship: r.relationship.toLowerCase() })
@@ -348,9 +349,9 @@ export default function FamilyHome() {
               {outgoing.map(r => (
                 <div key={r.id} className="req" style={cardStyle}>
                   <div className="req-who" style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                    <Avatar name={r.otherUserName} size={48} />
+                    <PersonLink userId={r.otherUserId} photo><Avatar name={r.otherUserName} size={48} /></PersonLink>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <p style={{ fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--ink)', fontFamily: SF, margin: 0 }}>{r.otherUserName}</p>
+                      <p style={{ fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--ink)', fontFamily: SF, margin: 0 }}><PersonLink userId={r.otherUserId}>{r.otherUserName}</PersonLink></p>
                       <p style={{ fontSize: '16px', color: 'var(--ink-3)', margin: '4px 0 0', lineHeight: 1.5 }}>
                         {tr('Waiting for {otherUserName} to accept. Only they can say yes. You can cancel any time.', { otherUserName: r.otherUserName })}
                       </p>
@@ -407,10 +408,10 @@ export default function FamilyHome() {
                     </p>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '14px' }}>
-                    <Avatar name={l.otherUserName} size={52} />
+                    <PersonLink userId={l.otherUserId} photo><Avatar name={l.otherUserName} size={52} /></PersonLink>
                     <div style={{ flex: '1 1 130px', minWidth: 0 }}>
                       <p style={{ fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--ink)', fontFamily: SF, margin: 0 }}>
-                        {l.otherUserName}
+                        <PersonLink userId={l.otherUserId}>{l.otherUserName}</PersonLink>
                       </p>
                       <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-3)', margin: '2px 0 0' }}>
                         {l.relationship ? tr("You're their {toLowerCase}", { toLowerCase: l.relationship.toLowerCase() }) : tr('Your family member')}
@@ -589,7 +590,7 @@ export default function FamilyHome() {
                   <div className="news-what">
                   {named && (
                     <p style={{ fontSize: '16px', fontWeight: 600, color: 'var(--ink)', margin: '12px 0 0', lineHeight: 1.5 }}>
-                      {a.elderName}
+                      <PersonLink userId={a.elderId}>{a.elderName}</PersonLink>
                     </p>
                   )}
                   <p style={{ fontSize: '16px', fontWeight: named ? 400 : 600, color: 'var(--ink)', margin: named ? '2px 0 0' : '12px 0 0', lineHeight: 1.5 }}>

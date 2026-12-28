@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { resumeTrustSteps } from '../api/connections';
 import { useToast } from '../context/useToast';
+import PersonLink from './PersonLink';
 import Avatar from './ui/Avatar';
 import { tr } from '../i18n';
 
@@ -36,10 +37,12 @@ export default function PausedCard({ conn, onResumed }) {
       background: 'var(--canvas)', borderRadius: '18px', padding: '22px', border: '1px solid var(--border)',
       display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap',
     }}>
-      <Avatar name={conn.otherUserName} photoUrl={conn.otherUserPhotoUrl} size={48} />
+      <PersonLink userId={conn.otherUserId} photo>
+        <Avatar name={conn.otherUserName} photoUrl={conn.otherUserPhotoUrl} size={48} />
+      </PersonLink>
       <div style={{ flex: '1 1 180px', minWidth: 0 }}>
         <p style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-lg)', letterSpacing: '-0.02em', color: 'var(--ink)', margin: 0 }}>
-          {conn.otherUserName || tr('User')}
+          <PersonLink userId={conn.otherUserId}>{conn.otherUserName || tr('User')}</PersonLink>
         </p>
         <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', lineHeight: 1.5, margin: '2px 0 0' }}>
           {tr('On a break. Trust steps and messages are paused.')}

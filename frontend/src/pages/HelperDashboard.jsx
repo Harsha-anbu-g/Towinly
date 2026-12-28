@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import NavBar from '../components/NavBar';
+import PersonLink from '../components/PersonLink';
 import TrustJourney from '../components/TrustJourney';
 import HelperFamilyUpdates from '../components/HelperFamilyUpdates';
 import ListSearch, { SearchMiss } from '../components/ListSearch';
@@ -681,16 +682,18 @@ export default function HelperDashboard() {
         }}>
           <div className="req-who" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
-              <div style={{
-                width: '46px', height: '46px', borderRadius: '50%', flexShrink: 0,
-                background: 'var(--slate-tint)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: '16px', fontWeight: 600, color: 'var(--ink-slate)',
-              }}>
-                {toInitials(name)}
-              </div>
+              <PersonLink userId={conn.otherUserId} photo>
+                <div style={{
+                  width: '46px', height: '46px', borderRadius: '50%', flexShrink: 0,
+                  background: 'var(--slate-tint)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  fontSize: '16px', fontWeight: 600, color: 'var(--ink-slate)',
+                }}>
+                  {toInitials(name)}
+                </div>
+              </PersonLink>
               <div style={{ minWidth: 0 }}>
-                <p style={{ fontFamily: 'var(--font-display)', fontWeight: 400, fontSize: 'var(--text-base)', letterSpacing: '-0.01em', color: 'var(--ink)', margin: 0 }}>{name}{conn.otherUserAge != null ? <span style={{ fontFamily: 'var(--font-body)', fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', fontWeight: 500, marginLeft: '8px' }}>{tr('Age {otherUserAge}', { otherUserAge: conn.otherUserAge })}</span> : null}</p>
+                <p style={{ fontFamily: 'var(--font-display)', fontWeight: 400, fontSize: 'var(--text-base)', letterSpacing: '-0.01em', color: 'var(--ink)', margin: 0 }}><PersonLink userId={conn.otherUserId}>{name}</PersonLink>{conn.otherUserAge != null ? <span style={{ fontFamily: 'var(--font-body)', fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', fontWeight: 500, marginLeft: '8px' }}>{tr('Age {otherUserAge}', { otherUserAge: conn.otherUserAge })}</span> : null}</p>
                 <p style={{ fontSize: '13px', color: 'var(--ink-slate)', margin: '3px 0 0' }}>{tr('sent you a friend request')}</p>
                 {conn.requestMessage && (
                   <p style={{ fontSize: '13px', color: 'var(--ink-slate)', fontStyle: 'italic', margin: '4px 0 0' }}>"{conn.requestMessage}"</p>
@@ -729,17 +732,19 @@ export default function HelperDashboard() {
         animation: `fadeSlideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) ${i * 0.05}s both`,
         display: 'flex', alignItems: 'center', gap: '14px',
       }}>
-        <div style={{
-          width: '52px', height: '52px', borderRadius: '50%', flexShrink: 0,
-          background: 'var(--surface-2)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontSize: '18px', fontWeight: 600, color: 'var(--ink-slate)',
-          border: '2px dashed var(--border)',
-        }}>
-          {toInitials(name)}
-        </div>
+        <PersonLink userId={conn.otherUserId} photo>
+          <div style={{
+            width: '52px', height: '52px', borderRadius: '50%', flexShrink: 0,
+            background: 'var(--surface-2)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontSize: '18px', fontWeight: 600, color: 'var(--ink-slate)',
+            border: '2px dashed var(--border)',
+          }}>
+            {toInitials(name)}
+          </div>
+        </PersonLink>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <p style={{ fontFamily: 'var(--font-display)', fontWeight: 400, fontSize: 'var(--text-base)', letterSpacing: '-0.01em', color: 'var(--ink)', margin: 0 }}>{name}{conn.otherUserAge != null ? <span style={{ fontFamily: 'var(--font-body)', fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', fontWeight: 500, marginLeft: '8px' }}>{tr('Age {otherUserAge}', { otherUserAge: conn.otherUserAge })}</span> : null}</p>
+          <p style={{ fontFamily: 'var(--font-display)', fontWeight: 400, fontSize: 'var(--text-base)', letterSpacing: '-0.01em', color: 'var(--ink)', margin: 0 }}><PersonLink userId={conn.otherUserId}>{name}</PersonLink>{conn.otherUserAge != null ? <span style={{ fontFamily: 'var(--font-body)', fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', fontWeight: 500, marginLeft: '8px' }}>{tr('Age {otherUserAge}', { otherUserAge: conn.otherUserAge })}</span> : null}</p>
           <p style={{ fontSize: '13px', color: 'var(--ink-slate)', margin: '4px 0 0', display: 'flex', alignItems: 'center', gap: '4px' }}>
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
             {tr("Waiting for {name} to accept. They'll see your request in their Add Friends tab.", { name })}
@@ -963,6 +968,7 @@ export default function HelperDashboard() {
                           c.type === 'FAMILY' && c.status === 'ACTIVE' && c.otherUserId === f.familyUserId);
                         return (
                         <div key={f.familyUserId} style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px' }}>
+                          <PersonLink userId={f.familyUserId} photo>
                           {f.familyPhotoUrl ? (
                             <img src={f.familyPhotoUrl} alt="" style={{ width: '36px', height: '36px', borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
                           ) : (
@@ -970,9 +976,10 @@ export default function HelperDashboard() {
                               {(f.familyName || '?').charAt(0)}
                             </span>
                           )}
+                          </PersonLink>
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <p style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink)', margin: 0 }}>
-                              {f.familyName}
+                              <PersonLink userId={f.familyUserId}>{f.familyName}</PersonLink>
                               {f.relationship ? (
                                 <span style={{ fontWeight: 400, color: 'var(--ink-slate)' }}>
                                   {', '}{conn.otherUserName

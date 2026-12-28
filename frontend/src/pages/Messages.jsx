@@ -6,6 +6,7 @@ import { getUserProfile, listEarlierMessages, listMessages, markMessagesSeen, re
 import { useGoBack } from '../lib/useGoBack';
 import { pollVisible } from '../lib/pollVisible';
 import { parseServerDate } from '../lib/utils';
+import PersonLink from '../components/PersonLink';
 import LeaveDialog from '../components/LeaveDialog';
 import BlockButton from '../components/BlockButton';
 import LoadFailed from '../components/LoadFailed';
@@ -330,23 +331,27 @@ function Thread({ connectionId, isFamilyThread, myUserId, onChange, text, setTex
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           </div>
         ) : (
-          <Avatar key={otherPhotoUrl} className="chat-avatar" name={otherName} photoUrl={otherPhotoUrl} size={44} />
+          <PersonLink userId={otherUserId} photo>
+            <Avatar key={otherPhotoUrl} className="chat-avatar" name={otherName} photoUrl={otherPhotoUrl} size={44} />
+          </PersonLink>
         )}
 
         <div style={{ flex: 1, minWidth: 0 }}>
           <p style={{ fontWeight: 600, fontSize: '16px', color: 'var(--ink)', fontFamily: SF, letterSpacing: '-0.2px', margin: 0 }}>
-            {otherName || tr('Conversation')}
+            {isFamilyThread ? otherName || tr('Conversation') : (
+              <PersonLink userId={otherUserId}>{otherName || tr('Conversation')}</PersonLink>
+            )}
             {otherContext && (
               <span style={{ fontWeight: 400, color: 'var(--ink-3)' }}> ({otherContext})</span>
             )}
           </p>
           {trustLevel && lock !== 'closed' && (
-            <div className="chat-trust-pill" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginTop: '4px', background: 'var(--slate-tint)', padding: '3px 10px', borderRadius: '9999px' }}>
+            <Link to={`/trust/${otherUserId}`} className="chat-trust-pill" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px', marginTop: '4px', background: 'var(--slate-tint)', padding: '3px 10px', borderRadius: '9999px' }}>
               <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: 'var(--ink-slate)', flexShrink: 0 }} />
               <span style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--ink-slate)' }}>
                 {(TRUST_LABELS[trustLevel] || trustLevel.replace(/_/g, ' '))}{otherTrustScore != null ? ' · ' + tr('Trust {score}', { score: otherTrustScore }) : ''}
               </span>
-            </div>
+            </Link>
           )}
         </div>
 
@@ -461,11 +466,11 @@ function Thread({ connectionId, isFamilyThread, myUserId, onChange, text, setTex
               </div>
             ) : (
               <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '20px' }}>
-                <Avatar key={otherPhotoUrl} name={otherName} photoUrl={otherPhotoUrl} size={80} />
+                <PersonLink userId={otherUserId} photo><Avatar key={otherPhotoUrl} name={otherName} photoUrl={otherPhotoUrl} size={80} /></PersonLink>
               </div>
             )}
             <p style={{ fontWeight: 600, fontSize: '17px', color: 'var(--ink)', marginBottom: '6px', fontFamily: SF }}>
-              {otherName}
+              <PersonLink userId={!isFamilyThread && otherUserId}>{otherName}</PersonLink>
             </p>
             {!lock && (
               <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-4)' }}>{tr('No messages yet. Send the first message to {otherName}.', { otherName })}</p>
@@ -515,7 +520,7 @@ function Thread({ connectionId, isFamilyThread, myUserId, onChange, text, setTex
               )}
               {showGroupName && (
                 <p style={{ fontSize: '13px', fontWeight: 600, color: 'var(--blue-deep)', fontFamily: SFText, margin: '10px 0 2px 14px' }}>
-                  {groupName}
+                  <PersonLink userId={m.senderId}>{groupName}</PersonLink>
                 </p>
               )}
               {showDateSep && (
@@ -537,7 +542,7 @@ function Thread({ connectionId, isFamilyThread, myUserId, onChange, text, setTex
                 gap: '8px',
                 marginBottom: '2px',
               }}>
-                {!isMe && <Avatar name={bubbleName} photoUrl={bubblePhotoUrl} size={28} />}
+                {!isMe && <PersonLink userId={m.senderId} photo><Avatar name={bubbleName} photoUrl={bubblePhotoUrl} size={28} /></PersonLink>}
                 <div style={{
                   maxWidth: 'min(68%, 560px)',
                   padding: '10px 14px',

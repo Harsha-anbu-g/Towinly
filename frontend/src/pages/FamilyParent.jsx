@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import NavBar from '../components/NavBar';
+import PersonLink from '../components/PersonLink';
 import BlurFade from '../components/magic/BlurFade';
 import {
   listFamilyLinks,
@@ -234,10 +235,10 @@ export default function FamilyParent() {
           {/* Wraps rather than collides: on a phone the Message button drops to
               its own line instead of sitting on top of the check-in chip. */}
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: '14px', flexWrap: 'wrap', marginBottom: '24px' }}>
-            <Avatar name={elderName} size={52} />
+            <PersonLink userId={elderId} photo><Avatar name={elderName} size={52} /></PersonLink>
             <div style={{ flex: '1 1 200px', minWidth: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                <h1 className="page-title" style={{ margin: 0 }}>{elderName}</h1>
+                <h1 className="page-title" style={{ margin: 0 }}><PersonLink userId={elderId}>{elderName}</PersonLink></h1>
                 {j && <CheckInChip checkedIn={j.checkedInToday} />}
               </div>
               <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-3)', margin: '2px 0 0' }}>
@@ -340,7 +341,7 @@ export default function FamilyParent() {
                     >
                       <div className="wide-in">
                       <div className="wide-a">
-                      {/* Identity is one target: avatar, name, badge and chevron
+                      {/* Identity is one target: avatar, name and chevron
                           all open the profile, instead of a name link plus a
                           second "see their full profile" line saying the same. */}
                       <button
@@ -364,7 +365,6 @@ export default function FamilyParent() {
                             }}>
                               {h.helperName}
                             </span>
-                            <TrustBadge tier={h.tier} score={h.trustScore} />
                           </span>
                           <svg width="9" height="15" viewBox="0 0 10 16" fill="none" aria-hidden="true"
                             style={{ flexShrink: 0, color: 'var(--ink-4)' }}>
@@ -372,6 +372,10 @@ export default function FamilyParent() {
                           </svg>
                         </Spoken>
                       </button>
+                      <Link to={`/trust/${h.helperUserId}`} className="trust-link">
+                        <TrustBadge tier={h.tier} score={h.trustScore} />
+                        <span className="sr-only">{tr('See how it was earned')}</span>
+                      </Link>
 
                       <TrustJourney
                         currentTrustLevel={h.currentTrustLevel}

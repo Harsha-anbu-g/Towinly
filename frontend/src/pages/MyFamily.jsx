@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import NavBar from '../components/NavBar';
+import PersonLink from '../components/PersonLink';
 import BlurFade from '../components/magic/BlurFade';
 import ConfirmDialog from '../components/ConfirmDialog';
 import {
@@ -372,10 +373,10 @@ export default function MyFamily({ embedded = false }) {
                 return (
                   <div key={a.id} className="req" style={cardStyle}>
                     <div className="req-who" style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                      <Avatar name={name} size={48} />
+                      <PersonLink userId={a.link.otherUserId} photo><Avatar name={name} size={48} /></PersonLink>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <p style={{ fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--ink)', fontFamily: SF, margin: 0 }}>
-                          {tr('{name} asks:', { name })}{' '}{p ? p.title.toLowerCase() : tr('a new power')}
+                          <PersonLink userId={a.link.otherUserId}>{tr('{name} asks:', { name })}</PersonLink>{' '}{p ? p.title.toLowerCase() : tr('a new power')}
                         </p>
                         <p style={{ fontSize: '16px', color: 'var(--ink-3)', margin: '2px 0 0', lineHeight: 1.5 }}>
                           {p ? tr('If you say yes: {on}', { on: p.on(name) }) + ' ' : ''}
@@ -415,9 +416,9 @@ export default function MyFamily({ embedded = false }) {
               {incoming.map(r => (
                 <div key={r.id} className="req" style={cardStyle}>
                   <div className="req-who" style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                    <Avatar name={r.otherUserName} size={48} />
+                    <PersonLink userId={r.otherUserId} photo><Avatar name={r.otherUserName} size={48} /></PersonLink>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <p style={{ fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--ink)', fontFamily: SF, margin: 0 }}>{r.otherUserName}</p>
+                      <p style={{ fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--ink)', fontFamily: SF, margin: 0 }}><PersonLink userId={r.otherUserId}>{r.otherUserName}</PersonLink></p>
                       <p style={{ fontSize: '16px', color: 'var(--ink-3)', margin: '2px 0 0', lineHeight: 1.5 }}>
                         {r.relationship ? `${r.relationship} · ` : ''}{tr("wants to join as your family. It's your choice.")}
                       </p>
@@ -458,9 +459,9 @@ export default function MyFamily({ embedded = false }) {
               {outgoing.map(r => (
                 <div key={r.id} className="req" style={cardStyle}>
                   <div className="req-who" style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                    <Avatar name={r.otherUserName} size={48} />
+                    <PersonLink userId={r.otherUserId} photo><Avatar name={r.otherUserName} size={48} /></PersonLink>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <p style={{ fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--ink)', fontFamily: SF, margin: 0 }}>{r.otherUserName}</p>
+                      <p style={{ fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--ink)', fontFamily: SF, margin: 0 }}><PersonLink userId={r.otherUserId}>{r.otherUserName}</PersonLink></p>
                       {r.relationship && (
                         <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-3)', margin: '2px 0 0' }}>{r.relationship}</p>
                       )}
@@ -500,10 +501,10 @@ export default function MyFamily({ embedded = false }) {
             {active.map(l => (
               <div key={l.id} className="req" style={cardStyle}>
                 <div className="req-who" style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                  <Avatar name={l.otherUserName} size={52} />
+                  <PersonLink userId={l.otherUserId} photo><Avatar name={l.otherUserName} size={52} /></PersonLink>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <p style={{ fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--ink)', fontFamily: SF, margin: 0 }}>
-                      {l.otherUserName}
+                      <PersonLink userId={l.otherUserId}>{l.otherUserName}</PersonLink>
                     </p>
                     <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-3)', margin: '2px 0 0' }}>
                       {l.relationship || tr('Family member')}
@@ -619,7 +620,7 @@ export default function MyFamily({ embedded = false }) {
                           <FamilyShareToggle
                             connectionId={c.id}
                             shared={c.sharedWithFamily}
-                            label={c.otherUserName}
+                            person={{ id: c.otherUserId, name: c.otherUserName }}
                             onSaved={(sharedWithFamily) => setConnections(list =>
                               list.map(x => (x.id === c.id ? { ...x, sharedWithFamily } : x)))}
                           />
@@ -640,7 +641,7 @@ export default function MyFamily({ embedded = false }) {
                   {active.map(l => (
                     <div key={l.id} style={cardStyle}>
                       <p style={{ fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--ink)', fontFamily: SF, margin: 0 }}>
-                        {l.otherUserName}
+                        <PersonLink userId={l.otherUserId}>{l.otherUserName}</PersonLink>
                         <span style={{ fontSize: 'var(--text-sm)', fontWeight: 400, color: 'var(--ink-3)', marginLeft: '8px' }}>
                           {l.relationship || tr('Family member')}
                         </span>

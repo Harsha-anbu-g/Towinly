@@ -69,6 +69,7 @@ public class TrustScoreBreakdownResponse {
     @Builder
     public static class CustomerCard {
         private UUID connectionId;
+        private UUID customerId;
         private String customerName;
         private String customerPhotoUrl;
 

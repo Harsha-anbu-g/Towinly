@@ -3,6 +3,30 @@
 // *highlight* markers must survive translation (src/i18n/coverage.test.js). Shared sentences
 // read the same as the iPhone app's.
 export default {
+  "Only they can see the points for each part.":
+    "Cette personne est la seule à voir les points de chaque partie.",
+  "See how it was earned":
+    "Voir comment il a été gagné",
+  "Chat with {name}":
+    "Discussion avec {name}",
+  "{count} unread":
+    "Non lus : {count}",
+  "1 point for each star, up to 5 from each friend.":
+    "1 point par étoile, jusqu'à 5 de chaque ami.",
+  "1 point for each step, up to 7 with each friend.":
+    "1 point par étape, jusqu'à 7 avec chaque ami.",
+  "Trust steps":
+    "Étapes de confiance",
+  "{rating} stars (1 review)":
+    "{rating} étoiles (1 avis)",
+  "{rating} stars ({count} reviews)":
+    "{rating} étoiles ({count} avis)",
+  "Up to 3 points.":
+    "Jusqu'à 3 points.",
+  "Up to 3 points at the start, and up to 3 more with each friend.":
+    "Jusqu'à 3 points au départ, et jusqu'à 3 de plus avec chaque ami.",
+  "Could not load this trust score.":
+    "Impossible de charger ce score de confiance.",
   "*1. Just Connected*: see each other's profile and send a connection request.":
     "*1. Tout juste connectés* : voir le profil de l'autre et envoyer une demande de connexion.",
   "*3. Phone Ready*: share phone numbers and call each other.":

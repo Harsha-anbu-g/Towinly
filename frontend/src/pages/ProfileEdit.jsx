@@ -1,8 +1,9 @@
 import { useEffect, useId, useState, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Star as StarIcon } from 'lucide-react';
 import { useAuth } from '../context/useAuth';
 import NavBar from '../components/NavBar';
+import PersonLink from '../components/PersonLink';
 import AccountData from '../components/AccountData';
 import TownSwitch from '../components/TownSwitch';
 import Avatar from '../components/ui/Avatar';
@@ -440,13 +441,14 @@ export default function ProfileEdit() {
                 </div>
               </div>
               {profileData && (profileData.trustScore != null || profileData.trustTier) && (
-                <div className="pe-idtrust" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                <Link to={`/trust/${user?.userId}`} className="pe-idtrust trust-link" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                   <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink)', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                     <TrustShell size={16} color="var(--trust-gold)" aria-hidden="true" />
                     {profileData.trustScore ?? 0}{' '}{profileData.trustScore === 1 ? tr('point') : tr('points')}
                   </span>
                   <TrustBadge tier={profileData.trustTier} />
-                </div>
+                  <span className="sr-only">{tr('See how it was earned')}</span>
+                </Link>
               )}
             </div>
           </section>
@@ -866,7 +868,7 @@ export default function ProfileEdit() {
                     <div key={r.id} style={{ border: '1px solid var(--border)', borderRadius: '14px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
                         <p style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--ink)', minWidth: 0, overflowWrap: 'anywhere' }}>
-                          {r.reviewerName}
+                          <PersonLink userId={r.reviewerName && r.reviewerId}>{r.reviewerName}</PersonLink>
                           {/* Written by a family member for them. Safety reports stay
                               anonymous — the server sends no name for those, so there
                               is simply nothing here to show. */}

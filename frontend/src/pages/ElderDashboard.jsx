@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import NavBar from '../components/NavBar';
+import PersonLink from '../components/PersonLink';
 import TrustJourney from '../components/TrustJourney';
 import ElderFamilyUpdates from '../components/ElderFamilyUpdates';
 import { applicantsLabel } from '../lib/copy';
@@ -678,16 +679,18 @@ export default function ElderDashboard() {
         }}>
           <div className="req-who" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
-              <div style={{
-                width: '46px', height: '46px', borderRadius: '50%', flexShrink: 0,
-                background: 'var(--slate-tint)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: '16px', fontWeight: 600, color: 'var(--ink-slate)',
-              }}>
-                {toInitials(name)}
-              </div>
+              <PersonLink userId={conn.otherUserId} photo>
+                <div style={{
+                  width: '46px', height: '46px', borderRadius: '50%', flexShrink: 0,
+                  background: 'var(--slate-tint)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  fontSize: '16px', fontWeight: 600, color: 'var(--ink-slate)',
+                }}>
+                  {toInitials(name)}
+                </div>
+              </PersonLink>
               <div style={{ minWidth: 0 }}>
-                <p style={{ fontFamily: 'var(--font-display)', fontWeight: 400, fontSize: 'var(--text-base)', letterSpacing: '-0.01em', color: 'var(--ink)', margin: 0 }}>{name}{conn.otherUserAge != null ? <span style={{ fontFamily: 'var(--font-body)', fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', fontWeight: 500, marginLeft: '8px' }}>{tr('Age {otherUserAge}', { otherUserAge: conn.otherUserAge })}</span> : null}</p>
+                <p style={{ fontFamily: 'var(--font-display)', fontWeight: 400, fontSize: 'var(--text-base)', letterSpacing: '-0.01em', color: 'var(--ink)', margin: 0 }}><PersonLink userId={conn.otherUserId}>{name}</PersonLink>{conn.otherUserAge != null ? <span style={{ fontFamily: 'var(--font-body)', fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', fontWeight: 500, marginLeft: '8px' }}>{tr('Age {otherUserAge}', { otherUserAge: conn.otherUserAge })}</span> : null}</p>
                 <p style={{ fontSize: '13px', color: 'var(--ink-slate)', margin: '3px 0 0' }}>{tr('sent you a friend request')}</p>
                 {conn.requestMessage && (
                   <p style={{ fontSize: '13px', color: 'var(--ink-slate)', fontStyle: 'italic', margin: '4px 0 0' }}>"{conn.requestMessage}"</p>
@@ -726,17 +729,19 @@ export default function ElderDashboard() {
         animation: `fadeSlideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) ${i * 0.05}s both`,
         display: 'flex', alignItems: 'center', gap: '14px',
       }}>
-        <div style={{
-          width: '52px', height: '52px', borderRadius: '50%', flexShrink: 0,
-          background: 'var(--surface-2)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontSize: '18px', fontWeight: 600, color: 'var(--ink-slate)',
-          border: '2px dashed var(--border)',
-        }}>
-          {toInitials(name)}
-        </div>
+        <PersonLink userId={conn.otherUserId} photo>
+          <div style={{
+            width: '52px', height: '52px', borderRadius: '50%', flexShrink: 0,
+            background: 'var(--surface-2)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontSize: '18px', fontWeight: 600, color: 'var(--ink-slate)',
+            border: '2px dashed var(--border)',
+          }}>
+            {toInitials(name)}
+          </div>
+        </PersonLink>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <p style={{ fontFamily: 'var(--font-display)', fontWeight: 400, fontSize: 'var(--text-base)', letterSpacing: '-0.01em', color: 'var(--ink)', margin: 0 }}>{name}{conn.otherUserAge != null ? <span style={{ fontFamily: 'var(--font-body)', fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', fontWeight: 500, marginLeft: '8px' }}>{tr('Age {otherUserAge}', { otherUserAge: conn.otherUserAge })}</span> : null}</p>
+          <p style={{ fontFamily: 'var(--font-display)', fontWeight: 400, fontSize: 'var(--text-base)', letterSpacing: '-0.01em', color: 'var(--ink)', margin: 0 }}><PersonLink userId={conn.otherUserId}>{name}</PersonLink>{conn.otherUserAge != null ? <span style={{ fontFamily: 'var(--font-body)', fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', fontWeight: 500, marginLeft: '8px' }}>{tr('Age {otherUserAge}', { otherUserAge: conn.otherUserAge })}</span> : null}</p>
           <p style={{ fontSize: '13px', color: 'var(--ink-slate)', margin: '4px 0 0', display: 'flex', alignItems: 'center', gap: '4px' }}>
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
             {tr("Waiting for {name} to accept. They'll see your request in their Add Friends tab.", { name })}
@@ -1356,7 +1361,7 @@ export default function ElderDashboard() {
                     && !fullyTrustedHelperIds.has(acceptedApp.helperId) && (
                     <div style={{ borderTop: '1px solid var(--hairline)', marginTop: '14px', paddingTop: '14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
                       <p style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)', margin: 0, maxWidth: '44ch' }}>
-                        {tr('Helped by {name}. You can leave a review once you two are fully trusted friends.').split('{name}').map((part, i) => (i === 0 ? part : <span key={i}><strong style={{ color: 'var(--ink)' }}>{acceptedApp.helperName}</strong>{part}</span>))}
+                        {tr('Helped by {name}. You can leave a review once you two are fully trusted friends.').split('{name}').map((part, i) => (i === 0 ? part : <span key={i}><strong style={{ color: 'var(--ink)' }}><PersonLink userId={acceptedApp.helperId}>{acceptedApp.helperName}</PersonLink></strong>{part}</span>))}
                       </p>
                       <button className="do" onClick={() => setTab('connections')}
                         style={{ height: '42px', padding: '0 20px', background: 'var(--canvas)', color: 'var(--ink-slate)', border: '1px solid var(--border)', borderRadius: '10px', fontSize: 'var(--text-sm)', fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer' }}>
@@ -1398,7 +1403,7 @@ export default function ElderDashboard() {
                         </div>
                       ) : (
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
-                          {acceptedApp && <span style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)' }}>{tr('Helped by')}{' '}<strong style={{ color: 'var(--ink)' }}>{acceptedApp.helperName}</strong></span>}
+                          {acceptedApp && <span style={{ fontSize: 'var(--text-sm)', color: 'var(--ink-slate)' }}>{tr('Helped by')}{' '}<strong style={{ color: 'var(--ink)' }}><PersonLink userId={acceptedApp.helperId}>{acceptedApp.helperName}</PersonLink></strong></span>}
                           <button onClick={() => { setReviewForm(EMPTY_REVIEW); setReviewingNeed(need.id); }} style={{ height: '42px', padding: '0 20px', background: 'var(--canvas)', color: 'var(--ink-slate)', border: '1px solid var(--border)', borderRadius: '10px', fontSize: 'var(--text-sm)', fontWeight: 600, fontFamily: 'inherit', cursor: 'pointer', marginLeft: acceptedApp ? 0 : 'auto' }}>
                             {tr('★ Leave a Review')}
                           </button>

@@ -1256,10 +1256,11 @@ img {
 }
 
 /* ── Landing page: one ordinary scrolling page ─────────────────────────────
-   Everything stands on one centre line and shares one left and one right edge
-   (--page wide, never closer than --gutter to the window): top bar, hero,
-   sections, cards. Each part fills one screen under the sticky top bar. The
-   journey line stands on the right edge (LandingTrail.jsx), inside the gutter. */
+   Everything stands on one centre line, never closer than --gutter to the
+   window. On laptops the hero and sections keep a narrower --page than the top
+   bar, so the words stay at eye level (owner call 2026-12-27). Each part fills
+   one screen under the sticky top bar. The journey line stands on the right
+   edge (LandingTrail.jsx), inside the gutter. */
 .landing-page {
   --page: 1040px; --gutter: 64px; --bar: 73px; --heading: 46px; --motto: 22px;
   position: relative; height: 100%; min-height: 0;
@@ -1347,6 +1348,7 @@ img {
     --heading: clamp(46px, min(3.9vw, 6.6svh), 72px);
     --motto: clamp(22px, min(1.8vw, 3.2svh), 30px);
   }
+  .landing-hero, .landing-section { --page: clamp(1040px, 64vw, 1240px); }
   .landing-hero { padding-block: clamp(18px, 3svh, 40px); }
   .landing-intro { font-size: clamp(20px, min(1.9vw, 3.6svh), 32px); }
   .landing-cards svg { width: max(16px, .85em); height: max(16px, .85em); }
@@ -1567,9 +1569,18 @@ body:has(.chat-thread) .fab-stack { bottom: calc(140px + env(safe-area-inset-bot
   .inbox-trust-pill { padding: 1px 7px !important; }
 }
 
+.person-link { color: inherit; text-decoration: none; }
+.trust-link { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; text-decoration: none; }
+.person-photo { display: inline-flex; flex-shrink: 0; border-radius: 50%; }
+@media (hover: hover) and (pointer: fine) { .person-link:hover, .trust-link:hover { text-decoration: underline; text-underline-offset: 3px; } }
 .inbox-row { background: var(--canvas); transition: background 150ms ease-out; }
-.inbox-row[aria-current] { background: var(--slate-tint); }
-@media (hover: hover) and (pointer: fine) { .inbox-row:not([aria-current]):hover { background: var(--hover-wash); } }
+.inbox-row:is([aria-current], [data-open]) { background: var(--slate-tint); }
+@media (hover: hover) and (pointer: fine) { .inbox-row:not([aria-current], [data-open]):hover { background: var(--hover-wash); } }
+.inbox-open { position: absolute; inset: 0; border: 0; border-radius: inherit; background: none; cursor: pointer; }
+.inbox-row .person-link { position: relative; z-index: 1; }
+.chat-page header :is(.person-link:not(.person-photo), .chat-trust-pill) { position: relative; }
+.chat-page header :is(.person-link:not(.person-photo), .chat-trust-pill)::after { content: ''; position: absolute; inset: -8px 0 -2px; }
+.chat-page header .chat-trust-pill::after { inset: -2px 0 -10px; }
 .chat-page, .chat-panes { display: contents; }
 .chat-thread { height: 100svh; }
 @media (min-width: 1025px) {

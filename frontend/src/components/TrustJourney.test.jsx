@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import userEvent from '@testing-library/user-event'
 import TrustJourney from './TrustJourney'
 import DiscoverCard from './DiscoverCard'
@@ -38,7 +39,7 @@ describe('TrustJourney', () => {
 describe('DiscoverCard', () => {
   it('offers Accept to someone who already invited you', async () => {
     const onAdd = vi.fn()
-    render(<DiscoverCard person={{ userId: 'h1', name: 'Nina' }} status="invited" onAdd={onAdd} />)
+    render(<DiscoverCard person={{ userId: 'h1', name: 'Nina' }} status="invited" onAdd={onAdd} />, { wrapper: MemoryRouter })
     await userEvent.click(screen.getByRole('button', { name: 'Accept Nina' }))
     expect(onAdd).toHaveBeenCalled()
     expect(screen.queryByRole('button', { name: 'Add Friend' })).not.toBeInTheDocument()

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import NavBar from '../components/NavBar';
+import PersonLink from '../components/PersonLink';
 import BlurFade from '../components/magic/BlurFade';
 import { listMyConnections } from '../api/connections';
 import { getFamilyJourney } from '../api/family';
@@ -207,14 +208,22 @@ export default function MessagesInbox({ pane = false, openId = null, openFamily 
     const isOpen = !openFamily && c.id === openId;
     const unread = isOpen ? 0 : c.unreadCount;
     return (
-      <button
-        key={c.id}
-        onClick={() => openChat(`/messages/${c.id}`)}
-        className="inbox-row"
-        aria-current={isOpen ? 'true' : undefined}
-        style={rowStyle}
-      >
-        <Avatar name={c.otherUserName} />
+      <div key={c.id} className="inbox-row" data-open={isOpen || undefined} style={{ ...rowStyle, position: 'relative' }}>
+        <button
+          type="button"
+          onClick={() => openChat(`/messages/${c.id}`)}
+          className="inbox-open"
+          aria-current={isOpen ? 'true' : undefined}
+          aria-describedby={[trustLabel && `stage-${c.id}`, `when-${c.id}`, `last-${c.id}`].filter(Boolean).join(' ')}
+        >
+          <span className="sr-only">
+            {tr('Chat with {name}', { name: [c.otherUserName || tr('User'), c.otherUserContext && `(${c.otherUserContext})`].filter(Boolean).join(' ') })}
+            {unread > 0 && `. ${tr('{count} unread', { count: unread })}`}
+          </span>
+        </button>
+        <PersonLink userId={c.otherUserId} photo>
+          <Avatar name={c.otherUserName} />
+        </PersonLink>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '3px' }}>
             {/* flexWrap: on narrow screens the trust pill drops under the name
@@ -225,14 +234,14 @@ export default function MessagesInbox({ pane = false, openId = null, openFamily 
                 color: 'var(--ink)', fontFamily: SF,
                 whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
               }}>
-                {c.otherUserName || tr('User')}
+                <PersonLink userId={c.otherUserId}>{c.otherUserName || tr('User')}</PersonLink>
                 {/* A helper sees whose family this person is: "Sarah (Margaret's family)". */}
                 {c.otherUserContext && (
                   <span style={{ fontWeight: 400, color: 'var(--ink-3)' }}> ({c.otherUserContext})</span>
                 )}
               </span>
               {trustLabel && (
-                <span className="inbox-trust-pill" style={{
+                <span id={`stage-${c.id}`} className="inbox-trust-pill" style={{
                   fontSize: '13px', fontWeight: 600, fontFamily: SFText,
                   color: 'var(--trust-gold)', background: 'var(--surface)',
                   border: '1px solid var(--border)', borderRadius: '9999px',
@@ -244,11 +253,11 @@ export default function MessagesInbox({ pane = false, openId = null, openFamily 
               )}
             </span>
             <span style={{ fontSize: 'var(--text-xs)', color: 'var(--ink-4)', flexShrink: 0, fontFamily: SFText }}>
-              {timeAgo(c.lastMessageAt)}
+              <span id={`when-${c.id}`}>{timeAgo(c.lastMessageAt)}</span>
             </span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-            <p className="full" style={{
+            <p id={`last-${c.id}`} className="full" style={{
               fontSize: 'var(--text-sm)', margin: 0,
               color: unread > 0 ? 'var(--ink)' : 'var(--ink-3)',
               fontWeight: unread > 0 ? 500 : 400,
@@ -271,7 +280,7 @@ export default function MessagesInbox({ pane = false, openId = null, openFamily 
         <svg className="inbox-chevron" width="10" height="16" viewBox="0 0 10 16" fill="none" style={{ flexShrink: 0, marginLeft: '4px' }}>
           <path d="M1.5 1L8.5 8L1.5 15" stroke="#c0c0c5" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
         </svg>
-      </button>
+      </div>
     );
   };
 

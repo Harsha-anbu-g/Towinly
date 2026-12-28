@@ -35,6 +35,7 @@ const Notifications = lazy(() => import('./pages/Notifications'));
 const BlockedPeople = lazy(() => import('./pages/BlockedPeople'));
 const Admin = lazy(() => import('./pages/Admin'));
 const Trust = lazy(() => import('./pages/Trust'));
+const PersonTrust = lazy(() => import('./pages/PersonTrust'));
 const Streaks = lazy(() => import('./pages/Streaks'));
 const UserProfile = lazy(() => import('./pages/UserProfile'));
 const PeekabooGame = lazy(() => import('./pages/PeekabooGame'));
@@ -202,6 +203,7 @@ function App() {
             <Route path="/streaks" element={<ElderOnly><Streaks /></ElderOnly>} />
             <Route path="/game" element={<PrivateRoute><PeekabooGame /></PrivateRoute>} />
             <Route path="/trust" element={<PrivateRoute><Trust /></PrivateRoute>} />
+            <Route path="/trust/:userId" element={<PrivateRoute><PersonTrust /></PrivateRoute>} />
             <Route path="/reunion" element={<PrivateRoute><Reunion /></PrivateRoute>} />
             <Route path="/reunion/:reunionId" element={<PrivateRoute><ReunionDetail /></PrivateRoute>} />
             <Route path="/user/:id" element={<PrivateRoute><UserProfile /></PrivateRoute>} />

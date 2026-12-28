@@ -3,6 +3,30 @@
 // must survive translation (src/i18n/coverage.test.js). Shared sentences read the same as the
 // iPhone app's.
 export default {
+  "Only they can see the points for each part.":
+    "ஒவ்வொரு பகுதிக்கான புள்ளிகளையும் அவர் மட்டுமே பார்க்க முடியும்.",
+  "See how it was earned":
+    "அது எப்படிக் கிடைத்தது என்று பாருங்கள்",
+  "Chat with {name}":
+    "{name} உடன் அரட்டை",
+  "{count} unread":
+    "{count} படிக்காதவை",
+  "1 point for each star, up to 5 from each friend.":
+    "ஒவ்வொரு நட்சத்திரத்திற்கும் 1 புள்ளி, ஒவ்வொரு நண்பரிடமிருந்தும் 5 வரை.",
+  "1 point for each step, up to 7 with each friend.":
+    "ஒவ்வொரு படிக்கும் 1 புள்ளி, ஒவ்வொரு நண்பருடனும் 7 வரை.",
+  "Trust steps":
+    "நம்பிக்கைப் படிகள்",
+  "{rating} stars (1 review)":
+    "{rating} நட்சத்திரங்கள் (1 மதிப்பாய்வு)",
+  "{rating} stars ({count} reviews)":
+    "{rating} நட்சத்திரங்கள் ({count} மதிப்பாய்வுகள்)",
+  "Up to 3 points.":
+    "3 புள்ளிகள் வரை.",
+  "Up to 3 points at the start, and up to 3 more with each friend.":
+    "தொடக்கத்தில் 3 புள்ளிகள் வரை, ஒவ்வொரு நண்பருடனும் இன்னும் 3 வரை.",
+  "Could not load this trust score.":
+    "இந்த நம்பிக்கை மதிப்பெண்ணை ஏற்ற முடியவில்லை.",
   "*1. Just Connected*: see each other's profile and send a connection request.":
     "*1. இப்போது இணைந்தோம்*: ஒருவர் சுயவிவரத்தை மற்றவர் பார்த்து, இணைப்புக் கோரிக்கை அனுப்புங்கள்.",
   "*3. Phone Ready*: share phone numbers and call each other.":

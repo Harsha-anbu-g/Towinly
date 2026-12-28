@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
 import NavBar from '../components/NavBar';
+import PersonLink from '../components/PersonLink';
 import TrustRuleNote from '../components/TrustRuleNote';
 import { getTrustScore } from '../api/profile';
 import Avatar from '../components/ui/Avatar';
@@ -140,7 +141,7 @@ function HelperStack({ people }) {
       <div style={{ display: 'flex' }}>
         {shown.map((p, i) => (
           <div key={p.connectionId} style={{ marginLeft: i === 0 ? 0 : '-8px', zIndex: shown.length - i }}>
-            <MiniAvatar name={p.customerName} photoUrl={p.customerPhotoUrl} />
+            <PersonLink userId={p.customerId} photo><MiniAvatar name={p.customerName} photoUrl={p.customerPhotoUrl} /></PersonLink>
           </div>
         ))}
         {extra > 0 && (
@@ -349,10 +350,10 @@ function CustomerCard({ c }) {
     return (
       <div className="earner" style={{ ...card, padding: '18px 20px', marginBottom: '12px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <Avatar name={c.customerName} photoUrl={c.customerPhotoUrl} size={40} />
+          <PersonLink userId={c.customerId} photo><Avatar name={c.customerName} photoUrl={c.customerPhotoUrl} size={40} /></PersonLink>
           <div style={{ flex: 1, minWidth: 0 }}>
             <p style={{ fontFamily: SFD, fontSize: '16px', fontWeight: 600, color: INK, margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {c.customerName}
+              <PersonLink userId={c.customerId}>{c.customerName}</PersonLink>
             </p>
             <p style={{ fontFamily: SF, fontSize: 'var(--text-xs)', color: FAINT, margin: '2px 0 0' }}>
               {tr(c.currentStageLabel)}
@@ -368,10 +369,10 @@ function CustomerCard({ c }) {
   return (
     <div className="earner" style={{ ...card, padding: '18px 20px', marginBottom: '12px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
-        <Avatar name={c.customerName} photoUrl={c.customerPhotoUrl} size={40} />
+        <PersonLink userId={c.customerId} photo><Avatar name={c.customerName} photoUrl={c.customerPhotoUrl} size={40} /></PersonLink>
         <div style={{ flex: 1, minWidth: 0 }}>
           <p style={{ fontFamily: SFD, fontSize: '16px', fontWeight: 600, color: INK, margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {c.customerName}
+            <PersonLink userId={c.customerId}>{c.customerName}</PersonLink>
           </p>
           <p style={{ fontFamily: SF, fontSize: 'var(--text-xs)', color: FAINT, margin: '2px 0 0' }}>
             {tr(c.currentStageLabel)}

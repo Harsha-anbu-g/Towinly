@@ -158,6 +158,7 @@ public class TrustScoreService {
 
             cards.add(CustomerCard.builder()
                     .connectionId(c.getId())
+                    .customerId(customer.getId())
                     .customerName(displayName(customer, faces))
                     .customerPhotoUrl(photoUrl(customer, faces))
                     .currentStageLabel(stageLabel(c.getCurrentTrustLevel()))
